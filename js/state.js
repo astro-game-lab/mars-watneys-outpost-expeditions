@@ -12,7 +12,11 @@ function createState(mission, seed, difficulty = "normal") {
   const { credits, ...stores } = resources;   // credits are global; the rest are the outpost's
   const { events, specs, climate } = missionConfig(mission);
   const rng = createRng(seed);
-  const startTick = Math.round(start.time * STEPS_PER_SOL);
+  // start.time is the home site's local time on its sol 1: the clock starts
+  // that far into the day, less the home site's longitude.
+  const homeKey = mission.sites && mission.sites[mission.sites && start.site ? mission.sites.indexOf(start.site) : 0];
+  const homeOffset = homeKey ? Math.round((SITES[homeKey].lon_deg / 360) * STEPS_PER_SOL) : 0;
+  const startTick = Math.round(start.time * STEPS_PER_SOL) - homeOffset;
   const startTime = startTick * SIM_STEP;
   const startSite = mission.sites && start.site ? mission.sites.indexOf(start.site) : 0;
 

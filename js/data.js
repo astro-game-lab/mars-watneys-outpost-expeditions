@@ -307,7 +307,7 @@ const TIPS = [
   {
     id: "nightPower",
     when: (s, o) => {
-      const t = solTime();
+      const t = localSolTime(siteOf(o));
       if (t >= 0.2 && t < 0.65) return false;                             // only evening and night
       const untilMorning = ((0.2 - t + 1) % 1) * SOL_SECONDS;
       return (o.rates.power || 0) < -0.001 && timeLeft(o, "power") < untilMorning;

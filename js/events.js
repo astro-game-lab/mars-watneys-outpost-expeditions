@@ -53,7 +53,7 @@ function hasEffect(kind) {
   return state.effects.some((e) => e.kind === kind);
 }
 
-// The clock step at which a scripted event fires.
+// The step, in the home site's local time, at which a scripted event fires.
 function scriptedStep(e) {
   return Math.round((e.sol - 1 + e.at) * STEPS_PER_SOL);
 }
@@ -63,7 +63,7 @@ function updateEvents(dt) {
   state.effects = state.effects.filter((e) => e.remaining > TIME_EPS);
 
   const cfg = state.events;
-  while (state.nextScripted < cfg.scripted.length && clockSteps() >= scriptedStep(cfg.scripted[state.nextScripted])) {
+  while (state.nextScripted < cfg.scripted.length && localSteps(homeSite()) >= scriptedStep(cfg.scripted[state.nextScripted])) {
     EVENTS[cfg.scripted[state.nextScripted++].kind]();
   }
 

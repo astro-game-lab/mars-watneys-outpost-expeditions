@@ -7,12 +7,29 @@
 // The time of day, 0..1 of a sol, and the sol: from the step count on the
 // clock, so both are exact. Tests may set state.time directly; it is snapped to
 // the nearest step.
+//
+// The clock (state.time) is Mars Coordinated Time: the time of day at the
+// prime meridian. Each site's local time runs ahead of it by its longitude,
+// east positive, rounded to a whole step so it stays exact (D9). The maps of
+// missions without sites have no longitude, and keep the clock as it is.
+const modSteps = (n) => ((n % STEPS_PER_SOL) + STEPS_PER_SOL) % STEPS_PER_SOL;   // never negative
 function clockSteps() {
   return Math.round(state.time / SIM_STEP);
 }
 function solTime() {
-  return (clockSteps() % STEPS_PER_SOL) / STEPS_PER_SOL;
+  return modSteps(clockSteps()) / STEPS_PER_SOL;
 }
+// How many steps a site's local time runs ahead of the clock.
+function siteOffsetSteps(site) {
+  return Object.hasOwn(SITES, site.id) ? Math.round((SITES[site.id].lon_deg / 360) * STEPS_PER_SOL) : 0;
+}
+const localSteps = (site) => clockSteps() + siteOffsetSteps(site);
+// The local time of day at a site, 0..1 of a sol.
+function localSolTime(site) {
+  return modSteps(localSteps(site)) / STEPS_PER_SOL;
+}
+// The site the mission's sol counts at: the home outpost's.
+const homeSite = () => siteOf(homeOutpost());
 
 // What the crew at an outpost consume of a need per second, at this difficulty.
 function crewNeed(outpost, k) {
@@ -24,7 +41,7 @@ function outputMultiplier(outpost, t) {
   const b = spec(t.building.type);
   let m = (b.bonus && b.bonus[t.terrain]) || 1;
   if (b.solar) {
-    m *= daylight(solTime()) * (hasEffect("dust") ? 0.3 : 1) * (1 - t.building.dust) * (state.mission.sunlight ?? 1);
+    m *= daylight(localSolTime(siteOf(outpost))) * (hasEffect("dust") ? 0.3 : 1) * (1 - t.building.dust) * (state.mission.sunlight ?? 1);
     if (beingWorked(t.building, "clean")) m = 0;   // offline while someone cleans it
   }
   if (b.key === "water" && hasEffect("failure")) m *= 0.5;
@@ -54,7 +71,7 @@ function heatLoss(b) {
 // What a building's thermostat asks its heater for this step: whatever holds
 // the setpoint against the current loss, plus enough to climb back to it if
 // the building has cooled, up to the heater's maximum.
-function heatingDemand(t, outside = outsideTempK(solTime())) {
+function heatingDemand(t, outside = outsideTempK(localSolTime(homeSite()))) {
   const b = spec(t.building.type);
   if (!b.heat) return 0;
   const loss = heatLoss(b);
@@ -73,7 +90,7 @@ function powerDemand(t, outside) {
 // the outside temperature:  dT/dt = (heat delivered ÷ loss − (T − T_outside)) ÷ THERMAL_TAU.
 // Greenhouse crops take frost damage below FROST_K, and regrow while warm.
 function updateTemperatures(outpost, dt) {
-  const outside = outsideTempK(solTime());
+  const outside = outsideTempK(localSolTime(siteOf(outpost)));
   for (const t of buildings(outpost)) {
     const bld = t.building, b = spec(bld.type);
     if (!b.heat || bld.construct > 0) continue;   // a site isn't sealed or heated yet
@@ -197,7 +214,7 @@ function computeFlows(outpost) {
   const running = (t) => !offline(t.building) && t.building.priority !== "off";
 
   // Each building's heating and power demand, worked out once for this step.
-  const outside = outsideTempK(solTime());
+  const outside = outsideTempK(localSolTime(siteOf(outpost)));
   const heatingOf = new Map(list.map((t) => [t, heatingDemand(t, outside)]));
   const demandOf = (t) => (spec(t.building.type).consumes.power || 0) + heatingOf.get(t);
 
@@ -301,17 +318,18 @@ function updateGame() {
   if (state.over) return;
   const dt = SIM_STEP;
 
-  const prevPhase = dayPhase(solTime());
+  const home = homeSite();
+  const prevPhase = dayPhase(localSolTime(home));
   state.tick++;
   state.time = (clockSteps() + 1) * SIM_STEP;   // one step on from the clock, so a time a test sets holds
-  const newSol = Math.floor(clockSteps() / STEPS_PER_SOL) + 1;
+  const newSol = Math.floor(localSteps(home) / STEPS_PER_SOL) + 1;   // the mission's sol, at home
   const solStarted = newSol !== state.sol;
   if (solStarted) {
     state.sol = newSol;
     emit(`Sol ${newSol}. Still alive. Log entry complete.`, "good");
     if (state.mission.crewArrivals !== false && newSol >= state.nextArrivalSol) tryCrewArrival();
   }
-  if (prevPhase !== dayPhase(solTime()) && dayPhase(solTime()) === "🌑 Night") emitLine("night");
+  if (prevPhase !== dayPhase(localSolTime(home)) && dayPhase(localSolTime(home)) === "🌑 Night") emitLine("night");
 
   updateEvents(dt);
 

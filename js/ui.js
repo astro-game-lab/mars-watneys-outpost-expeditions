@@ -203,8 +203,8 @@ function updateHud() {
     m.failures.map((f) => `<div class="obj fail">⚠ ${failureHud(f)}</div>`).join("");
   $("power-note").innerHTML = ["power", "water"].map(shortageNote).filter(Boolean).join("<br>");
 
-  // Clock
-  const t = solTime();
+  // Clock: the local time at the site in view
+  const t = localSolTime(focusSite());
   $("sol").textContent = `SOL ${state.sol}`;
   $("clock").textContent = clockText(t);
   $("phase").textContent = dayPhase(t);
@@ -421,7 +421,7 @@ function updatePanelLive() {
     if (t.building.tempK !== undefined) {
       const T = t.building.tempK;
       const trend = T >= SETPOINT_K - 0.05 ? "holding"
-        : (t.building.heatDelivered || 0) >= heatingDemand(t) - 1e-6 ? "rewarming" : "cooling";
+        : (t.building.heatDelivered || 0) >= heatingDemand(t, outsideTempK(localSolTime(focusSite()))) - 1e-6 ? "rewarming" : "cooling";
       const warn = t.building.type === "greenhouse" && T < FROST_K ? " · ❄️ frost!"
         : T < COLD_K ? (t.building.type === "lab" ? " · too cold to work" : " · too cold") : "";
       temp = `<div class="kv"><span>Temperature</span><span>🌡️ ${fmtC(T)} · ${trend}${warn}</span></div>`;

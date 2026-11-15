@@ -448,8 +448,8 @@ function drawAstronauts(time) {
 }
 
 function drawNight(w, h) {
-  // Sun elevation: smooth curve peaking at midday (t = 0.5)
-  const t = solTime();
+  // Sun elevation: smooth curve peaking at midday (t = 0.5), at the site in view
+  const t = localSolTime(focusSite());
   const elev = Math.max(0, Math.sin(((t - 0.2) / 0.65) * Math.PI));
   const dark = (1 - elev) * 0.5 + (hasEffect("dust") ? 0.15 : 0);
   if (dark > 0.01) {
