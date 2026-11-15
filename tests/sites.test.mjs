@@ -128,3 +128,13 @@ test("every site's coordinates and elevation are listed, with a source, in docs/
     }
   }
 });
+
+test("every site's background is in the repo, and small", () => {
+  for (const key of KEYS) {
+    const file = path.join(ROOT, SITES[key].background);
+    assert.ok(fs.existsSync(file), `${key}: ${SITES[key].background}`);
+    const bytes = fs.statSync(file).size;
+    assert.ok(bytes < 1024 * 1024, `${key}: ${bytes} bytes, over 1 MB`);
+    assert.equal(fs.readFileSync(file).subarray(8, 12).toString(), "WEBP", `${key} is a WebP`);
+  }
+});

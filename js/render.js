@@ -10,8 +10,17 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-const bg = new Image();
-bg.src = "assets/mars3.png";
+// Each site's background image, loaded once and kept: a site in js/sites.js
+// has its own orbital image; a mission's "home" map uses mars3.png.
+const backgrounds = {};   // path → Image
+function backgroundOf(site) {
+  const src = Object.hasOwn(SITES, site.id) ? SITES[site.id].background : "assets/mars3.png";
+  if (!backgrounds[src]) {
+    backgrounds[src] = new Image();
+    backgrounds[src].src = src;
+  }
+  return backgrounds[src];
+}
 
 // Building sprites, keyed by building type.
 const SPRITES = Object.fromEntries(BUILD_ORDER.map((k) => {
@@ -129,20 +138,22 @@ function hexPath(cx, cy, radius, c = ctx) {
 }
 
 // The background: behind a map that fits the screen, the image covers the
-// screen, as it always has. Behind a big map, it's stretched over the map and
-// its margin, and scrolls with it. Step 9 gives each site its own image.
+// screen, as it always has. Behind a big map, the site's image lies exactly
+// under the map, and scrolls with it: each was cropped to its site's
+// footprint (files/design/mars-watneys-outpost-expeditions/site-backgrounds/).
 function drawBackground(w, h) {
   ctx.fillStyle = "#3b2014";
   ctx.fillRect(0, 0, w, h);
-  if (!bg.complete || !bg.naturalWidth) return;
+  const img = backgroundOf(focusSite());
+  if (!img.complete || !img.naturalWidth) return;
   if (!pannable()) {
-    const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
-    const dw = bg.naturalWidth * scale, dh = bg.naturalHeight * scale;
-    ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
     return;
   }
-  const m = siteMapSize(), pad = PAN_MARGIN * 2;
-  ctx.drawImage(bg, -pad - view.x, -pad - view.y, m.w + 2 * pad, m.h + 2 * pad);
+  const m = siteMapSize();
+  ctx.drawImage(img, -view.x, -view.y, m.w, m.h);
 }
 
 // Building sprites pre-rasterised to bitmaps at the tile size,
