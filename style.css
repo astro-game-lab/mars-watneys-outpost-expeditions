@@ -76,6 +76,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .crew-row .lost { position: absolute; top: 0; right: 0; bottom: 0;
   background: repeating-linear-gradient(135deg, rgba(255, 120, 80, 0.55) 0 2px, rgba(0, 0, 0, 0.35) 2px 4px); }
 .crew-more { font-size: 11px; opacity: 0.75; }
+.crew-loc { font-size: 11px; opacity: 0.75; margin: -2px 0 3px; }
 .warn-text { color: #f2c94c; }
 .crit-text { color: #ff6b5a; font-weight: bold; }
 #power-note { font-size: 12px; }

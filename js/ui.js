@@ -259,10 +259,10 @@ function renderRoster() {
       (m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" title="${tip}">
-      <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}${where ? ` <small>${where}</small>` : ""}</span>
+      <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}</span>
       <div class="bar"><div class="fill ${level}" style="width:${m.health}%"></div><div class="lost" style="width:${100 - max}%"></div></div>
       <span class="cval">${Math.ceil(m.health)}</span>
-    </div>`;
+    </div>${where ? `<div class="crew-loc">${where}</div>` : ""}`;
   }).join("") + (shown.length < state.crewMembers.length
     ? `<div class="crew-more">+${state.crewMembers.length - shown.length} more, all healthier</div>` : "");
 }
