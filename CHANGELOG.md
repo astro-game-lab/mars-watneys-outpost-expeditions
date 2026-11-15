@@ -23,6 +23,10 @@ they relied on has moved.
 
 - Selection, hover, game speed and pause belong to the interface now, not to the
   simulation's state. Nothing changes for the player.
+- The map is now a site, and the base on it an outpost with its own stores, flows
+  and list of buildings. Credits are one purse, shared by every outpost. Each mission
+  still has one site and one outpost, and plays exactly as before: the trace test
+  proves it. This is the groundwork for bigger maps and more than one outpost.
 - The title is *Mars: Watney's Outpost – Expeditions*. Its site will be
   <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, but deploys are
   off until the game is ready to publish: the deploy workflow runs only by hand.
