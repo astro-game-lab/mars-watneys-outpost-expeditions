@@ -1,4 +1,4 @@
-// js/detmath.js: sine and cosine from + − × ÷ alone, so every engine rounds
+// js/detmath.js: sine, cosine and arcsine from + − × ÷ alone, so every engine rounds
 // them the same way. Matching Math.sin and Math.cos is only a sanity check:
 // what matters is that the results never change. The pinned outputs at the
 // end catch any edit to the reduction or the polynomials.
@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadSim } from "./load-sim.mjs";
 
-const { detSin, detCos, DET_TRIG_MAX } = loadSim();
+const { detSin, detCos, detAsin, DET_TRIG_MAX } = loadSim();
 const TWO_PI = 2 * Math.PI;
 
 // Inputs: a fine grid near zero, a coarse one out to the edge of the range,
@@ -107,4 +107,58 @@ test("a fingerprint of 20 000 outputs is pinned too", () => {
     mix(detCos(x));
   }
   assert.equal((h >>> 0).toString(16).padStart(8, "0"), "47d26da1");
+});
+
+// ---------- detAsin ----------
+
+test("detAsin agrees with Math.asin to within 1e-15 across [−1, 1]", () => {
+  let worst = 0;
+  for (let i = -100000; i <= 100000; i++) {
+    const x = i / 100000;
+    worst = Math.max(worst, Math.abs(detAsin(x) - Math.asin(x)));
+  }
+  // The edges of fdlibm's ranges, and either side of them.
+  for (const x of [0.5, 0.4999999999999999, 0.97499996423721313477, 0.975, 0.9999999999, 1.4901161193847656e-8, 1e-300]) {
+    for (const y of [x, -x]) worst = Math.max(worst, Math.abs(detAsin(y) - Math.asin(y)));
+  }
+  assert.ok(worst < 1e-15, `off by ${worst}`);
+});
+
+test("detAsin is odd, exact at the ends, and keeps −0", () => {
+  for (let i = 0; i <= 1000; i++) {
+    const x = i / 1000;
+    assert.ok(Object.is(detAsin(-x), -detAsin(x)), `at ${x}`);
+  }
+  assert.equal(detAsin(1), 1.5707963267948966);
+  assert.equal(detAsin(-1), -1.5707963267948966);
+  assert.ok(Object.is(detAsin(0), 0));
+  assert.ok(Object.is(detAsin(-0), -0));
+});
+
+test("detAsin refuses anything outside [−1, 1]", () => {
+  const rangeError = (e) => e.name === "RangeError" && /outside/.test(e.message);
+  for (const x of [1.0000000000000002, -1.0000000000000002, 2, Infinity, -Infinity, NaN]) {
+    assert.throws(() => detAsin(x), rangeError, `asin(${x})`);
+  }
+});
+
+test("detAsin's outputs are pinned, bit for bit, with a fingerprint", () => {
+  // Recorded from js/detmath.js when detAsin was written (step 9).
+  const PINNED = [
+    [0.1, 0.1001674211615598],
+    [0.3, 0.3046926540153975],
+    [0.5, 0.5235987755982989],
+    [0.6, 0.6435011087932844],
+    [0.9, 1.1197695149986342],
+    [0.98, 1.3704614844717768],
+    [-0.7, -0.775397496610753],
+  ];
+  for (const [x, want] of PINNED) assert.ok(Object.is(detAsin(x), want), `detAsin(${x}) = ${detAsin(x)}, pinned ${want}`);
+  const f64 = new Float64Array(1), u32 = new Uint32Array(f64.buffer);
+  let h = 0x811c9dc5;
+  const mix = (v) => { f64[0] = v; for (const w of u32) { h ^= w; h = Math.imul(h, 0x01000193); } };
+  // Two million points: a small change to a high-order coefficient moves only
+  // a few dozen outputs in that many, so a coarse grid can miss it.
+  for (let i = -1000000; i <= 1000000; i++) mix(detAsin(i / 1e6));
+  assert.equal((h >>> 0).toString(16).padStart(8, "0"), "b6f8ed9d");
 });

@@ -102,3 +102,59 @@ function detCos(x) {
   if (q === 2) return -detCosKernel(hi, lo);
   return detSinKernel(hi, lo);
 }
+
+// detAsin follows fdlibm's e_asin.c (same notice as above). For |x| < 0.5,
+// asin x = x + x·R(x²), with R a rational minimax approximation; above that,
+// asin x = π/2 − 2·asin(√((1 − x)/2)), computed in two parts so the
+// subtraction loses nothing. Only + − × ÷ and Math.sqrt, which IEEE 754
+// fixes exactly.
+// Range: −1 ≤ x ≤ 1; anything else, NaN included, throws a RangeError.
+// Accuracy: within 1 ulp of the true value, as fdlibm.
+const ASIN_PIO2_HI = 1.57079632679489655800e+00;
+const ASIN_PIO2_LO = 6.12323399573676603587e-17;
+const ASIN_PIO4_HI = 7.85398163397448278999e-01;
+const ASIN_PS0 = 1.66666666666666657415e-01;
+const ASIN_PS1 = -3.25565818622400915405e-01;
+const ASIN_PS2 = 2.01212532134862925881e-01;
+const ASIN_PS3 = -4.00555345006794114027e-02;
+const ASIN_PS4 = 7.91534994289814532176e-04;
+const ASIN_PS5 = 3.47933107596021167570e-05;
+const ASIN_QS1 = -2.40339491173441421878e+00;
+const ASIN_QS2 = 2.02094576023350569471e+00;
+const ASIN_QS3 = -6.88283971605453293030e-01;
+const ASIN_QS4 = 7.70381505559019352791e-02;
+// fdlibm tests the high 32 bits of |x| against 0x3FEF3333: the same as
+// comparing |x| with the double whose high word that is and low word is 0.
+const ASIN_NEAR_ONE = 0.97499996423721313477;   // 0x3FEF3333_00000000
+const asinBits = new DataView(new ArrayBuffer(8));
+
+// R(t) = P(t)/Q(t), shared by both ranges.
+function asinP(t) { return t * (ASIN_PS0 + t * (ASIN_PS1 + t * (ASIN_PS2 + t * (ASIN_PS3 + t * (ASIN_PS4 + t * ASIN_PS5))))); }
+function asinQ(t) { return 1 + t * (ASIN_QS1 + t * (ASIN_QS2 + t * (ASIN_QS3 + t * ASIN_QS4))); }
+
+function detAsin(x) {
+  const ax = Math.abs(x);
+  if (!(ax <= 1)) throw new RangeError(`detmath: asin(${x}) is outside [-1, 1]`);
+  if (ax === 1) return x * ASIN_PIO2_HI + x * ASIN_PIO2_LO;
+  if (ax < 0.5) {
+    if (ax < 1.4901161193847656e-8) return x;   // 2^-26: asin x = x to double precision
+    const t = x * x;
+    return x + x * (asinP(t) / asinQ(t));
+  }
+  const t = (1 - ax) * 0.5;
+  const p = asinP(t), q = asinQ(t);
+  const s = Math.sqrt(t);
+  let r;
+  if (ax >= ASIN_NEAR_ONE) {
+    r = ASIN_PIO2_HI - (2 * (s + s * (p / q)) - ASIN_PIO2_LO);
+  } else {
+    asinBits.setFloat64(0, s);       // w: s with its low 32 bits cleared
+    asinBits.setUint32(4, 0);
+    const w = asinBits.getFloat64(0);
+    const c = (t - w * w) / (s + w);
+    const p2 = 2 * s * (p / q) - (ASIN_PIO2_LO - 2 * c);
+    const q2 = ASIN_PIO4_HI - 2 * w;
+    r = ASIN_PIO4_HI - (p2 - q2);
+  }
+  return x > 0 ? r : -r;
+}
