@@ -8,7 +8,8 @@
 //   ui.createState(ui.missionById("thin-air"), 2601, "normal");
 //   ui.lossDebrief("health").hints
 //
-// `storage` seeds localStorage, as a map of key to string.
+// `storage` seeds localStorage, as a map of key to string. `ui.run(code)` runs
+// code in the page's context.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -49,5 +50,11 @@ export function loadUi({ storage = {} } = {}) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
   }
   const ui = new Proxy({}, { get: (_, name) => vm.runInContext(String(name), ctx) });
-  return Object.assign(Object.create(ui), { $el: (id) => ctx.document.getElementById(id), storage: store });
+  // run(code) runs code in the page's context: to set the screens' own state
+  // (`inMission = true`), or to stand in for js/main.js, which isn't loaded.
+  return Object.assign(Object.create(ui), {
+    $el: (id) => ctx.document.getElementById(id),
+    storage: store,
+    run: (code) => vm.runInContext(code, ctx),
+  });
 }

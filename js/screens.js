@@ -46,6 +46,38 @@ function recordWin(id, diff) {
   saveProgress();
 }
 
+// ---------- Saved game ----------
+// The mission in progress is saved in localStorage (js/save.js makes the
+// string): when it begins, at the start of each sol, and when the tab is
+// hidden. Winning or losing clears it. As with progress, storage may be
+// missing or blocked, and then nothing is kept.
+const SAVE_KEY = "mwoe-save-v1";
+let savedSol = null;         // the sol last saved, so autosave writes once a sol
+let saveProblem = null;      // why the last Continue failed, to show on the mission screen
+
+// The stored save: { raw, save } if it can be continued, { error } if not, or null.
+function storedSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch { return null; }
+  if (!raw) return null;
+  try { return { raw, save: readSave(raw) }; } catch (e) { return { error: e.name === "SaveError" ? e.message : SAVE_DAMAGED }; }
+}
+
+function writeSave() {
+  if (!inMission || !state || state.over) return;
+  savedSol = state.sol;
+  try { localStorage.setItem(SAVE_KEY, serialize(state, { tipsShown: [...tipsShown] })); } catch { /* not persisted */ }
+}
+
+function autosave() {
+  if (inMission && !state.over && state.sol !== savedSol) writeSave();
+}
+
+function clearSave() {
+  savedSol = null;
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ }
+}
+
 // ---------- Overlay state ----------
 let inMission = false;       // a mission has begun and hasn't ended
 let shownMission = null;     // whose briefing is on the mission screen
@@ -87,7 +119,7 @@ function showMissions(id = progress.last) {
   $("missions-close").hidden = !inMission;
   renderMissions();
   $("missions").hidden = false;
-  $("begin").focus();
+  ($("continue") || $("begin")).focus();
 }
 
 function closeMissions() {
@@ -129,10 +161,45 @@ function renderMissions() {
       `<span class="chip">${BUILDINGS[k].icon} ${BUILDINGS[k].name}</span>`).join("")}</div>
     <h4>First moves</h4>
     <ul>${m.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+    ${saveNote()}
     <div class="screen-actions">
       ${diff !== "normal" ? `<span class="badge">${DIFFICULTIES[diff].name}</span>` : ""}
-      <button id="begin" class="primary">${inMission ? "Abandon and begin ▶" : "Begin mission ▶"}</button>
+      ${continueButton()}
+      <button id="begin" class="${resumable() ? "" : "primary"}">${inMission ? "Abandon and begin ▶" : resumable() ? "New game ▶" : "Begin mission ▶"}</button>
     </div>`;
+}
+
+// A saved mission to continue, when none is running.
+const resumable = () => !inMission && !!(storedSave() || {}).save;
+function continueButton() {
+  if (!resumable()) return "";
+  const { save } = storedSave();
+  return `<button id="continue" class="primary">Continue: ${missionById(save.mission).name}, Sol ${save.sol}</button>`;
+}
+// Why a stored save can't be continued, if it can't.
+function saveNote() {
+  if (inMission) return "";
+  const problem = saveProblem || (storedSave() || {}).error;
+  return problem ? `<p class="sub warn-text">${problem}. Starting a mission replaces it.</p>` : "";
+}
+
+function continueMission() {
+  const stored = storedSave();
+  if (!stored || !stored.save) return renderMissions();
+  try {
+    continueGame(stored.raw, stored.save.ui);
+  } catch (e) {
+    // restore() checks everything before it replaces the state, so the backdrop is untouched.
+    saveProblem = e.name === "SaveError" ? e.message : SAVE_DAMAGED;
+    return renderMissions();
+  }
+  saveProblem = null;
+  progress.last = state.mission.id;
+  saveProgress();
+  savedSol = state.sol;
+  hideScreen("missions");
+  hideScreen("end");
+  inMission = true;
 }
 
 function beginMission(id, seed) {
@@ -142,6 +209,8 @@ function beginMission(id, seed) {
   hideScreen("missions");
   hideScreen("end");
   inMission = true;
+  saveProblem = null;
+  writeSave();   // replaces any earlier save
 }
 
 $("intro-go").addEventListener("click", closeIntro);
@@ -163,6 +232,8 @@ $("missions").addEventListener("click", (e) => {
     renderMissions();
   } else if (btn.id === "begin") {
     beginMission(shownMission);
+  } else if (btn.id === "continue") {
+    continueMission();
   }
 });
 $("btn-help").addEventListener("click", showIntro);
@@ -249,6 +320,7 @@ function lossDebrief(cause) {
 // state.over and state.endCause.
 function endGame(result, cause) {
   inMission = false;
+  clearSave();
   selectTile(null);
   const m = state.mission;
   const i = missionIndex(m.id);

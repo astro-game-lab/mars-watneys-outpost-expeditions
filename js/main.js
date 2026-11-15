@@ -15,6 +15,23 @@ function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
   createState(mission, seed, chosenDifficulty());
+  resetView();
+  say(WATNEY_LINES.start, "good");
+  updateHud();
+}
+
+// Carry on from a save (see js/save.js). Throws a SaveError if it can't.
+// `saved` is the save's UI part: the tips already shown, so they don't repeat.
+function continueGame(json, saved) {
+  restore(json);
+  resetView();
+  for (const id of (saved && saved.tipsShown) || []) tipsShown.add(id);
+  say(`Sol ${state.sol}. Picking up where I left off.`, "good");
+  updateHud();
+}
+
+// Everything on screen that belonged to the last mission.
+function resetView() {
   ui.speed = 1;
   ui.paused = false;
   ui.hovered = null;     // a tile of the last mission's map
@@ -24,8 +41,6 @@ function newGame(missionId, seed) {
   resetTips();
   hideScreen("end");
   selectTile(null);
-  say(WATNEY_LINES.start, "good");
-  updateHud();
 }
 
 let endShown = false;          // the end screen for this mission has been shown
@@ -51,6 +66,7 @@ function frame(now) {
       simAccumulator -= SIM_STEP;
     }
     updateAstronauts(realDt * ui.speed);
+    autosave();   // once a sol, as each one starts
   } else {
     simAccumulator = 0;
   }
@@ -96,6 +112,11 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("resize", resizeCanvas);
+
+// Save when the tab is hidden or closed: switching away, closing it, or the
+// browser discarding it.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") writeSave(); });
+window.addEventListener("pagehide", writeSave);
 
 buildHud();
 newGame(progress.last);   // the backdrop behind the first screen
