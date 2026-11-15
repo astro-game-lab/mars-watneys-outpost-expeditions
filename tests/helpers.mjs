@@ -3,7 +3,13 @@
 // The home site and outpost: the only ones, until missions have more.
 export function home(sim) {
   const { state } = sim;
-  return { site: state.sites[0], outpost: state.outposts && state.outposts[0] };
+  return { site: state.sites[0], outpost: state.outposts[0] };
+}
+
+// Every store the home outpost can spend from, as a plain object: its own
+// resources, and the global credits.
+export function stores(sim) {
+  return { ...home(sim).outpost.resources, credits: sim.state.credits };
 }
 
 // Build and finish at once, skipping the crew's construction work: for tests

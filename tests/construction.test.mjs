@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home } from "./helpers.mjs";
+import { home, stores } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
@@ -14,7 +14,8 @@ function setUp({ crew = 1 } = {}) {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events: null, start: { crew } }, 1, "normal");
   const { state } = sim;
-  for (const k of Object.keys(state.resources)) state.resources[k] = 1e6;
+  for (const k of Object.keys(state.outposts[0].resources)) state.outposts[0].resources[k] = 1e6;
+  state.credits = 1e6;
   state.time = 0.5 * sim.SOL_SECONDS;
   return sim;
 }
@@ -24,11 +25,11 @@ const stepsFor = (sim, seconds) => Math.round(seconds / sim.SIM_STEP);
 
 test("a construction site draws nothing, makes nothing and adds no beds until it's finished", () => {
   const sim = setUp();
-  const before = sim.computeFlows();
+  const before = sim.computeFlows(home(sim).outpost);
   const t = free(sim, "habitat");
   assert.ok(sim.build(home(sim).site, "habitat", t));
   assert.equal(t.building.construct, sim.BUILDINGS.habitat.work);
-  const during = sim.computeFlows();
+  const during = sim.computeFlows(home(sim).outpost);
   assert.equal(during.crewCapacity, before.crewCapacity);
   assert.equal(during.rates.power, before.rates.power);
   assert.equal(during.rates.oxygen, before.rates.oxygen);
@@ -43,7 +44,7 @@ test("one crew member finishes a building in exactly its work time", () => {
   assert.ok(t.building.construct > 0, "finished early");
   steps(sim, 1);
   assert.equal(t.building.construct, 0);
-  assert.ok(sim.computeFlows().prod.power > 0);
+  assert.ok(sim.computeFlows(home(sim).outpost).prod.power > 0);
 });
 
 test("one worker does jobs one after another; two workers do them side by side", () => {
@@ -90,12 +91,12 @@ test("micrometeorite damage stays until someone repairs it", () => {
 test("cancelling construction refunds the cost in full, and can't split the outpost", () => {
   const sim = setUp();
   const { state } = sim;
-  const before = { ...state.resources };
+  const before = stores(sim);
   const t = free(sim, "nuclear");
   sim.build(home(sim).site, "nuclear", t);
   assert.ok(sim.cancel(home(sim).site, t));
   assert.equal(t.building, null);
-  for (const k of Object.keys(before)) assert.equal(state.resources[k], before[k], k);
+  assert.deepEqual(stores(sim), before);
   const habitat = state.sites[0].tiles.find((x) => x.building && x.building.type === "habitat");
   assert.match(sim.cancelBlocker(home(sim).site, habitat), /Not under construction/);
   assert.match(sim.demolishBlocker(home(sim).site, (sim.build(home(sim).site, "solar", free(sim, "solar")), state.sites[0].tiles.find((x) => x.building && x.building.construct > 0))), /cancel/);
@@ -104,19 +105,19 @@ test("cancelling construction refunds the cost in full, and can't split the outp
 test("reinforcing takes effect only when the work is done", () => {
   const sim = setUp();
   const habitat = home(sim).site.tiles.find((t) => t.building && t.building.type === "habitat");
-  const before = sim.computeFlows().shielding;
+  const before = sim.computeFlows(home(sim).outpost).shielding;
   assert.ok(sim.reinforce(home(sim).site, habitat));
-  assert.equal(sim.computeFlows().shielding, before);
+  assert.equal(sim.computeFlows(home(sim).outpost).shielding, before);
   steps(sim, stepsFor(sim, sim.REINFORCE.work));
   assert.equal(habitat.building.reinforced, true);
-  assert.equal(sim.computeFlows().shielding, before + sim.REINFORCE.radiation);
+  assert.equal(sim.computeFlows(home(sim).outpost).shielding, before + sim.REINFORCE.radiation);
 });
 
 test("jobs left over when every crew member is busy are counted as waiting", () => {
   const sim = setUp({ crew: 2 });
   for (const type of ["solar", "battery", "mine", "water"]) sim.build(home(sim).site, type, free(sim, type));
   steps(sim, 1);
-  assert.equal(sim.state.jobsWaiting, 2);
+  assert.equal(home(sim).outpost.jobsWaiting, 2);
   assert.ok(sim.state.crewMembers.every((m) => m.job));
 });
 

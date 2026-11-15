@@ -13,7 +13,7 @@ function outpost({ types = [], events = null } = {}) {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events }, 1, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) buildNow(sim, type, state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t)));
   return sim;
 }

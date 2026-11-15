@@ -1,4 +1,5 @@
-// Random and scripted events. Timed effects live in state.effects. Event
+// Random and scripted events. Timed effects live in state.effects. Events that
+// strike buildings or bring supplies act on the home outpost. Event
 // settings (weights, gaps, durations, scripted events) come from the mission,
 // merged over EVENT_DEFAULTS in createState(). All draws use the seeded rand().
 
@@ -12,7 +13,7 @@ const EVENTS = {
     emit("Solar flare! Staying inside the shielded areas.", "bad");
   },
   meteor() {
-    const list = buildings().filter((t) => !(t.building.construct > 0));
+    const list = buildings(homeOutpost()).filter((t) => !(t.building.construct > 0));
     const t = list[Math.floor(rand() * list.length)];
     // Damage waits for a crew member to repair it (updateWork in js/simulation.js).
     if (t.building.disabled > 0) addWork(t, "repair", state.events.durations.meteor);
@@ -25,7 +26,7 @@ const EVENTS = {
   },
   devil() {
     let cleaned = 0;
-    for (const t of buildings()) {
+    for (const t of buildings(homeOutpost())) {
       if (!BUILDINGS[t.building.type].solar) continue;
       if (rand() < DEVIL.chance) {
         t.building.dust *= DEVIL.keep;
@@ -37,7 +38,7 @@ const EVENTS = {
   },
   supply() {
     const drop = state.events.supply;
-    for (const [k, v] of Object.entries(drop)) state.resources[k] += v;
+    for (const [k, v] of Object.entries(drop)) addStock(homeOutpost(), k, v);
     emit(`Supply drop from NASA! ${Object.entries(drop).map(([k, v]) => `+${v} ${k}`).join(", ")}. Thanks, Earth!`, "good");
   },
 };

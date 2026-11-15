@@ -14,11 +14,11 @@ function outpostAt(fraction, { types = [], power = 1e6 } = {}) {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events: null }, 1, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) buildNow(sim, type, state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t)));
   state.time = fraction * sim.SOL_SECONDS;
-  state.resources.power = power;
-  state.resources.water = state.resources.food = state.resources.oxygen = 1e6;
+  state.outposts[0].resources.power = power;
+  state.outposts[0].resources.water = state.outposts[0].resources.food = state.outposts[0].resources.oxygen = 1e6;
   return sim;
 }
 const first = (sim, type) => home(sim).site.tiles.find((t) => t.building && t.building.type === type);
@@ -46,7 +46,7 @@ test("at the setpoint, heating demand equals the heat loss, so a powered buildin
   assert.ok(Math.abs(sim.heatingDemand(habitat) - expected) < EPS);
   for (let i = 0; i < 2400; i++) {   // a whole sol
     step(sim);
-    sim.state.resources.power = 1e6;
+    home(sim).outpost.resources.power = 1e6;
     for (const t of home(sim).site.tiles) if (t.building && t.building.tempK !== undefined) {
       assert.ok(Math.abs(t.building.tempK - SETPOINT_K) < 1e-6, `${t.building.type} at ${t.building.tempK}`);
     }
@@ -88,7 +88,7 @@ test("the bigger the power shortfall, the faster a building cools", () => {
     const habitat = first(sim, "habitat");
     const before = habitat.building.tempK;
     habitat.building.heatDelivered = sim.heatingDemand(habitat) * level;
-    sim.updateTemperatures(sim.SIM_STEP);
+    sim.updateTemperatures(home(sim).outpost, sim.SIM_STEP);
     return before - habitat.building.tempK;
   };
   assert.ok(Math.abs(cool(1)) < 1e-9);
@@ -102,7 +102,7 @@ test("a cold building draws more than the loss, up to its heater's maximum, and 
   const loss = sim.heatLoss(sim.BUILDINGS.habitat) * (270 - sim.outsideTempK(sim.solTime()));
   assert.equal(sim.heatingDemand(habitat), sim.BUILDINGS.habitat.heat);
   assert.ok(sim.heatingDemand(habitat) > loss);
-  for (let i = 0; i < 20000 && habitat.building.tempK < sim.SETPOINT_K; i++) { step(sim); sim.state.resources.power = 1e6; }
+  for (let i = 0; i < 20000 && habitat.building.tempK < sim.SETPOINT_K; i++) { step(sim); home(sim).outpost.resources.power = 1e6; }
   assert.equal(habitat.building.tempK, sim.SETPOINT_K);
 });
 
@@ -129,7 +129,7 @@ test("a cold Habitat hurts only the crew sleeping in it", () => {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events: null, start: { crew: 4 } }, 1, "normal");
   const { state } = sim;
-  state.resources.water = state.resources.food = state.resources.oxygen = state.resources.power = 1e6;
+  state.outposts[0].resources.water = state.outposts[0].resources.food = state.outposts[0].resources.oxygen = state.outposts[0].resources.power = 1e6;
   for (const m of state.crewMembers) m.health = 80;
   const habitats = state.sites[0].tiles.filter((t) => t.building && t.building.type === "habitat");
   habitats[0].building.tempK = 250;          // the colder one fills last
@@ -156,11 +156,11 @@ test("a Science Lab below the cold threshold stops working, and resumes once war
 test("a switched-off or damaged building draws no heating", () => {
   const sim = outpostAt(0.1, { types: ["greenhouse"] });
   const g = first(sim, "greenhouse"), lab = first(sim, "lab");
-  const before = sim.computeFlows();
+  const before = sim.computeFlows(home(sim).outpost);
   const saved = sim.powerDemand(lab) + sim.powerDemand(g);
   sim.setPriority(home(sim).site, lab, "off");
   g.building.disabled = 30;
-  const after = sim.computeFlows();
+  const after = sim.computeFlows(home(sim).outpost);
   assert.ok(Math.abs((after.rates.power - before.rates.power) - saved) < EPS);
   assert.equal(lab.building.heatDelivered, 0);
   assert.equal(g.building.heatDelivered, 0);

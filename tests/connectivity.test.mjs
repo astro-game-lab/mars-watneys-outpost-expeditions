@@ -28,7 +28,7 @@ for (const seed of [1, 2, 3, 4, 5]) {
     const pick = (list) => list[Math.floor(sim.rngNext(rng) * list.length)];
     let demolished = 0, refused = 0;
     for (let i = 0; i < 400; i++) {
-      state.resources.materials = state.resources.credits = 1e6;
+      state.outposts[0].resources.materials = state.credits = 1e6;
       const built = state.sites[0].tiles.filter((t) => t.building);
       if (sim.rngNext(rng) < 0.6 || built.length < 3) {
         const type = pick(BUILD_ORDER);
@@ -51,7 +51,7 @@ test("a building whose removal would split the outpost can't be demolished", () 
   const sim = loadSim();
   sim.createState(sim.missionById("first-night"), 1101, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   // Grow a line east from the outpost, then try to remove its middle.
   const line = [];
   for (let i = 0; i < 3; i++) {

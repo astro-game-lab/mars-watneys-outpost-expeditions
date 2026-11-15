@@ -3,6 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { home } from "./helpers.mjs";
 import { play } from "./bot.mjs";
 import { loadSim } from "./load-sim.mjs";
 import { STRATEGIES } from "./strategies.mjs";
@@ -55,7 +56,7 @@ test("maximum health falls steadily with dose, from 100 to MIN_MAX_HEALTH at the
 
 test("dose builds up at exposure / 100 a second, for every member alike", () => {
   const sim = setUp();
-  sim.state.resources.water = sim.state.resources.food = sim.state.resources.oxygen = 1e6;
+  home(sim).outpost.resources.water = home(sim).outpost.resources.food = home(sim).outpost.resources.oxygen = 1e6;
   for (let i = 0; i < 400; i++) sim.updateGame();
   const exposure = sim.state.radiation;   // constant here: no events, no new buildings
   for (const c of sim.state.crewMembers) {
@@ -66,7 +67,7 @@ test("dose builds up at exposure / 100 a second, for every member alike", () => 
 test("a member goes home exactly when their dose reaches the limit", () => {
   const sim = setUp();
   const { state } = sim;
-  state.resources.water = state.resources.food = state.resources.oxygen = 1e6;
+  state.outposts[0].resources.water = state.outposts[0].resources.food = state.outposts[0].resources.oxygen = 1e6;
   const okafor = state.crewMembers[1];
   okafor.dose = sim.DOSE_LIMIT - 1e-6;
   sim.updateGame();
@@ -79,7 +80,7 @@ test("a member goes home exactly when their dose reaches the limit", () => {
 test("when Watney reaches the dose limit, the mission is over", () => {
   const sim = setUp();
   const { state } = sim;
-  state.resources.water = state.resources.food = state.resources.oxygen = 1e6;
+  state.outposts[0].resources.water = state.outposts[0].resources.food = state.outposts[0].resources.oxygen = 1e6;
   state.crewMembers[0].dose = sim.DOSE_LIMIT - 1e-6;
   sim.updateGame();
   assert.equal(state.over, "lose");
@@ -89,9 +90,9 @@ test("when Watney reaches the dose limit, the mission is over", () => {
 test("one crew member dying loses the mission, and the debrief knows who", () => {
   const sim = setUp();
   const { state } = sim;
-  state.resources.water = state.resources.food = state.resources.oxygen = 1e6;
+  state.outposts[0].resources.water = state.outposts[0].resources.food = state.outposts[0].resources.oxygen = 1e6;
   state.crewMembers[2].health = 0.001;
-  state.resources.food = 0;     // no Greenhouse here, so this harms everyone a little
+  state.outposts[0].resources.food = 0;     // no Greenhouse here, so this harms everyone a little
   for (let i = 0; i < 5 && !state.over; i++) sim.updateGame();
   assert.equal(state.over, "lose");
   assert.equal(state.endCause, "health");
@@ -105,7 +106,7 @@ test("the most-dosed member is the first to die in a shortage", () => {
   // they don't go home before the shortage takes its toll.
   state.crewMembers[1].dose = 0.6 * sim.DOSE_LIMIT;
   for (const c of state.crewMembers) c.health = sim.maxHealth(c);
-  state.resources.food = 0;
+  state.outposts[0].resources.food = 0;
   for (let i = 0; i < 4000 && !state.over; i++) sim.updateGame();
   assert.equal(state.stats.lost.name, state.crewMembers[1].name);
 });
@@ -123,7 +124,8 @@ test("a mission's dose cap ends it as soon as anyone's dose passes the cap", () 
   const sim = loadSim();
   sim.createState({ ...sim.missionById("flare-watch"), events: null }, 1, "normal");
   const { state } = sim;
-  for (const k of Object.keys(state.resources)) state.resources[k] = 1e6;
+  for (const k of Object.keys(state.outposts[0].resources)) state.outposts[0].resources[k] = 1e6;
+  state.credits = 1e6;
   const cap = state.mission.failures.find((f) => f.type === "dose").value;
   state.crewMembers[0].dose = cap * sim.DOSE_LIMIT - 0.1;   // a few steps below, at 35% exposure
   sim.updateGame();

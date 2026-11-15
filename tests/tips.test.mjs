@@ -13,13 +13,14 @@ function calm() {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events: null }, 1, "normal");
   const { state } = sim;
-  for (const k of Object.keys(state.resources)) state.resources[k] = 1000;
+  for (const k of Object.keys(state.outposts[0].resources)) state.outposts[0].resources[k] = 1000;
+  state.credits = 1000;
   state.time = 0.5 * sim.SOL_SECONDS;
-  sim.refreshFlows();
+  sim.refreshFlows(home(sim).outpost);
   return sim;
 }
 const tip = (sim, id) => sim.TIPS.find((t) => t.id === id);
-const fires = (sim, id) => tip(sim, id).when(sim.state);
+const fires = (sim, id) => tip(sim, id).when(sim.state, home(sim).outpost);
 const first = (sim, type) => home(sim).site.tiles.find((t) => t.building && t.building.type === type);
 
 test("every tip has an id, a check and a text, and the ids are unique", () => {
@@ -30,19 +31,19 @@ test("every tip has an id, a check and a text, and the ids are unique", () => {
 });
 
 const cases = {
-  nightPower: (sim) => { sim.state.time = 0.1 * sim.SOL_SECONDS; sim.state.resources.power = 30; sim.refreshFlows(); },
+  nightPower: (sim) => { sim.state.time = 0.1 * sim.SOL_SECONDS; home(sim).outpost.resources.power = 30; sim.refreshFlows(home(sim).outpost); },
   iceNearby: (sim) => {
-    const [ice] = sim.tilesNearOutpost(2).filter((t) => t.terrain !== "ice");
+    const [ice] = sim.tilesNearOutpost(home(sim).outpost, 2).filter((t) => t.terrain !== "ice");
     ice.terrain = "ice";
     return ice;
   },
   flareShield: (sim) => { sim.addEffect("flare", "flare", 20); sim.state.radiation = 60; },
   dustyPanels: (sim) => { const t = first(sim, "solar"); t.building.dust = 0.4; return t; },
-  noBed: (sim) => { while (sim.state.crew < sim.state.crewCapacity) sim.addCrewMember(); sim.state.nextArrivalSol = sim.state.sol + 1; },
+  noBed: (sim) => { while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember(); sim.state.nextArrivalSol = sim.state.sol + 1; },
   highDose: (sim) => { sim.state.crewMembers[0].dose = 0.6 * sim.DOSE_LIMIT; },
   repairWaiting: (sim) => { const t = first(sim, "lab"); sim.startJob(t, "repair", 10); return t; },
-  jobsPiling: (sim) => { sim.state.jobsWaiting = 3; },
-  noMine: (sim) => { sim.state.resources.materials = 10; },
+  jobsPiling: (sim) => { home(sim).outpost.jobsWaiting = 3; },
+  noMine: (sim) => { home(sim).outpost.resources.materials = 10; },
   greenhouseCold: (sim) => {
     const t = home(sim).site.tiles.find((x) => !sim.buildBlocker(home(sim).site, "greenhouse", x));
     buildNow(sim, "greenhouse", t);
@@ -65,7 +66,7 @@ for (const [id, arrange] of Object.entries(cases)) {
   test(`the ${id} tip fires when it should, and not before`, () => {
     const sim = calm();
     // Clear the ground for tips about the map, so the "before" is clean.
-    if (id === "iceNearby") for (const t of sim.tilesNearOutpost(2)) if (t.terrain === "ice") t.terrain = "regolith";
+    if (id === "iceNearby") for (const t of sim.tilesNearOutpost(home(sim).outpost, 2)) if (t.terrain === "ice") t.terrain = "regolith";
     assert.ok(!fires(sim, id), "fired before the situation was set up");
     const expectedTile = arrange(sim);
     const hit = fires(sim, id);
@@ -87,7 +88,7 @@ test("the priority advice is left out where priorities are turned off", () => {
 test("checking every tip, every step, changes nothing in the simulation", () => {
   const args = { mission: "the-outpost", seed: 3, moves: STRATEGIES["the-outpost"].win, maxTicks: 6000 };
   const plain = play(args).state;
-  const checked = play({ ...args, afterStep: (sim) => { for (const t of sim.TIPS) t.when(sim.state); } }).state;
+  const checked = play({ ...args, afterStep: (sim) => { for (const t of sim.TIPS) t.when(sim.state, home(sim).outpost); } }).state;
   const strip = (s) => snapshot({ ...s, mission: s.mission.id });
   assert.equal(strip(checked), strip(plain));
 });
@@ -95,15 +96,15 @@ test("checking every tip, every step, changes nothing in the simulation", () => 
 test("the nightPower tip's advice about the Lab slows the drain", () => {
   const sim = calm();
   sim.state.time = 0.9 * sim.SOL_SECONDS;
-  sim.state.resources.power = 30;
-  sim.refreshFlows();
+  home(sim).outpost.resources.power = 30;
+  sim.refreshFlows(home(sim).outpost);
   assert.ok(fires(sim, "nightPower"));
   const text = tip(sim, "nightPower").text(null);
   assert.match(text, /switch the Lab off/);
   const lab = first(sim, "lab");
   assert.notEqual(lab.building.priority, "off", "the advice would be moot");
-  const before = sim.state.rates.power;
+  const before = home(sim).outpost.rates.power;
   assert.ok(sim.setPriority(home(sim).site, lab, "off"));
-  sim.refreshFlows();
-  assert.ok(sim.state.rates.power > before + 1, `${before} → ${sim.state.rates.power}`);
+  sim.refreshFlows(home(sim).outpost);
+  assert.ok(home(sim).outpost.rates.power > before + 1, `${before} → ${home(sim).outpost.rates.power}`);
 });

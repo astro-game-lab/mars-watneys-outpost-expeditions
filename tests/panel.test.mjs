@@ -9,7 +9,7 @@ import { loadUi } from "./load-ui.mjs";
 function outpost() {
   const ui = loadUi();
   ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
-  ui.refreshFlows();
+  ui.refreshFlows(home(ui).outpost);
   return ui;
 }
 

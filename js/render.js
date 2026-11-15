@@ -303,7 +303,7 @@ const CREW_SPRITES = ["👨‍🚀", "👩‍🚀"];  // avoid 🧑‍🚀: not 
 const crewRng = createRng(0x5eed);
 
 function updateAstronauts(dt) {
-  const list = buildings();
+  const list = buildings(focusOutpost());
   if (!list.length) return;
   const pick = () => list[Math.floor(rngNext(crewRng) * list.length)];
   // One figure per crew member: those who've left disappear, and new arrivals

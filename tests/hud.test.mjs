@@ -11,7 +11,7 @@ function at(mission, solFraction, setup) {
   ui.createState({ ...m, events: null }, m.seed ?? 1, "normal");
   ui.state.time = solFraction * ui.SOL_SECONDS;
   setup?.(ui);
-  ui.refreshFlows();
+  ui.refreshFlows(home(ui).outpost);
   ui.updateHud();
   return ui;
 }

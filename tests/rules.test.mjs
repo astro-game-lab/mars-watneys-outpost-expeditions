@@ -3,20 +3,20 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow, home } from "./helpers.mjs";
+import { buildNow, home, stores } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 function outpost(difficulty = "normal", mission = "the-outpost") {
   const sim = loadSim();
   sim.createState({ ...sim.missionById(mission), events: null }, 1, difficulty);
-  sim.refreshFlows();
+  sim.refreshFlows(home(sim).outpost);
   return sim;
 }
 // Run to the step a new sol starts on.
 function toSol(sim, sol) {
   while (sim.state.sol < sol && !sim.state.over) sim.updateGame();
 }
-const plenty = (sim) => { for (const k of ["water", "food", "oxygen"]) sim.state.resources[k] = 1e5; };
+const plenty = (sim) => { for (const k of ["water", "food", "oxygen"]) home(sim).outpost.resources[k] = 1e5; };
 
 // ---------- Crew landings ----------
 
@@ -36,7 +36,7 @@ test("a crew member lands every CREW_ARRIVAL_SOLS sols when there's a bed and su
 test("a landing waits a sol when there's no free bed, and when supplies are low", () => {
   const sim = outpost();
   plenty(sim);
-  while (sim.state.crew < sim.state.crewCapacity) sim.addCrewMember();
+  while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember();
   sim.state.nextArrivalSol = 2;
   assert.match(sim.arrivalBlocker(), /no free bed/);
   toSol(sim, 2);
@@ -45,8 +45,8 @@ test("a landing waits a sol when there's no free bed, and when supplies are low"
   assert.ok(sim.state.outbox.some((m) => /postponed/.test(m.text)));
 
   const low = outpost();
-  low.state.resources.food = 0;
-  low.refreshFlows();
+  home(low).outpost.resources.food = 0;
+  low.refreshFlows(home(low).outpost);
   assert.match(low.arrivalBlocker(), /food/);
 });
 
@@ -59,7 +59,7 @@ test("a mission with landings turned off never lands anyone", () => {
 
 test("Crew Rotation lands someone every sol", () => {
   const sim = outpost("normal", "crew-rotation");
-  sim.state.resources.power = 1e4;
+  home(sim).outpost.resources.power = 1e4;
   plenty(sim);
   toSol(sim, 2);
   assert.equal(sim.state.crew, 2);
@@ -94,11 +94,11 @@ test("building costs what it says, and refuses when it can't be afforded", () =>
   const sim = outpost();
   const { state, BUILDINGS } = sim;
   const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
-  const before = { ...state.resources };
+  const before = stores(sim);
   assert.ok(sim.build(home(sim).site, "nuclear", t));
-  for (const [k, v] of Object.entries(BUILDINGS.nuclear.cost)) assert.equal(before[k] - state.resources[k], v, k);
+  for (const [k, v] of Object.entries(BUILDINGS.nuclear.cost)) assert.equal(before[k] - stores(sim)[k], v, k);
   const next = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
-  state.resources.credits = BUILDINGS.nuclear.cost.credits - 1;
+  state.credits = BUILDINGS.nuclear.cost.credits - 1;
   assert.equal(sim.buildBlocker(home(sim).site, "nuclear", next), "Not enough resources");
   assert.equal(sim.build(home(sim).site, "nuclear", next), false);
 });
@@ -114,14 +114,14 @@ test("reinforcing costs its materials, once, and not on a site", () => {
   const sim = outpost();
   const { state, REINFORCE } = sim;
   const hab = state.sites[0].tiles.find((t) => t.building && t.building.type === "habitat");
-  const mats = state.resources.materials;
+  const mats = state.outposts[0].resources.materials;
   assert.ok(sim.reinforce(home(sim).site, hab));
-  assert.equal(mats - state.resources.materials, REINFORCE.cost.materials);
+  assert.equal(mats - state.outposts[0].resources.materials, REINFORCE.cost.materials);
   assert.equal(sim.reinforceBlocker(home(sim).site, hab), "Already being reinforced");
   const site = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   sim.build(home(sim).site, "solar", site);
   assert.equal(sim.reinforceBlocker(home(sim).site, site), "Still under construction");
-  state.resources.materials = 0;
+  state.outposts[0].resources.materials = 0;
   const lab = state.sites[0].tiles.find((t) => t.building && t.building.type === "lab");
   assert.equal(sim.reinforceBlocker(home(sim).site, lab), "Not enough materials");
 });
@@ -149,7 +149,7 @@ test("a deadline loses the mission when its sol starts, but a win on that step c
 
   const win = outpost("normal", "ice-line");
   win.state.time = 3 * win.SOL_SECONDS - win.SIM_STEP;
-  win.state.resources.water = 5000;
+  home(win).outpost.resources.water = 5000;
   win.updateGame();
   assert.equal(win.state.over, "win");
 });
@@ -157,7 +157,7 @@ test("a deadline loses the mission when its sol starts, but a win on that step c
 test("a blackout ends First Night as soon as stored power runs out", () => {
   const sim = outpost("normal", "first-night");
   sim.state.time = 0.9 * sim.SOL_SECONDS;
-  sim.state.resources.power = 0.5;
+  home(sim).outpost.resources.power = 0.5;
   for (let i = 0; i < 20 && !sim.state.over; i++) sim.updateGame();
   assert.equal(sim.state.over, "lose");
   assert.equal(sim.state.endCause, "blackout");
@@ -188,10 +188,10 @@ test("a difficulty scales starting water, food and oxygen, and the crew's needs,
   const normal = outpost("normal"), martian = outpost("martian");
   const d = normal.DIFFICULTIES.martian;
   for (const k of ["water", "food", "oxygen"]) {
-    assert.equal(martian.state.resources[k], Math.round(normal.state.resources[k] * d.start), k);
+    assert.equal(home(martian).outpost.resources[k], Math.round(home(normal).outpost.resources[k] * d.start), k);
     assert.ok(Math.abs(martian.crewNeed(k) - normal.crewNeed(k) * d.needs) < 1e-12, k);
   }
-  for (const k of ["materials", "credits", "power"]) assert.equal(martian.state.resources[k], normal.state.resources[k], k);
+  for (const k of ["materials", "credits", "power"]) assert.equal(stores(martian)[k], stores(normal)[k], k);
 });
 
 // ---------- Resources ----------
@@ -200,29 +200,29 @@ test("stored power never exceeds capacity, and a Battery Bank raises it", () => 
   const sim = outpost();
   const { state, POWER_CAPACITY, BUILDINGS } = sim;
   state.time = 0.5 * sim.SOL_SECONDS;
-  state.resources.power = POWER_CAPACITY;
+  state.outposts[0].resources.power = POWER_CAPACITY;
   sim.updateGame();
-  assert.ok(state.resources.power <= POWER_CAPACITY);
+  assert.ok(state.outposts[0].resources.power <= POWER_CAPACITY);
   const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   buildNow(sim, "battery", t);
-  sim.refreshFlows();
-  assert.equal(state.powerCapacity, POWER_CAPACITY + BUILDINGS.battery.storage);
+  sim.refreshFlows(home(sim).outpost);
+  assert.equal(state.outposts[0].powerCapacity, POWER_CAPACITY + BUILDINGS.battery.storage);
 });
 
 test("a resource's status turns to warning and critical as its time left runs short", () => {
   const sim = outpost();
   const { state } = sim;
-  state.rates.water = -1;
-  state.resources.water = 100;
-  assert.equal(sim.resourceStatus("water"), "good");
-  state.resources.water = 40;
-  assert.equal(sim.resourceStatus("water"), "warn");
-  state.resources.water = 10;
-  assert.equal(sim.resourceStatus("water"), "crit");
-  state.resources.water = 0;
-  state.rates.water = 0;
-  assert.equal(sim.resourceStatus("water"), "crit");
-  assert.equal(sim.resourceStatus("materials"), "good");
+  state.outposts[0].rates.water = -1;
+  state.outposts[0].resources.water = 100;
+  assert.equal(sim.resourceStatus(home(sim).outpost, "water"), "good");
+  state.outposts[0].resources.water = 40;
+  assert.equal(sim.resourceStatus(home(sim).outpost, "water"), "warn");
+  state.outposts[0].resources.water = 10;
+  assert.equal(sim.resourceStatus(home(sim).outpost, "water"), "crit");
+  state.outposts[0].resources.water = 0;
+  state.outposts[0].rates.water = 0;
+  assert.equal(sim.resourceStatus(home(sim).outpost, "water"), "crit");
+  assert.equal(sim.resourceStatus(home(sim).outpost, "materials"), "good");
 });
 
 test("each extra crew member makes every Science Lab CREW_SCIENCE_BONUS more productive", () => {

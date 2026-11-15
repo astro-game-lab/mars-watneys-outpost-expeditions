@@ -10,22 +10,23 @@ function outpostWith(types, { power = 100, water = 100, mission = "the-outpost" 
   const sim = loadSim();
   sim.createState(sim.missionById(mission), 1, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) {
     const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
   state.time = 0.5 * sim.SOL_SECONDS;
-  state.resources.power = power;
-  state.resources.water = water;
+  state.outposts[0].resources.power = power;
+  state.outposts[0].resources.water = water;
   return sim;
 }
 
 test("an Oxygen Plant adds oxygen and draws power, and no water", () => {
-  const without = outpostWith(["nuclear"]).computeFlows();
+  const base = outpostWith(["nuclear"]);
+  const without = base.computeFlows(home(base).outpost);
   const sim = outpostWith(["nuclear", "moxie"]);
-  const withPlant = sim.computeFlows();
+  const withPlant = sim.computeFlows(home(sim).outpost);
   const b = sim.BUILDINGS.moxie;
   assert.equal(withPlant.rates.oxygen - without.rates.oxygen, b.produces.oxygen);
   assert.equal(without.rates.power - withPlant.rates.power, b.consumes.power);
@@ -36,7 +37,7 @@ test("an Oxygen Plant keeps making oxygen with no water at all", () => {
   // Water empty and no extractor: Habitats stop, the Oxygen Plant doesn't.
   const sim = outpostWith(["nuclear", "moxie"], { water: 0 });
   sim.state.crew = 3;   // more than the stored water can be topped up for
-  sim.computeFlows();
+  sim.computeFlows(home(sim).outpost);
   const plant = home(sim).site.tiles.find((t) => t.building && t.building.type === "moxie");
   const habitats = home(sim).site.tiles.filter((t) => t.building && t.building.type === "habitat");
   assert.equal(plant.building.level, 1);

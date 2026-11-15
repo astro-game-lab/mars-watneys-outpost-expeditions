@@ -72,7 +72,7 @@ function failureHud(f) {
 // "⚠ Power shortage: critical 100% · normal 60% · low 0%", listing only the
 // tiers that want some, or "" when nothing is short.
 function shortageNote(key) {
-  const supply = state.supply;
+  const supply = focusOutpost().supply;
   if (!supply) return "";
   const share = supply.shares[key], demand = supply.demand[key];
   const tiers = SUPPLY_TIERS.filter((tier) => (demand[tier] || 0) > 0);
@@ -130,7 +130,7 @@ function checkTips() {
   if (state.time - state.startTime < TIP_GRACE || state.time - lastTipAt < TIP_GAP) return;
   for (const tip of TIPS) {
     if (tipsShown.has(tip.id)) continue;
-    const hit = tip.when(state);
+    const hit = tip.when(state, focusOutpost());
     if (!hit) continue;
     tipsShown.add(tip.id);
     lastTipAt = state.time;
@@ -154,25 +154,33 @@ function buildHud() {
     </div>`).join("");
 }
 
+// A resource's net rate as the HUD shows it: the outpost's own, except credits,
+// which are one purse earned by every outpost.
+function hudRate(outpost, key) {
+  if (key === "credits") return state.outposts.reduce((sum, o) => sum + (o.rates.credits || 0), 0);
+  return outpost.rates[key] || 0;
+}
+
 function updateHud() {
+  const o = focusOutpost();
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
-    const rate = state.rates[r.key] || 0;
-    const status = resourceStatus(r.key);
+    const rate = hudRate(o, r.key);
+    const status = resourceStatus(o, r.key);
     row.className = `res ${status}`;
     row.querySelector(".rval").textContent =
-      fmt(state.resources[r.key]) + (r.key === "power" ? `/${state.powerCapacity}` : "");
+      fmt(stock(o, r.key)) + (r.key === "power" ? `/${o.powerCapacity}` : "");
     const rr = row.querySelector(".rrate");
     rr.textContent = fmtRate(rate);
     rr.className = `rrate ${rate < -0.001 ? "neg" : "pos"}`;
-    const tl = timeLeft(r.key);
+    const tl = timeLeft(o, r.key);
     row.querySelector(".rleft").textContent =
-      status !== "good" ? (state.resources[r.key] <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
+      status !== "good" ? (stock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
   }
 
   const busy = state.crewMembers.filter((m) => m.job).length;
-  $("crew").textContent = `${state.crew} / ${state.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
-    (state.jobsWaiting ? ` · ${state.jobsWaiting} job${state.jobsWaiting > 1 ? "s" : ""} waiting` : "");
+  $("crew").textContent = `${state.crew} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
+    (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
   if (state.mission.crewArrivals === false) {
     $("arrival").textContent = "No crew landings this mission";
   } else {
@@ -466,10 +474,10 @@ $("panel").addEventListener("click", (e) => {
     renderPanel();
   } else if (act === "cancel" && cancel(focusSite(), t)) {
     say("Construction cancelled. Everything went back into storage.", "good");
-    refreshFlows();
+    refreshFlows(focusOutpost());
     selectTile(null);
   } else if (act === "priority" && setPriority(focusSite(), t, btn.dataset.key)) {
-    refreshFlows();   // show the effect straight away, even while paused
+    refreshFlows(focusOutpost());   // show the effect straight away, even while paused
     renderPanel();
     updateHud();
   } else if (act === "demolish" && demolish(focusSite(), t)) renderPanel();

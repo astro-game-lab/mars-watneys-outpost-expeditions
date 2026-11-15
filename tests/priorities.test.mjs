@@ -14,15 +14,15 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
   const sim = loadSim();
   sim.createState(sim.missionById("the-outpost"), 1, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) {
     const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
   state.time = 0.1 * sim.SOL_SECONDS;   // night: solar makes nothing
-  state.resources.power = power;
-  state.resources.water = water;
+  state.outposts[0].resources.power = power;
+  state.outposts[0].resources.water = water;
   return sim;
 }
 const built = (sim, type) => home(sim).site.tiles.filter((t) => t.building && (!type || t.building.type === type));
@@ -40,7 +40,7 @@ test("allocate() serves the tiers in order and never hands out more than the sup
 test("in a power shortage, each tier runs at its share, and higher tiers are served first", () => {
   // 12 power from a Nuclear Generator against more demand than that.
   const sim = outpostWith(["nuclear", "water", "greenhouse", "greenhouse", "mine", "mine", "shield"], { water: 1000 });
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   const { shares, demand } = flows;
   assert.ok(sim.SUPPLY_TIERS.some((tier) => shares.power[tier] < 1), "expected a power shortage");
   // Independent check of the tier arithmetic.
@@ -59,20 +59,20 @@ test("in a power shortage, each tier runs at its share, and higher tiers are ser
 
 test("raising a building's priority moves it ahead of the others", () => {
   const sim = outpostWith(["nuclear", "water", "greenhouse", "greenhouse", "mine", "mine", "shield"], { water: 1000 });
-  sim.computeFlows();
+  sim.computeFlows(home(sim).outpost);
   const lab = built(sim, "lab")[0];
   const before = lab.building.level;
   assert.ok(sim.setPriority(home(sim).site, lab, "critical"));
-  sim.computeFlows();
+  sim.computeFlows(home(sim).outpost);
   assert.ok(lab.building.level > before, `Lab ran at ${before}, then ${lab.building.level}`);
 });
 
 test("a building that's switched off draws nothing, makes nothing and shields nothing", () => {
   const sim = outpostWith(["nuclear", "shield", "mine"], { power: 100, water: 1000 });
-  const shieldOn = sim.computeFlows().shielding;
+  const shieldOn = sim.computeFlows(home(sim).outpost).shielding;
   const mine = built(sim, "mine")[0], shield = built(sim, "shield")[0];
   assert.ok(sim.setPriority(home(sim).site, mine, "off") && sim.setPriority(home(sim).site, shield, "off"));
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   assert.equal(mine.building.level, 0);
   assert.equal(shield.building.level, 0);
   assert.equal(flows.shielding, shieldOn - sim.BUILDINGS.shield.radiation);
@@ -83,15 +83,15 @@ test("an off building that's reinforced keeps its regolith shielding", () => {
   const sim = outpostWith(["nuclear", "mine"], { power: 100, water: 1000 });
   const mine = built(sim, "mine")[0];
   assert.ok(sim.reinforce(home(sim).site, mine));
-  const before = sim.computeFlows().shielding;
+  const before = sim.computeFlows(home(sim).outpost).shielding;
   sim.setPriority(home(sim).site, mine, "off");
-  assert.equal(sim.computeFlows().shielding, before);
+  assert.equal(sim.computeFlows(home(sim).outpost).shielding, before);
 });
 
 test("in a water shortage, the crew drinks first, then the tiers in order", () => {
   // Plenty of power, one regolith extractor: Habitats (critical) before Greenhouses (normal).
   const sim = outpostWith(["nuclear", "nuclear", "water", "greenhouse", "greenhouse", "greenhouse"], { power: 100 });
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   const { shares } = flows;
   assert.ok(shares.water.normal < 1, "expected the Greenhouses to be short");
   assert.ok(shares.water.critical >= shares.water.normal);

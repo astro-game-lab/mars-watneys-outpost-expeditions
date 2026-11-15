@@ -39,9 +39,9 @@ function neighbors(site, t) {
   return d.map(([dc, dr]) => tileAt(site, t.col + dc, t.row + dr)).filter(Boolean);
 }
 
-// True if all occupied tiles (other than `removed`) form one connected group.
+// True if the rest of `removed`'s outpost still forms one connected group.
 function staysConnected(site, removed) {
-  const occupied = site.tiles.filter((t) => t.building && t !== removed);
+  const occupied = buildings(outpostOf(site, removed)).filter((t) => t !== removed);
   if (!occupied.length) return false; // never remove the last building
   const seen = new Set([occupied[0]]);
   const stack = [occupied[0]];

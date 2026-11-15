@@ -6,7 +6,7 @@
 //   const sim = loadSim();
 //   sim.createState(sim.missionById("first-night"), 1101, "normal");
 //   sim.updateGame();
-//   sim.state.resources.power
+//   sim.state.outposts[0].resources.power
 //
 // Every property of `sim` is looked up by name inside the context, so it sees
 // top-level `let` and `const` bindings (like `state`) as well as functions.

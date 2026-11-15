@@ -9,6 +9,7 @@ function createState(mission, seed, difficulty = "normal") {
   const start = { ...DEFAULT_START, ...mission.start };
   const resources = { ...DEFAULT_START.resources, ...(mission.start && mission.start.resources) };
   for (const k of ["water", "food", "oxygen"]) resources[k] = Math.round(resources[k] * diff.start);
+  const { credits, ...stores } = resources;   // credits are global; the rest are the outpost's
   const events = mission.events === null
     ? { ...EVENT_DEFAULTS, weights: {}, scripted: [] }
     : {
@@ -36,19 +37,13 @@ function createState(mission, seed, difficulty = "normal") {
     sol: 1,
     over: null,                // null | "win" | "lose"
     endCause: null,            // why it ended: "objectives" | "health" | "blackout" | "deadline"
-    resources,
-    rates: {},
+    credits,                   // funding from Earth: one purse, whichever outpost spends it
     creditsEarned: 0,
     radiation: BASE_RADIATION,
     crew: 0,                   // the count; always crewMembers.length
     crewMembers: [],           // { name, arrival, health, dose, landedAt }; member 0 is Watney
     arrivals: 0,               // crew landed so far, which names the next one
     nextArrivalSol: 1 + (mission.crewArrivalSols || CREW_ARRIVAL_SOLS),
-    crewCapacity: 0,
-    powerCapacity: POWER_CAPACITY,
-    efficiency: 1,             // power-limited operating fraction
-    waterFactor: 1,            // water-limited operating fraction
-    supply: null,              // shortage shares and demand by priority tier, for the HUD
     effects: [],               // active events: { kind, label, remaining }
     nextEventIn: events.first * diff.eventGap,
     nextScripted: 0,           // index into events.scripted
@@ -58,8 +53,9 @@ function createState(mission, seed, difficulty = "normal") {
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     sites: [createSite(rng, mission.map)],   // the maps: see js/hexmap.js
+    outposts: [createOutpost(0, 0, stores)],
   };
-  placeStartingOutpost(state.sites[0], start.outpost);
+  placeStartingOutpost(state.sites[0], state.outposts[0], start.outpost);
   addCrewMember("Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember();
 }
@@ -67,6 +63,73 @@ function createState(mission, seed, difficulty = "normal") {
 // A mission's one site, for now: today's fixed-size map.
 function createSite(rng, map) {
   return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS) };
+}
+
+// An outpost: a connected group of buildings on one site, with its own stores
+// and flows. `tiles` lists its buildings' tile indices, sorted, so every loop
+// over its buildings runs in tile order, as a scan of the site would.
+function createOutpost(id, site, resources) {
+  return {
+    id,
+    site,                      // index into state.sites
+    tiles: [],                 // its buildings' tile indices, kept sorted
+    resources,                 // its stores; credits are global (state.credits)
+    rates: {},                 // net rate of each resource, per second
+    crewCapacity: 0,           // beds in its working Habitats
+    powerCapacity: POWER_CAPACITY,
+    efficiency: 1,             // power-limited operating fraction
+    waterFactor: 1,            // water-limited operating fraction
+    supply: null,              // shortage shares and demand by priority tier, for the HUD
+    jobsWaiting: 0,            // jobs with nobody free to do them
+  };
+}
+
+// The outpost supply drops, crew landings and the mission's stores are about.
+// There's one outpost for now; later steps decide per location.
+function homeOutpost() {
+  return state.outposts[0];
+}
+
+const siteOf = (outpost) => state.sites[outpost.site];
+
+// The outpost a building's tile belongs to, or null.
+function outpostOf(site, t) {
+  const s = state.sites.indexOf(site), i = tileIndex(site, t);
+  return state.outposts.find((o) => o.site === s && o.tiles.includes(i)) || null;
+}
+
+// The outpost a building on an empty tile would join: the one it touches.
+function outpostNear(site, t) {
+  for (const n of neighbors(site, t)) {
+    const o = n.building && outpostOf(site, n);
+    if (o) return o;
+  }
+  return null;
+}
+
+// Keep an outpost's tile list in step with its buildings, sorted by index.
+function addOutpostTile(outpost, index) {
+  let i = outpost.tiles.length;
+  while (i > 0 && outpost.tiles[i - 1] > index) i--;
+  outpost.tiles.splice(i, 0, index);
+}
+function removeOutpostTile(outpost, index) {
+  outpost.tiles.splice(outpost.tiles.indexOf(index), 1);
+}
+
+// Stores. Credits are global; everything else belongs to the outpost.
+function stock(outpost, k) {
+  return k === "credits" ? state.credits : outpost.resources[k];
+}
+function setStock(outpost, k, v) {
+  if (k === "credits") state.credits = v;
+  else outpost.resources[k] = v;
+}
+function spend(outpost, cost) {
+  for (const [k, v] of Object.entries(cost)) setStock(outpost, k, Math.max(0, stock(outpost, k) - v));
+}
+function addStock(outpost, k, v) {
+  setStock(outpost, k, stock(outpost, k) + v);
 }
 
 // ---------- Crew ----------
@@ -204,8 +267,8 @@ function setPriority(site, t, priority) {
 // that should exactly meet a cost can fall short by a rounding error: allow
 // for that. Spending clamps at zero, so the sliver never shows.
 const AFFORD_TOLERANCE = 1e-9;
-function canAffordCost(cost) {
-  return Object.entries(cost).every(([k, v]) => state.resources[k] >= v * (1 - AFFORD_TOLERANCE));
+function canAffordCost(outpost, cost) {
+  return Object.entries(cost).every(([k, v]) => stock(outpost, k) >= v * (1 - AFFORD_TOLERANCE));
 }
 
 // Reason a building can't be reinforced, or null if it can.
@@ -214,30 +277,31 @@ function reinforceBlocker(site, t) {
   if (t.building.reinforced) return "Already reinforced";
   if (t.building.reinforcing > 0) return "Already being reinforced";
   if (t.building.construct > 0) return "Still under construction";
-  if (!canAffordCost(REINFORCE.cost)) return "Not enough materials";
+  if (!canAffordCost(outpostOf(site, t), REINFORCE.cost)) return "Not enough materials";
   return null;
 }
 
 function reinforce(site, t) {
   if (reinforceBlocker(site, t)) return false;
-  for (const [k, v] of Object.entries(REINFORCE.cost)) state.resources[k] = Math.max(0, state.resources[k] - v);
+  spend(outpostOf(site, t), REINFORCE.cost);
   startJob(t, "reinforce", REINFORCE.work);   // takes effect when the job is done
   return true;
 }
 
 // The starting buildings on the centre tile and its neighbours, cleared to
 // regolith. The centre gets the first type, so a Lab placed later touches it.
-function placeStartingOutpost(site, types) {
+function placeStartingOutpost(site, outpost, types) {
   const center = tileAt(site, Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2));
   const cluster = [center, ...neighbors(site, center)].slice(0, types.length);
   cluster.forEach((t, i) => {
     t.terrain = "regolith";
     t.building = makeBuilding(types[i]);
+    addOutpostTile(outpost, tileIndex(site, t));
   });
 }
 
-function canAfford(type) {
-  return canAffordCost(BUILDINGS[type].cost);
+function canAfford(outpost, type) {
+  return canAffordCost(outpost, BUILDINGS[type].cost);
 }
 
 function touchesHabitat(site, t) {
@@ -249,14 +313,16 @@ function buildBlocker(site, type, t) {
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (!canPlaceOn(site, t)) return "Must be next to the outpost";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
-  if (!canAfford(type)) return "Not enough resources";
+  if (!canAfford(outpostNear(site, t), type)) return "Not enough resources";
   return null;
 }
 
 function build(site, type, t) {
   if (buildBlocker(site, type, t)) return false;
-  for (const [k, v] of Object.entries(BUILDINGS[type].cost)) state.resources[k] = Math.max(0, state.resources[k] - v);
+  const outpost = outpostNear(site, t);
+  spend(outpost, BUILDINGS[type].cost);
   t.building = makeBuilding(type);
+  addOutpostTile(outpost, tileIndex(site, t));
   startJob(t, "construct", BUILDINGS[type].work);   // a construction site until the crew finish it
   return true;
 }
@@ -271,7 +337,9 @@ function cancelBlocker(site, t) {
 // Cancel construction: the site goes, and the cost comes back in full.
 function cancel(site, t) {
   if (cancelBlocker(site, t)) return false;
-  for (const [k, v] of Object.entries(BUILDINGS[t.building.type].cost)) state.resources[k] += v;
+  const outpost = outpostOf(site, t);
+  for (const [k, v] of Object.entries(BUILDINGS[t.building.type].cost)) addStock(outpost, k, v);
+  removeOutpostTile(outpost, tileIndex(site, t));
   t.building = null;
   return true;
 }
@@ -281,14 +349,14 @@ function demolishBlocker(site, t) {
   if (t && t.building && t.building.construct > 0) return "Still under construction: cancel it for a full refund";
   if (!canDemolish(site, t)) return "Would disconnect the outpost";
   const b = BUILDINGS[t.building.type];
-  if (b.crew && totalBeds() - b.crew < state.crew) return "The crew needs these beds";
+  if (b.crew && totalBeds(outpostOf(site, t)) - b.crew < state.crew) return "The crew needs these beds";
   return null;
 }
 
 // Beds in every finished Habitat. A damaged one still has its beds: they're
 // back once it's repaired, so it can't be demolished out from under the crew.
-function totalBeds() {
-  return buildings().filter((t) => !(t.building.construct > 0))
+function totalBeds(outpost) {
+  return buildings(outpost).filter((t) => !(t.building.construct > 0))
     .reduce((n, t) => n + (BUILDINGS[t.building.type].crew || 0), 0);
 }
 
@@ -297,11 +365,15 @@ function demolish(site, t) {
   const cost = { ...BUILDINGS[t.building.type].cost };
   // Regolith paid for counts, whether it's piled on yet or still being piled.
   if (t.building.reinforced || t.building.reinforcing > 0) cost.materials = (cost.materials || 0) + REINFORCE.cost.materials;
-  for (const [k, v] of Object.entries(cost)) state.resources[k] += Math.floor(v / 2);
+  const outpost = outpostOf(site, t);
+  for (const [k, v] of Object.entries(cost)) addStock(outpost, k, Math.floor(v / 2));
+  removeOutpostTile(outpost, tileIndex(site, t));
   t.building = null;
   return true;
 }
 
-function buildings() {
-  return state.sites[0].tiles.filter((t) => t.building);
+// An outpost's buildings' tiles, in tile order.
+function buildings(outpost) {
+  const { tiles } = siteOf(outpost);
+  return outpost.tiles.map((i) => tiles[i]);
 }

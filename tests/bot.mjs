@@ -62,7 +62,7 @@ function tryMove(sim, move) {
   if (move.after !== undefined && state.tick < move.after) return false;
   if (move.wait !== undefined) return state.tick >= move.wait;
   if (move.build) {
-    if (!sim.canAfford(move.build)) return false;
+    if (!sim.canAfford(home(sim).outpost, move.build)) return false;
     const t = chooseTile(sim, site, move);
     return !!t && sim.build(site, move.build, t);
   }

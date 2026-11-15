@@ -9,14 +9,15 @@ function mission(id) {
   const sim = loadSim();
   const m = sim.missionById(id);
   sim.createState({ ...m, events: null }, m.seed ?? 1, "normal");
-  for (const k of Object.keys(sim.state.resources)) sim.state.resources[k] = 1000;
+  for (const k of Object.keys(home(sim).outpost.resources)) home(sim).outpost.resources[k] = 1000;
+  sim.state.credits = 1000;
   sim.state.time = 0.5 * sim.SOL_SECONDS;
   return sim;
 }
 
 test("Thin Air's Habitats make no oxygen and draw no water, but still give beds and shielding", () => {
   const thin = mission("thin-air"), normal = mission("the-outpost");
-  const flows = thin.computeFlows(), base = normal.computeFlows();
+  const flows = thin.computeFlows(home(thin).outpost), base = normal.computeFlows(home(normal).outpost);
   const habitat = home(thin).site.tiles.find((t) => t.building && t.building.type === "habitat");
   assert.deepEqual({ ...thin.spec("habitat").produces }, {});
   assert.equal(thin.spec("habitat").consumes.water, undefined);

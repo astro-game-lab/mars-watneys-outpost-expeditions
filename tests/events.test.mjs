@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow, home } from "./helpers.mjs";
+import { buildNow, home, stores } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 // The Outpost with no random events, at midday.
@@ -11,7 +11,7 @@ function calm(difficulty = "normal") {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), events: null }, 1, difficulty);
   sim.state.time = 0.5 * sim.SOL_SECONDS;
-  sim.refreshFlows();
+  sim.refreshFlows(home(sim).outpost);
   return sim;
 }
 
@@ -59,7 +59,7 @@ test("a pump failure halves Water Extractor output", () => {
 test("a micrometeorite hits a finished building, never a construction site", () => {
   const sim = calm();
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e4;
+  state.outposts[0].resources.materials = state.credits = 1e4;
   const sites = state.sites[0].tiles.filter((t) => sim.canPlaceOn(home(sim).site, t)).slice(0, 4);
   for (const t of sites) assert.ok(sim.build(home(sim).site, "battery", t));
   for (let i = 0; i < 50; i++) {
@@ -71,9 +71,9 @@ test("a micrometeorite hits a finished building, never a construction site", () 
 
 test("a supply drop adds the mission's supplies to storage, but not to credits earned", () => {
   const sim = calm();
-  const before = { ...sim.state.resources };
+  const before = stores(sim);
   sim.EVENTS.supply();
-  for (const [k, v] of Object.entries(sim.EVENT_DEFAULTS.supply)) assert.equal(sim.state.resources[k] - before[k], v, k);
+  for (const [k, v] of Object.entries(sim.EVENT_DEFAULTS.supply)) assert.equal(stores(sim)[k] - before[k], v, k);
   assert.equal(sim.state.creditsEarned, 0);
 });
 

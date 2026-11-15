@@ -14,15 +14,15 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
   const sim = loadSim();
   sim.createState(sim.missionById("the-outpost"), 1, "normal");
   const { state } = sim;
-  state.resources.materials = state.resources.credits = 1e6;
+  state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) {
     const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
   state.time = 0.1 * sim.SOL_SECONDS;   // night: solar makes nothing
-  state.resources.power = power;
-  state.resources.water = water;
+  state.outposts[0].resources.power = power;
+  state.outposts[0].resources.water = water;
   return sim;
 }
 
@@ -44,7 +44,7 @@ function actual(sim) {
 test("with no power stored, consumers draw exactly what is generated", () => {
   // Water in store, so nothing is held back by a water shortage as well.
   const sim = outpostWith(["nuclear", "mine", "mine", "mine", "greenhouse", "greenhouse"], { water: 1000 });
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   const { prod, draw } = actual(sim);
   assert.ok(flows.factor.power < 1, "expected a power shortage");
   assert.ok(Math.abs(draw.power - prod.power) < EPS, `draw ${draw.power}, generated ${prod.power}`);
@@ -55,7 +55,7 @@ test("power is resolved before water: extractors run no faster than their tier's
   // Every consumer in one tier, so the extractors are throttled with the rest.
   const sim = outpostWith(["water", "water", "nuclear", "mine", "mine", "mine"]);
   for (const t of home(sim).site.tiles) if (t.building && t.building.priority) t.building.priority = "normal";
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   assert.ok(flows.shares.power.normal < 1, "expected a power shortage");
   for (const t of home(sim).site.tiles.filter((t) => t.building && t.building.type === "water")) {
     assert.ok(t.building.level <= flows.shares.power.normal + EPS);
@@ -65,7 +65,7 @@ test("power is resolved before water: extractors run no faster than their tier's
 test("the crew drinks first, and buildings share only what's left", () => {
   // Enough power, too little water: one extractor, three Greenhouses.
   const sim = outpostWith(["nuclear", "nuclear", "water", "greenhouse", "greenhouse", "greenhouse"], { power: 100 });
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   const { prod, draw } = actual(sim);
   const crew = sim.crewNeed("water");
   assert.ok(flows.factor.water < 1, "expected a water shortage");
@@ -75,7 +75,7 @@ test("the crew drinks first, and buildings share only what's left", () => {
 test("with power and water both short, buildings never draw more water than is left", () => {
   // The case that used to overdraw: power-limited extractors and water-limited consumers.
   const sim = outpostWith(["greenhouse", "greenhouse", "water", "mine", "mine", "nuclear"]);
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   const { prod, draw } = actual(sim);
   const crew = sim.crewNeed("water");
   assert.ok(flows.factor.power < 1 && flows.factor.water < 1, "expected both shortages");
@@ -87,7 +87,7 @@ test("when production can't even cover the crew, buildings get no water", () => 
   // Plenty of power, no extractor, and a large crew.
   const sim = outpostWith(["nuclear", "greenhouse"], { power: 100 });
   sim.state.crew = 10;
-  const flows = sim.computeFlows();
+  const flows = sim.computeFlows(home(sim).outpost);
   assert.equal(flows.factor.water, 0);
   for (const t of home(sim).site.tiles.filter((t) => t.building && sim.BUILDINGS[t.building.type].consumes.water)) {
     assert.equal(t.building.level, 0, `${t.building.type} still runs`);
