@@ -282,6 +282,7 @@ let panelKind = null;   // the layout the panel was drawn for (panelKindOf)
 // site is finished, a neighbour is demolished), the panel is drawn again.
 function panelKindOf(t) {
   if (!t) return null;
+  if (!isDiscovered(focusSite(), t)) return "fog";
   if (t.building) return t.building.construct > 0 ? "site" : "building";
   return canPlaceOn(focusSite(), t) ? "build" : "info";
 }
@@ -298,6 +299,12 @@ function renderPanel() {
   panelKind = panelKindOf(t);
   if (!t) { panel.hidden = true; return; }
   panel.hidden = false;
+  if (panelKind === "fog") {   // nothing about fogged ground shows, its terrain least of all
+    panel.innerHTML = `
+      <div class="ptitle">🌫️ Unexplored ground<button class="close" data-act="close">✕</button></div>
+      <p>Nobody has been out here yet. Send a crewed rover to survey it.</p>`;
+    return;
+  }
   const terrain = TERRAIN[t.terrain].name;
 
   if (t.building && t.building.construct > 0) {

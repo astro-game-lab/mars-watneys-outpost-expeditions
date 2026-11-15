@@ -203,8 +203,10 @@ function dustyBitmap(sp, step) {
 }
 
 // Static part of a tile, centred at x, y: terrain, outline, expansion hint
-// (`hint`: a free tile the outpost can grow onto), berm, sprite.
-function drawTileStatic(c, t, x, y, hint) {
+// (`hint`: a free tile the outpost can grow onto), berm, sprite. A fogged
+// tile draws nothing: the fog mask over the chunk darkens the background.
+function drawTileStatic(c, t, x, y, hint, fogged) {
+  if (fogged) return;
   const size = view.size;
 
   hexPath(x, y, size, c);
@@ -263,7 +265,8 @@ function chunkSignature(site, cx, cy, prefix) {
   let sig = prefix;
   for (let row = row0; row < row1; row++) {
     for (let col = col0; col < col1; col++) {
-      const t = site.tiles[row * site.cols + col], b = t.building;
+      const i = row * site.cols + col, t = site.tiles[i], b = t.building;
+      if (site.fog[i] === 0) { sig += "f,"; continue; }   // fogged: nothing of it is drawn
       sig += `${TERRAIN_CODE[t.terrain]}:`;
       sig += b ? `${BUILDING_CODE[b.type]}${b.reinforced ? "r" : ""}${b.disabled > 0 ? "d" : ""}${b.priority === "off" ? "o" : ""}${b.construct > 0 ? "c" : ""}${b.dust !== undefined ? `u${dustStep(b)}` : ""},`
         : canPlaceOn(site, t) ? "+," : ".,";
@@ -286,10 +289,51 @@ function drawChunk(entry, site, cx, cy, b) {
   const { col0, col1, row0, row1 } = chunkTiles(cx, cy, site.cols, site.rows);
   for (let row = row0; row < row1; row++) {
     for (let col = col0; col < col1; col++) {
-      const t = site.tiles[row * site.cols + col], p = hexCenter(view.size, col, row);
-      drawTileStatic(c, t, p.x, p.y, !t.building && canPlaceOn(site, t));
+      const i = row * site.cols + col, t = site.tiles[i], p = hexCenter(view.size, col, row);
+      const fogged = site.fog[i] === 0;
+      drawTileStatic(c, t, p.x, p.y, !fogged && !t.building && canPlaceOn(site, t), fogged);
     }
   }
+}
+
+// ---------- Fog ----------
+// One mask per site at a sixteenth of the map's size, black where it's
+// fogged, rebuilt only when the fog changes. Drawn over the whole map each
+// frame, scaled up with smoothing, it darkens the background under the fog
+// and gives its edge a soft fall-off, with no seams between chunks and no
+// filters, so it looks the same in every browser.
+const FOG_ALPHA = 0.65;   // the background shows at about a third of its brightness
+const FOG_MASK_SCALE = 1 / 16;
+const fogMask = { canvas: document.createElement("canvas"), site: null, key: "" };
+
+function drawFog(site) {
+  const fogged = site.fog.reduce((n, f) => n + (f === 0 ? 1 : 0), 0);
+  if (!fogged) return;   // nothing to darken: a mission's own map, or a site all explored
+  const key = `${site.cols}x${site.rows}|${fogged}`;
+  const m = siteMapSize(), k = FOG_MASK_SCALE, pad = 2;   // pad: mask pixels round the map, so its edge fades too
+  if (fogMask.site !== site || fogMask.key !== key) {
+    fogMask.site = site;
+    fogMask.key = key;
+    const cv = fogMask.canvas;
+    cv.width = Math.ceil(m.w * k) + 2 * pad;
+    cv.height = Math.ceil(m.h * k) + 2 * pad;
+    const c = cv.getContext("2d");
+    c.setTransform(k, 0, 0, k, pad, pad);
+    c.clearRect(-pad / k, -pad / k, cv.width / k, cv.height / k);
+    c.fillStyle = "#000";
+    for (let i = 0; i < site.tiles.length; i++) {
+      if (site.fog[i] !== 0) continue;
+      const t = site.tiles[i], p = hexCenter(view.size, t.col, t.row);
+      hexPath(p.x, p.y, view.size * 1.04, c);   // a hair large, so neighbours leave no gaps
+      c.fill();
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha = FOG_ALPHA;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(fogMask.canvas, -view.x - pad / k, -view.y - pad / k, fogMask.canvas.width / k, fogMask.canvas.height / k);
+  ctx.restore();
 }
 
 // Draw the chunks in view, redrawing any whose signature changed. The cache
@@ -329,7 +373,7 @@ function drawTileDynamic(t) {
   if (t === ui.hovered) {
     hexPath(x, y, size);
     ctx.globalAlpha = 0.2;
-    ctx.fillStyle = TERRAIN[t.terrain].color;
+    ctx.fillStyle = isDiscovered(focusSite(), t) ? TERRAIN[t.terrain].color : "#000";   // fog shows no terrain
     ctx.fill();
     ctx.globalAlpha = 0.15;
     ctx.fillStyle = "#fff";
@@ -470,10 +514,12 @@ function render(time) {
   stepCamera(performance.now());
   drawBackground(w, h);
   drawChunks(site, w, h);
+  drawFog(site);
   const vt = visibleTiles(view.size, view, w, h, site.cols, site.rows);
   for (let row = vt.row0; row < vt.row1; row++) {
     for (let col = vt.col0; col < vt.col1; col++) drawTileDynamic(site.tiles[row * site.cols + col]);
   }
+  drawLandingZone(site);
   drawNight(w, h);
   drawAstronauts(time);
   if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain) {
@@ -507,7 +553,7 @@ function drawMinimap(now) {
   const w = site.cols * MINI_PX + MINI_PX / 2, h = site.rows * MINI_PX;
   if (site !== miniSite || now - miniChecked > 250) {
     miniChecked = now;
-    const key = `${dpr}|${site.cols}x${site.rows}|${state.outposts.map((o) => o.tiles.join(",")).join(";")}`;
+    const key = `${dpr}|${site.cols}x${site.rows}|${site.fog.reduce((n, f) => n + f, 0)}|${state.outposts.map((o) => o.tiles.join(",")).join(";")}`;
     if (site !== miniSite || key !== miniKey) {
       miniSite = site;
       miniKey = key;
@@ -516,7 +562,7 @@ function drawMinimap(now) {
       const c = miniBase.getContext("2d");
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const t of site.tiles) {
-        c.fillStyle = TERRAIN[t.terrain].color;
+        c.fillStyle = isDiscovered(site, t) ? TERRAIN[t.terrain].color : "#1a0f0a";   // fog: dark, no terrain
         c.fillRect(t.col * MINI_PX + (t.row & 1) * (MINI_PX / 2), t.row * MINI_PX, MINI_PX, MINI_PX);
       }
       c.fillStyle = "#fff";
@@ -548,4 +594,29 @@ function drawMinimap(now) {
 function panToMinimap(e, ms) {
   const r = minimap.getBoundingClientRect(), s = miniScale();
   panTo((e.clientX - r.left) / s.x, (e.clientY - r.top) / s.y, ms);
+}
+
+// A site's landing zone, marked through the fog: a dashed ring and a label.
+function drawLandingZone(site) {
+  if (!Object.hasOwn(SITES, site.id)) return;
+  const [col, row] = SITES[site.id].landingZone;
+  const { x, y } = tileCenter(tileAt(site, col, row));
+  const r = view.size * 2.6;
+  if (x < -r || y < -r || x > window.innerWidth + r || y > window.innerHeight + r) return;
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 210, 122, 0.85)";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = "bold 12px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.fillStyle = "rgba(255, 210, 122, 0.95)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+  ctx.shadowBlur = 3;
+  ctx.fillText("🚀 Landing zone", x, y - r - 4);
+  ctx.restore();
 }
