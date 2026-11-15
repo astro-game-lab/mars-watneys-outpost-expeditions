@@ -1,5 +1,9 @@
 // Game data: terrain, buildings, balance constants. Tune numbers here.
 
+// The game's version, as in package.json (tests/save.test.mjs checks they match).
+// Saves record it.
+const GAME_VERSION = "0.1.0-dev";
+
 const COLS = 11;
 const ROWS = 8;
 

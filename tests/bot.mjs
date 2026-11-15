@@ -91,14 +91,18 @@ function tryMove(sim, move) {
 // Play a mission to its end, or until maxTicks. `override` replaces fields of
 // the mission (say, `{ events: null }`). `beforeStep` and `afterStep` are called
 // around every simulation step. Returns the simulation, so the caller can read
-// its final state.
+// its final state. `resume` is a save to carry on from instead of starting
+// afresh; pass it the moves not yet done (`movesDone` from the run that saved).
 export function play({
   mission, seed, difficulty = "normal", moves = [], maxTicks = 20000,
-  override, beforeStep, afterStep, sim = loadSim(),
+  override, beforeStep, afterStep, sim = loadSim(), resume,
 }) {
-  const base = sim.missionById(mission);
-  const m = override ? { ...base, ...override } : base;
-  sim.createState(m, seed ?? m.seed ?? 1, difficulty);
+  if (resume) sim.restore(resume);
+  else {
+    const base = sim.missionById(mission);
+    const m = override ? { ...base, ...override } : base;
+    sim.createState(m, seed ?? m.seed ?? 1, difficulty);
+  }
   const { state } = sim;
   let next = 0;
   while (!state.over && state.tick < maxTicks) {

@@ -10,17 +10,10 @@ function createState(mission, seed, difficulty = "normal") {
   const resources = { ...DEFAULT_START.resources, ...(mission.start && mission.start.resources) };
   for (const k of ["water", "food", "oxygen"]) resources[k] = Math.round(resources[k] * diff.start);
   const { credits, ...stores } = resources;   // credits are global; the rest are the outpost's
-  const events = mission.events === null
-    ? { ...EVENT_DEFAULTS, weights: {}, scripted: [] }
-    : {
-        ...EVENT_DEFAULTS, ...mission.events,
-        durations: { ...EVENT_DEFAULTS.durations, ...(mission.events && mission.events.durations) },
-      };
+  const { events, specs, climate } = missionConfig(mission);
   const rng = createRng(seed);
   const startTick = Math.round(start.time * STEPS_PER_SOL);
   const startTime = startTick * SIM_STEP;
-  // This mission's buildings: the defaults, with any of its overrides merged in.
-  const specs = Object.fromEntries(BUILD_ORDER.map((k) => [k, { ...BUILDINGS[k], ...(mission.overrides && mission.overrides[k]) }]));
 
   state = {
     mission,
@@ -29,7 +22,7 @@ function createState(mission, seed, difficulty = "normal") {
     rng,
     events,                    // this mission's event settings
     specs,                     // this mission's buildings: read them through spec()
-    climate: { ...OUTSIDE_K, ...mission.climate },   // the outside temperature curve
+    climate,                   // the outside temperature curve
     tick: 0,                   // simulation steps since the mission started
     startTick,                 // steps from the start of Sol 1 to the mission's start
     startTime,
@@ -60,6 +53,21 @@ function createState(mission, seed, difficulty = "normal") {
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
+}
+
+// What a mission sets and nothing changes during play: its event settings,
+// its buildings (the defaults with its overrides merged in), and its climate.
+// A save doesn't store these; restore() rebuilds them from the mission.
+function missionConfig(mission) {
+  const events = mission.events === null
+    ? { ...EVENT_DEFAULTS, weights: {}, scripted: [] }
+    : {
+        ...EVENT_DEFAULTS, ...mission.events,
+        durations: { ...EVENT_DEFAULTS.durations, ...(mission.events && mission.events.durations) },
+      };
+  const specs = Object.fromEntries(BUILD_ORDER.map((k) => [k, { ...BUILDINGS[k], ...(mission.overrides && mission.overrides[k]) }]));
+  const climate = { ...OUTSIDE_K, ...mission.climate };
+  return { events, specs, climate };
 }
 
 // A mission's one site, for now: today's fixed-size map.

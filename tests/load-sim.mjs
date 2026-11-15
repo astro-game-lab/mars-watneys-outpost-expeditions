@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // The simulation's files, in the order index.html loads them.
-export const SIM_FILES = ["data", "missions", "rng", "detmath", "hexmap", "state", "events", "simulation", "commands"]
+export const SIM_FILES = ["data", "missions", "rng", "detmath", "hexmap", "state", "events", "simulation", "commands", "save"]
   .map((f) => `js/${f}.js`);
 
 export function loadSim() {

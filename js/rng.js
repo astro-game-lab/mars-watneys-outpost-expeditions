@@ -6,6 +6,14 @@ function createRng(seed) {
   return { s: seed >>> 0 };
 }
 
+// A generator's whole state is one 32-bit integer, so a save stores just that.
+function rngState(rng) {
+  return rng.s;
+}
+function rngFrom(n) {
+  return { s: n >>> 0 };
+}
+
 // Next float in [0, 1). Advances the generator.
 function rngNext(rng) {
   rng.s = (rng.s + 0x6d2b79f5) >>> 0;
