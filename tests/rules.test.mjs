@@ -12,6 +12,10 @@ function outpost(difficulty = "normal", mission = "the-outpost") {
   sim.refreshFlows(home(sim).outpost);
   return sim;
 }
+// Set the clock to the last step of a sol at home, in home's local time.
+function lastStepOf(sim, sol) {
+  sim.state.time = (sol * sim.STEPS_PER_SOL - 1 - sim.siteOffsetSteps(sim.homeSite())) * sim.SIM_STEP;
+}
 // Run to the step a new sol starts on.
 function toSol(sim, sol) {
   while (sim.state.sol < sol && !sim.state.over) sim.updateGame();
@@ -133,7 +137,7 @@ test("a mission is won the step every objective holds at once", () => {
   sim.state.creditsEarned = 4000;
   sim.updateGame();
   assert.equal(sim.state.over, null, "credits alone aren't enough");
-  sim.state.time = 7 * sim.SOL_SECONDS - sim.SIM_STEP;   // the last step of Sol 7
+  lastStepOf(sim, 7);
   sim.updateGame();
   assert.equal(sim.state.sol, 8);
   assert.equal(sim.state.over, "win");
@@ -142,13 +146,13 @@ test("a mission is won the step every objective holds at once", () => {
 
 test("a deadline loses the mission when its sol starts, but a win on that step counts", () => {
   const lose = outpost("normal", "ice-line");
-  lose.state.time = 3 * lose.SOL_SECONDS - lose.SIM_STEP;
+  lastStepOf(lose, 3);
   lose.updateGame();
   assert.equal(lose.state.over, "lose");
   assert.equal(lose.state.endCause, "deadline");
 
   const win = outpost("normal", "ice-line");
-  win.state.time = 3 * win.SOL_SECONDS - win.SIM_STEP;
+  lastStepOf(win, 3);
   home(win).outpost.resources.water = 5000;
   win.updateGame();
   assert.equal(win.state.over, "win");

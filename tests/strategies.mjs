@@ -22,8 +22,9 @@ export const STRATEGIES = {
   },
 
   "ice-line": (() => {
-    const solar = { build: "solar", toward: [9, 3] };
-    const battery = { build: "battery", toward: [9, 3] };
+    const solar = { build: "solar", toward: "ice" };
+    const battery = { build: "battery", toward: "ice" };
+    const dry = { build: "water", prefer: ["regolith"] };
     return {
       // Chain power east around the ridge, then put the extractors on the ice.
       win: [{ build: "water" }, { build: "mine", prefer: ["rocky"] }, solar, solar, battery,
@@ -31,9 +32,9 @@ export const STRATEGIES = {
       // The same spend, with every extractor on regolith.
       warned: {
         why: "the same build, but no extractor on ice",
-        moves: [{ build: "water" }, { build: "mine", prefer: ["rocky"] }, { build: "solar" }, { build: "solar" },
-          { build: "battery" }, { build: "water" }, { build: "water" }, { build: "solar" }, { build: "solar" },
-          { build: "water" }, { build: "battery" }, { build: "water" }, { build: "solar" }, { build: "water" },
+        moves: [dry, { build: "mine", prefer: ["rocky"] }, { build: "solar" }, { build: "solar" },
+          { build: "battery" }, dry, dry, { build: "solar" }, { build: "solar" },
+          dry, { build: "battery" }, dry, { build: "solar" }, dry,
           { build: "solar" }, { build: "greenhouse" }],
       },
     };

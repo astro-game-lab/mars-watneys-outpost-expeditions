@@ -18,7 +18,9 @@
 // The terrain of a site is a game model, loosely after its character:
 //   terrain      weights for the base layer (pickWeighted)
 //   features     clumps laid over it: { kind, count, radius: [min, max] },
-//                scattered by the seed, or { kind, at: [col, row], radius }
+//                scattered by the seed, or { kind, at: [col, row], radius };
+//                a ridge may set `dir`, a neighbour index (0 E, 1 W, 2 NW,
+//                3 NE, 4 SW, 5 SE), to run straight that way
 //                kinds: ice-field (ice), boulders (rocky), deposit
 //                (resource), ridge (an impassable line)
 //   start        where a mission's outpost starts, unless the mission says
@@ -206,16 +208,18 @@ function siteDistanceKm(a, b) {
 
 // Lay a clump of one terrain on the site: a random walk from `centre` that
 // never strays more than `radius` steps from it, `radius² × 2` steps long. A
-// ridge walks on in one direction instead, with a little wander.
-function layFeature(site, rng, kind, centre, radius) {
+// ridge walks on in one direction instead, with a little wander unless its
+// direction is fixed.
+function layFeature(site, rng, kind, centre, radius, fixedDir) {
   const terrain = SITE_FEATURE_TERRAIN[kind];
   let t = tileAt(site, centre[0], centre[1]);
   if (!t) return;
   if (kind === "ridge") {
     let dir = Math.floor(rngNext(rng) * 6);
+    if (fixedDir !== undefined) dir = fixedDir;
     for (let i = 0; i <= radius * 2 && t; i++) {
       t.terrain = terrain;
-      if (rngNext(rng) < 0.3) dir = (dir + (rngNext(rng) < 0.5 ? 5 : 1)) % 6;   // a slight bend
+      if (rngNext(rng) < 0.3 && fixedDir === undefined) dir = (dir + (rngNext(rng) < 0.5 ? 5 : 1)) % 6;   // a slight bend
       t = neighbors(site, t)[dir] || null;
     }
     return;
@@ -261,7 +265,7 @@ function generateSite(key, missionSeed, layers = "all", placed = null, shape = n
     for (const centre of centres) {
       const radius = radii[0] + Math.floor(rngNext(rng) * (radii[1] - radii[0] + 1));
       if (placed) placed.push({ kind: f.kind, centre, radius });
-      layFeature(site, rng, f.kind, centre, radius);
+      layFeature(site, rng, f.kind, centre, radius, f.dir);
     }
   }
   if (layers === "features") return site;
