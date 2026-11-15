@@ -73,7 +73,7 @@ test("the mission's sol turns over at home's local midnight, not the clock's", (
 
 test("a mission without sites keeps the clock as its local time", () => {
   const sim = loadSim();
-  sim.createState(sim.missionById("first-night"), 1101, "normal");
+  sim.createState({ ...sim.missionById("first-night"), sites: undefined }, 1101, "normal");
   for (let i = 0; i < 500; i++) {
     sim.updateGame();
     assert.equal(sim.localSolTime(sim.homeSite()), sim.solTime());

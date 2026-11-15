@@ -15,7 +15,7 @@ export const STRATEGIES = {
     // A second array and two Battery Banks get the outpost through two nights,
     // heating included. Watney builds alone, one thing at a time, so the
     // arrays go up first: the sooner they're generating, the more gets banked
-    // before sunset. With one bank it takes a third array instead.
+    // before sunset. Acidalia's start is plain, with no ice to distract.
     win: [{ build: "solar" }, { build: "solar" }, { build: "battery" }, { build: "battery" }, { build: "water" }],
     // The briefing: the Sun sets and the batteries go flat.
     warned: { why: "no extra generation or storage", moves: [] },

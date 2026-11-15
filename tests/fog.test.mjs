@@ -89,7 +89,7 @@ test("other sites start fogged; their landing zone stays fogged until something 
 
 test("a mission's own map, from before sites, starts fully discovered", () => {
   const s = loadSim();
-  s.createState(s.missionById("first-night"), 1101, "normal");
+  s.createState({ ...s.missionById("first-night"), sites: undefined }, 1101, "normal");
   assert.equal(s.exploredShare(home(s).site), 1);
 });
 

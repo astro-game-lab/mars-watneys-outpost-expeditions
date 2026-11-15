@@ -51,7 +51,7 @@ const MISSIONS = [
     name: "First Night",
     lesson: "Solar power stops at sunset. An outpost needs storage, or enough generation to bank power for the night.",
     briefing: [
-      "Sol 1, morning. The outpost is up: two Habitats, a Science Lab, and one Solar Array that is very pleased with itself.",
+      "Sol 1, morning, on Acidalia Planitia. The outpost is up: two Habitats, a Science Lab, and one Solar Array that is very pleased with itself.",
       "Here's the problem. In about a minute the Sun starts going down, and the Solar Array goes from hero to decoration. Mars gets well under half the sunlight Earth does, and none of it at night. Everything here runs on power, so if the batteries go flat, so does the mission.",
       "Job for today: get through two nights without a blackout.",
     ],
@@ -60,7 +60,8 @@ const MISSIONS = [
       "A second Solar Array fills the batteries faster. A Battery Bank holds more for the night. Watney builds one thing at a time, so put the arrays up first: the sooner they're generating, the more you bank before sunset.",
       "On Normal difficulty, water and food will hold for this mission. Power won't.",
     ],
-    seed: 1101,
+    seed: 1111,         // a plain start at Acidalia: no ice to distract from the lesson
+    sites: ["acidalia"],
     start: { resources: { food: 100, oxygen: 400, materials: 120, credits: 300 } },
     buildings: ["solar", "battery", "water", "greenhouse"],
     priorities: false,          // the lesson is storage; switching the Lab off would dodge it
