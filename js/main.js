@@ -6,14 +6,15 @@ const URL_SEED = (() => {
   return v !== null && /^\d+$/.test(v) ? Number(v) >>> 0 : null;
 })();
 
-// `?debugsite=<site>` plays every mission at one of the real sites in
-// js/sites.js ("big" means Acidalia), until step 12 gives the missions sites
-// of their own. A debug game's replay won't play back: playback rebuilds the
-// mission as it really is.
-const DEBUG_SITE = (() => {
+// `?debugsite=<site>[,<site>…]` plays every mission at real sites from
+// js/sites.js, the first one home ("big" means Acidalia), until step 12 gives
+// the missions sites of their own. A debug game's replay won't play back:
+// playback rebuilds the mission as it really is.
+const DEBUG_SITES = (() => {
   const v = new URLSearchParams(location.search).get("debugsite");
-  if (v === "big") return "acidalia";
-  return v && Object.hasOwn(SITES, v) ? v : null;
+  if (!v) return null;
+  const keys = v.split(",").map((k) => (k === "big" ? "acidalia" : k)).filter((k) => Object.hasOwn(SITES, k));
+  return keys.length ? keys : null;
 })();
 
 function randomSeed() {
@@ -24,7 +25,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITE ? { ...mission, map: null, sites: [DEBUG_SITE] } : mission, seed, chosenDifficulty());
+  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES } : mission, seed, chosenDifficulty());
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();

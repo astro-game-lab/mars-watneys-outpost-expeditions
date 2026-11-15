@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- Each site keeps its own time, by its longitude, its own climate and its own radiation, from
+  the Mars Climate Database and a published model of how the air above a site shields it.
+  Events happen at a site: a dust storm can blow on to nearby sites, while solar flares and
+  a rare global dust storm cover the planet. Today's missions play as before.
 - Seven real places on Mars, ready for the missions to move to: Acidalia Planitia (where Ares
   3 landed in *The Martian*), Ares Vallis, Oxia Planum, Mawrth Vallis, Chryse Planitia,
   Utopia Planitia and Arcadia Planitia. Each sits at its real coordinates and elevation, with
