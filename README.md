@@ -93,6 +93,7 @@ style.css         HUD and panel styling
 favicon.ico       browser-tab icon (16, 32, 48 px)
 js/data.js        every balance number, terrain, buildings, events, difficulty, Watney's lines
 js/missions.js    the campaign: maps, objectives, briefings, and the intro story
+js/sites.js       the real sites: where they are, their terrain, their backgrounds
 js/rng.js         the seeded random number generator
 js/detmath.js     sine and cosine from basic arithmetic, the same in every browser
 js/hexmap.js      odd-r hex grid, neighbours, connectivity
@@ -107,7 +108,7 @@ js/ui.js          HUD, objectives, build panel, messages
 js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress and saved game
 js/main.js        entry point, fixed-step frame loop, input, seeds
 sprites/          building sprites (SVG)
-assets/           map background
+assets/           map backgrounds: assets/sites/ has each site's orbital image
 tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
 ```
 
