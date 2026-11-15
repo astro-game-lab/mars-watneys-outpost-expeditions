@@ -14,13 +14,13 @@ function solTime() {
   return (clockSteps() % STEPS_PER_SOL) / STEPS_PER_SOL;
 }
 
-// What the whole crew consumes of a need per second, at this difficulty.
-function crewNeed(k) {
-  return CREW_NEEDS[k] * state.crew * difficulty().needs;
+// What the crew at an outpost consume of a need per second, at this difficulty.
+function crewNeed(outpost, k) {
+  return CREW_NEEDS[k] * crewAt(outpost).length * difficulty().needs;
 }
 
 // Production multiplier for a building, before input shortages.
-function outputMultiplier(t) {
+function outputMultiplier(outpost, t) {
   const b = spec(t.building.type);
   let m = (b.bonus && b.bonus[t.terrain]) || 1;
   if (b.solar) {
@@ -28,7 +28,7 @@ function outputMultiplier(t) {
     if (beingWorked(t.building, "clean")) m = 0;   // offline while someone cleans it
   }
   if (b.key === "water" && hasEffect("failure")) m *= 0.5;
-  if (b.key === "lab") m *= 1 + CREW_SCIENCE_BONUS * (state.crew - 1);
+  if (b.key === "lab") m *= 1 + CREW_SCIENCE_BONUS * (crewAt(outpost).length - 1);
   if (b.key === "lab" && t.building.tempK < COLD_K) m = 0;    // too cold to work
   if (t.building.crop !== undefined) m *= t.building.crop;    // frost-damaged crop
   return m;
@@ -97,7 +97,7 @@ function assignBeds(outpost) {
   for (const t of habitats) for (let i = 0; i < BUILDINGS.habitat.crew; i++) beds.push(t);
   const fallback = habitats[0] || buildings(outpost).find((t) => t.building.type === "habitat");
   const assigned = new Map();
-  state.crewMembers.forEach((m, i) => { if (beds[i] || fallback) assigned.set(m, beds[i] || fallback); });
+  crewAt(outpost).forEach((m, i) => { if (beds[i] || fallback) assigned.set(m, beds[i] || fallback); });
   return assigned;
 }
 
@@ -121,13 +121,14 @@ function beingWorked(b, kind) {
   return !!(b.working && b.working[kind]);
 }
 
-// Crew member i takes job i, one worker to a job, at 1 unit of work a
+// Crew member i at the outpost takes its job i, one worker to a job, at 1 unit of work a
 // second. Each job's progress lives on its building, so who does it can
 // change from step to step without losing anything.
 function updateWork(outpost, dt) {
   for (const t of buildings(outpost)) t.building.working = null;
   const jobs = pendingJobs(outpost);
-  state.crewMembers.forEach((m, i) => {
+  const crew = crewAt(outpost);
+  crew.forEach((m, i) => {
     const job = jobs[i];
     m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
     if (!job) return;
@@ -136,7 +137,7 @@ function updateWork(outpost, dt) {
     b[field] = Math.max(0, b[field] - dt);
     if (b[field] < TIME_EPS) finishJob(job.t, job.kind, m);
   });
-  outpost.jobsWaiting = Math.max(0, jobs.length - state.crewMembers.length);
+  outpost.jobsWaiting = Math.max(0, jobs.length - crew.length);
 }
 
 function finishJob(t, kind, member) {
@@ -206,7 +207,7 @@ function computeFlows(outpost) {
   for (const t of list) {
     const b = spec(t.building.type);
     if (offline(t.building)) continue;
-    pProd += (b.produces.power || 0) * outputMultiplier(t);
+    pProd += (b.produces.power || 0) * outputMultiplier(outpost, t);
     const demand = demandOf(t);
     if (running(t) && demand > 0) add(pDemand, t.building.priority, demand);
   }
@@ -218,13 +219,13 @@ function computeFlows(outpost) {
 
   // Water: extractors depend on power, and buildings want water only as fast
   // as their power lets them run. The crew drinks first.
-  const crewWater = crewNeed("water");
+  const crewWater = crewNeed(outpost, "water");
   let wProd = 0;
   const wDemand = {};
   for (const t of list) {
     const b = spec(t.building.type);
     const lv = powerLevel(t);
-    wProd += (b.produces.water || 0) * outputMultiplier(t) * lv;
+    wProd += (b.produces.water || 0) * outputMultiplier(outpost, t) * lv;
     if (b.consumes.water && lv > 0) add(wDemand, t.building.priority, b.consumes.water * lv);
   }
   const wTotal = sumValues(wDemand);
@@ -241,7 +242,7 @@ function computeFlows(outpost) {
     const b = spec(t.building.type);
     const lv = level(t);
     t.building.level = lv;
-    for (const [k, v] of Object.entries(b.produces)) add(prod, k, v * outputMultiplier(t) * (k === "power" ? (offline(t.building) ? 0 : 1) : lv));
+    for (const [k, v] of Object.entries(b.produces)) add(prod, k, v * outputMultiplier(outpost, t) * (k === "power" ? (offline(t.building) ? 0 : 1) : lv));
     for (const [k, v] of Object.entries(b.consumes)) if (k !== "power") add(cons, k, v * lv);
     if (lv > 0) add(cons, "power", (b.consumes.power || 0) * lv);
     // The heater runs on power alone, so it gets the building's power share
@@ -255,7 +256,7 @@ function computeFlows(outpost) {
     powerCapacity += b.storage || 0;
     shielding += (b.radiation || 0) * lv;
   }
-  for (const k of Object.keys(CREW_NEEDS)) add(cons, k, crewNeed(k));
+  for (const k of Object.keys(CREW_NEEDS)) add(cons, k, crewNeed(outpost, k));
 
   // Overall fraction of demand met, for the HUD.
   const delivered = (share, demand, total) =>
@@ -330,40 +331,44 @@ function updateGame() {
   state.credits = Math.max(0, state.credits + creditRate * dt);
   state.creditsEarned += creditsMade * dt;
 
-  // The rest still treats the crew as living at the home outpost: its stores,
-  // shielding and beds. Step 3 makes them per location.
-  const home = homeOutpost();
-  const flows = flowsOf[outposts.indexOf(home)];
-  const res = home.resources;
-
-  // Radiation: baseline + flare − shielding
+  // Radiation: baseline + flare − shielding. Still one level for everyone,
+  // shielded by the home outpost, until step 10 makes it per outpost.
+  const homeFlows = flowsOf[outposts.indexOf(homeOutpost())];
   state.radiation = Math.max(0, Math.min(100,
-    BASE_RADIATION + (hasEffect("flare") ? FLARE_RADIATION : 0) - flows.shielding));
+    BASE_RADIATION + (hasEffect("flare") ? FLARE_RADIATION : 0) - homeFlows.shielding));
 
-  // Crew health. A need hurts only when the stock is empty and production
-  // can't cover the crew. Each cause is tallied for the debrief.
+  // Crew health, per outpost. A need hurts only when the outpost's stock is
+  // empty and its production can't cover the crew there. Each cause is
+  // tallied for the debrief. An outpost with no crew harms nobody.
   const stats = state.stats;
-  const harm = {};
-  for (const k of ["water", "food", "oxygen"]) {
-    if (res[k] <= 0 && (flows.prod[k] || 0) < crewNeed(k)) {
-      harm[k] = k === "oxygen" ? 4 : 2;
-      if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
+  const dmgAt = new Map(), bedsAt = new Map();   // by outpost id
+  outposts.forEach((o, i) => {
+    if (!crewAt(o).length) return;
+    const flows = flowsOf[i], res = o.resources;
+    const harm = {};
+    for (const k of ["water", "food", "oxygen"]) {
+      if (res[k] <= 0 && (flows.prod[k] || 0) < crewNeed(o, k)) {
+        harm[k] = k === "oxygen" ? 4 : 2;
+        if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
+      }
     }
-  }
-  if (state.radiation > 50) harm.radiation = (state.radiation - 50) * 0.08;
-  const dmg = Object.values(harm).reduce((s, v) => s + v, 0);
-  for (const [k, v] of Object.entries(harm)) stats.damage[k] += v * dt;
+    if (state.radiation > 50) harm.radiation = (state.radiation - 50) * 0.08;
+    dmgAt.set(o.id, Object.values(harm).reduce((s, v) => s + v, 0));
+    for (const [k, v] of Object.entries(harm)) stats.damage[k] += v * dt;
+    bedsAt.set(o.id, assignBeds(o));
+  });
 
-  // Everyone shares the air and the stores, so harm hits every member alike.
-  // Dose builds up for everyone and never heals; it lowers each member's
-  // maximum health, and recovery stops there.
+  // The crew at an outpost share its air and stores, so its harm hits each of
+  // them alike. Dose builds up for everyone and never heals; it lowers each
+  // member's maximum health, and recovery stops there.
   // A cold Habitat hurts only the crew sleeping in it.
-  const beds = assignBeds(home);
   let worstCold = 0;
   for (const m of state.crewMembers) {
     m.dose += (state.radiation / 100) * dt;
-    const bed = beds.get(m);
-    m.bed = bed ? tileId(siteOf(home), bed) : null;
+    const o = outpostById(m.location.outpost);
+    const bed = bedsAt.get(o.id).get(m);
+    const dmg = dmgAt.get(o.id);
+    m.bed = bed ? tileId(siteOf(o), bed) : null;
     const cold = bed && bed.building.tempK < COLD_K ? COLD_HARM * (COLD_K - bed.building.tempK) : 0;
     worstCold = Math.max(worstCold, cold);
     const harmed = dmg + cold;
@@ -448,7 +453,7 @@ function finish(result, cause) {
 // Why a new crew member can't land at the home outpost right now, or null if they can.
 function arrivalBlocker() {
   const home = homeOutpost();
-  if (state.crew >= home.crewCapacity) return "no free bed. Build another Habitat";
+  if (crewAt(home).length >= home.crewCapacity) return "no free bed. Build another Habitat";
   const low = ["water", "food", "oxygen"].filter((k) => resourceStatus(home, k) !== "good");
   if (low.length) return `${low.map((k) => RESOURCES.find((r) => r.key === k).name.toLowerCase()).join(" and ")} supplies are too low`;
   return null;
@@ -462,7 +467,7 @@ function tryCrewArrival() {
     state.nextArrivalSol = state.sol + 1;
     return;
   }
-  const { name } = addCrewMember();
+  const { name } = addCrewMember(homeOutpost());
   state.nextArrivalSol = state.sol + (state.mission.crewArrivalSols || CREW_ARRIVAL_SOLS);
   emit(`${name} just landed! Crew is now ${state.crew}. More science, but more mouths to feed.`, "good");
 }
@@ -483,17 +488,22 @@ function resourceStatus(outpost, key) {
   return "good";
 }
 
+// Watney's warnings, for every outpost in index order. Each line has its own
+// cooldown, so two outposts short of the same thing raise it once.
 function checkWarnings() {
-  const home = homeOutpost();
-  if (resourceStatus(home, "power") !== "good") emitLine(home.resources.power <= 0.01 ? "noPower" : "lowPower");
-  if (resourceStatus(home, "water") !== "good") emitLine("lowWater");
-  if (resourceStatus(home, "food") !== "good") emitLine("lowFood");
-  if (resourceStatus(home, "oxygen") !== "good") emitLine("lowOxygen");
+  for (const o of state.outposts) {
+    if (resourceStatus(o, "power") !== "good") emitLine(o.resources.power <= 0.01 ? "noPower" : "lowPower");
+    if (resourceStatus(o, "water") !== "good") emitLine("lowWater");
+    if (resourceStatus(o, "food") !== "good") emitLine("lowFood");
+    if (resourceStatus(o, "oxygen") !== "good") emitLine("lowOxygen");
+  }
   if (state.radiation > 50) emitLine("highRadiation");
   if (lowestHealth() < 40) emitLine("lowHealth");
-  const heated = buildings(home).filter((t) => t.building.tempK !== undefined);
-  if (heated.some((t) => t.building.type === "greenhouse" && t.building.tempK < FROST_K + 3)) emitLine("frost", 60);
-  if (heated.some((t) => t.building.type === "habitat" && t.building.tempK < COLD_K &&
-      state.crewMembers.some((m) => sameTile(m.bed, tileId(siteOf(home), t))))) emitLine("cold", 60);
+  for (const o of state.outposts) {
+    const heated = buildings(o).filter((t) => t.building.tempK !== undefined);
+    if (heated.some((t) => t.building.type === "greenhouse" && t.building.tempK < FROST_K + 3)) emitLine("frost", 60);
+    if (heated.some((t) => t.building.type === "habitat" && t.building.tempK < COLD_K &&
+        state.crewMembers.some((m) => sameTile(m.bed, tileId(siteOf(o), t))))) emitLine("cold", 60);
+  }
   if (state.crewMembers.some((m) => m.dose >= DOSE_WARNING * DOSE_LIMIT)) emitLine("highDose", 120);
 }

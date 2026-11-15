@@ -306,18 +306,19 @@ function updateAstronauts(dt) {
   const list = buildings(focusOutpost());
   if (!list.length) return;
   const pick = () => list[Math.floor(rngNext(crewRng) * list.length)];
-  // One figure per crew member: those who've left disappear, and new arrivals
-  // appear at a habitat (or any building).
-  const here = new Set(state.crewMembers.map((m) => m.arrival));
+  // One figure per crew member at the outpost in view: those who've left
+  // disappear, and new arrivals appear at a habitat (or any building).
+  const crew = crewAt(focusOutpost());
+  const here = new Set(crew.map((m) => m.arrival));
   for (let i = astronauts.length - 1; i >= 0; i--) if (!here.has(astronauts[i].arrival)) astronauts.splice(i, 1);
-  for (const m of state.crewMembers) {
+  for (const m of crew) {
     if (astronauts.some((a) => a.arrival === m.arrival)) continue;
     const home = list.find((t) => t.building.type === "habitat") || list[0];
     const c = tileCenter(home);
     astronauts.push({ arrival: m.arrival, x: c.x, y: c.y + view.size * 0.45, target: null, wait: 0 });
   }
 
-  const jobOf = new Map(state.crewMembers.map((m) => [m.arrival, m.job]));
+  const jobOf = new Map(crew.map((m) => [m.arrival, m.job]));
   for (const a of astronauts) {
     const job = jobOf.get(a.arrival);
     if (job) { a.target = tileOf(job.tile); a.wait = 0.5; }   // off to work

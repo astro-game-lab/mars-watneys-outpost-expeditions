@@ -13,7 +13,9 @@ const FORBIDDEN = [
   [/\bDate\b/, "Date: simulation time is state.time, never the clock"],
   [/\bperformance\b/, "performance: the simulation never reads the clock"],
   [/\b(requestAnimationFrame|setTimeout|setInterval)\b/, "timers: updateGame() advances one fixed step"],
-  [/\b(document|window|localStorage|crypto|navigator|location)\s*[.[]/, "browser APIs belong in the UI"],
+  // Bare globals only: a property with the same name, like a crew member's
+  // m.location, is the simulation's own.
+  [/(?<![\w.$])(document|window|localStorage|crypto|navigator|location)\s*[.[]/, "browser APIs belong in the UI"],
   [/\bnew\s+(Image|Audio|Worker)\b/, "browser APIs belong in the UI"],
   [/\b(say|sayOnce|endGame|selectTile|updateHud)\s*\(/, "UI calls: queue a message with emit() or set state.over"],
 ];

@@ -33,7 +33,7 @@ function actual(sim) {
     const b = sim.BUILDINGS[t.building.type];
     if (t.building.disabled > 0) continue;
     for (const [k, v] of Object.entries(b.produces)) {
-      prod[k] = (prod[k] || 0) + v * sim.outputMultiplier(t) * (k === "power" ? 1 : t.building.level);
+      prod[k] = (prod[k] || 0) + v * sim.outputMultiplier(home(sim).outpost, t) * (k === "power" ? 1 : t.building.level);
     }
     for (const [k, v] of Object.entries(b.consumes)) if (k !== "power") draw[k] = (draw[k] || 0) + v * t.building.level;
     draw.power = (draw.power || 0) + sim.powerDemand(t) * t.building.level;   // base load plus heating
@@ -67,7 +67,7 @@ test("the crew drinks first, and buildings share only what's left", () => {
   const sim = outpostWith(["nuclear", "nuclear", "water", "greenhouse", "greenhouse", "greenhouse"], { power: 100 });
   const flows = sim.computeFlows(home(sim).outpost);
   const { prod, draw } = actual(sim);
-  const crew = sim.crewNeed("water");
+  const crew = sim.crewNeed(home(sim).outpost, "water");
   assert.ok(flows.factor.water < 1, "expected a water shortage");
   assert.ok(Math.abs(draw.water - Math.max(0, prod.water - crew)) < EPS, `buildings drew ${draw.water}`);
 });
@@ -77,7 +77,7 @@ test("with power and water both short, buildings never draw more water than is l
   const sim = outpostWith(["greenhouse", "greenhouse", "water", "mine", "mine", "nuclear"]);
   const flows = sim.computeFlows(home(sim).outpost);
   const { prod, draw } = actual(sim);
-  const crew = sim.crewNeed("water");
+  const crew = sim.crewNeed(home(sim).outpost, "water");
   assert.ok(flows.factor.power < 1 && flows.factor.water < 1, "expected both shortages");
   assert.ok(draw.water <= Math.max(0, prod.water - crew) + EPS,
     `buildings drew ${draw.water}, only ${Math.max(0, prod.water - crew)} was left after the crew`);
@@ -86,7 +86,7 @@ test("with power and water both short, buildings never draw more water than is l
 test("when production can't even cover the crew, buildings get no water", () => {
   // Plenty of power, no extractor, and a large crew.
   const sim = outpostWith(["nuclear", "greenhouse"], { power: 100 });
-  sim.state.crew = 10;
+  while (sim.state.crew < 10) sim.addCrewMember(home(sim).outpost);
   const flows = sim.computeFlows(home(sim).outpost);
   assert.equal(flows.factor.water, 0);
   for (const t of home(sim).site.tiles.filter((t) => t.building && sim.BUILDINGS[t.building.type].consumes.water)) {

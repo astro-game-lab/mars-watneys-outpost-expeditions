@@ -116,7 +116,7 @@ test("a name isn't reused after someone leaves", () => {
   const { state } = sim;
   const first = state.crewMembers[1].name;
   sim.removeCrewMember(state.crewMembers[1]);
-  const next = sim.addCrewMember();
+  const next = sim.addCrewMember(home(sim).outpost);
   assert.notEqual(next.name, first);
 });
 

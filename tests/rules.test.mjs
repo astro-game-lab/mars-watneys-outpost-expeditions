@@ -36,7 +36,7 @@ test("a crew member lands every CREW_ARRIVAL_SOLS sols when there's a bed and su
 test("a landing waits a sol when there's no free bed, and when supplies are low", () => {
   const sim = outpost();
   plenty(sim);
-  while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember();
+  while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember(home(sim).outpost);
   sim.state.nextArrivalSol = 2;
   assert.match(sim.arrivalBlocker(), /no free bed/);
   toSol(sim, 2);
@@ -189,7 +189,7 @@ test("a difficulty scales starting water, food and oxygen, and the crew's needs,
   const d = normal.DIFFICULTIES.martian;
   for (const k of ["water", "food", "oxygen"]) {
     assert.equal(home(martian).outpost.resources[k], Math.round(home(normal).outpost.resources[k] * d.start), k);
-    assert.ok(Math.abs(martian.crewNeed(k) - normal.crewNeed(k) * d.needs) < 1e-12, k);
+    assert.ok(Math.abs(martian.crewNeed(home(martian).outpost, k) - normal.crewNeed(home(normal).outpost, k) * d.needs) < 1e-12, k);
   }
   for (const k of ["materials", "credits", "power"]) assert.equal(stores(martian)[k], stores(normal)[k], k);
 });
@@ -228,10 +228,10 @@ test("a resource's status turns to warning and critical as its time left runs sh
 test("each extra crew member makes every Science Lab CREW_SCIENCE_BONUS more productive", () => {
   const sim = outpost();
   const lab = home(sim).site.tiles.find((t) => t.building && t.building.type === "lab");
-  const one = sim.outputMultiplier(lab);
-  sim.addCrewMember();
-  sim.addCrewMember();
-  assert.ok(Math.abs(sim.outputMultiplier(lab) - one * (1 + 2 * sim.CREW_SCIENCE_BONUS)) < 1e-12);
+  const one = sim.outputMultiplier(home(sim).outpost, lab);
+  sim.addCrewMember(home(sim).outpost);
+  sim.addCrewMember(home(sim).outpost);
+  assert.ok(Math.abs(sim.outputMultiplier(home(sim).outpost, lab) - one * (1 + 2 * sim.CREW_SCIENCE_BONUS)) < 1e-12);
 });
 
 test("terrain bonuses multiply output", () => {
@@ -240,7 +240,7 @@ test("terrain bonuses multiply output", () => {
   const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   buildNow(sim, "water", t);
   t.terrain = "regolith";
-  const base = sim.outputMultiplier(t);
+  const base = sim.outputMultiplier(home(sim).outpost, t);
   t.terrain = "ice";
-  assert.equal(sim.outputMultiplier(t), base * BUILDINGS.water.bonus.ice);
+  assert.equal(sim.outputMultiplier(home(sim).outpost, t), base * BUILDINGS.water.bonus.ice);
 });

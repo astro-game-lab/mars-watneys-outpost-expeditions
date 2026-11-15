@@ -36,8 +36,8 @@ test("a Habitat whose beds the crew needs can't be demolished", () => {
   const { state } = sim;
   const [, spare] = all(sim, "habitat");
   assert.equal(sim.demolishBlocker(home(sim).site, spare), null, "one crew member, four beds");
-  sim.addCrewMember();
-  sim.addCrewMember();
+  sim.addCrewMember(home(sim).outpost);
+  sim.addCrewMember(home(sim).outpost);
   sim.refreshFlows(home(sim).outpost);
   assert.equal(sim.demolishBlocker(home(sim).site, spare), "The crew needs these beds");
   assert.equal(sim.demolish(home(sim).site, spare), false);
@@ -48,8 +48,8 @@ test("a Habitat whose beds the crew needs can't be demolished", () => {
 test("a damaged Habitat keeps its beds, so it can't be demolished out from under the crew", () => {
   const sim = outpost();
   const [, spare] = all(sim, "habitat");
-  sim.addCrewMember();
-  sim.addCrewMember();
+  sim.addCrewMember(home(sim).outpost);
+  sim.addCrewMember(home(sim).outpost);
   sim.startJob(spare, "repair", 15);    // a micrometeorite hit
   sim.refreshFlows(home(sim).outpost);
   assert.equal(sim.demolishBlocker(home(sim).site, spare), "The crew needs these beds");
@@ -61,8 +61,8 @@ test("a Habitat still under construction gives no beds to count on", () => {
   const { state } = sim;
   const site = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, "habitat", t));
   assert.ok(sim.build(home(sim).site, "habitat", site));
-  sim.addCrewMember();
-  sim.addCrewMember();
+  sim.addCrewMember(home(sim).outpost);
+  sim.addCrewMember(home(sim).outpost);
   sim.refreshFlows(home(sim).outpost);
   const [, spare] = all(sim, "habitat").filter((t) => t !== site);
   assert.equal(sim.demolishBlocker(home(sim).site, spare), "The crew needs these beds");

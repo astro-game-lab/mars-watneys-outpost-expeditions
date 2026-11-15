@@ -44,7 +44,7 @@ test("Long Night's outside air is colder than the default, all sol", () => {
 
 test("Long Night's sunlight multiplier scales Solar Array output", () => {
   const cold = mission("long-night"), normal = mission("the-outpost");
-  const solar = (sim) => sim.outputMultiplier(home(sim).site.tiles.find((t) => t.building && t.building.type === "solar"));
+  const solar = (sim) => sim.outputMultiplier(home(sim).outpost, home(sim).site.tiles.find((t) => t.building && t.building.type === "solar"));
   assert.ok(Math.abs(solar(cold) - solar(normal) * cold.missionById("long-night").sunlight) < 1e-9);
 });
 

@@ -36,7 +36,7 @@ test("an Oxygen Plant adds oxygen and draws power, and no water", () => {
 test("an Oxygen Plant keeps making oxygen with no water at all", () => {
   // Water empty and no extractor: Habitats stop, the Oxygen Plant doesn't.
   const sim = outpostWith(["nuclear", "moxie"], { water: 0 });
-  sim.state.crew = 3;   // more than the stored water can be topped up for
+  while (sim.state.crew < 3) sim.addCrewMember(home(sim).outpost);   // more than the stored water can be topped up for
   sim.computeFlows(home(sim).outpost);
   const plant = home(sim).site.tiles.find((t) => t.building && t.building.type === "moxie");
   const habitats = home(sim).site.tiles.filter((t) => t.building && t.building.type === "habitat");

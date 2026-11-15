@@ -328,7 +328,7 @@ const TIPS = [
   },
   {
     id: "noBed",
-    when: (s, o) => s.mission.crewArrivals !== false && s.crew >= o.crewCapacity &&
+    when: (s, o) => s.mission.crewArrivals !== false && crewAt(o).length >= o.crewCapacity &&
       s.nextArrivalSol - s.sol <= 1 && buildingUnlocked("habitat"),
     text: "No bed, no crewmate. NASA won't land anyone until there's room. Another Habitat sleeps two more.",
   },

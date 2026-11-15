@@ -53,9 +53,9 @@ test("a dusty array loses exactly its share of output", () => {
   const sim = outpost();
   const a = arrays(sim)[0];
   sim.state.time = 0.5 * sim.SOL_SECONDS;
-  const clean = sim.outputMultiplier(a);
+  const clean = sim.outputMultiplier(home(sim).outpost, a);
   a.building.dust = 0.25;
-  assert.ok(Math.abs(sim.outputMultiplier(a) - clean * 0.75) < EPS);
+  assert.ok(Math.abs(sim.outputMultiplier(home(sim).outpost, a) - clean * 0.75) < EPS);
 });
 
 test("cleaning is a crew job: the array is offline while it's worked on, then its dust is gone", () => {
@@ -64,17 +64,17 @@ test("cleaning is a crew job: the array is offline while it's worked on, then it
   a.building.dust = 0.4;
   sim.state.time = 0.5 * sim.SOL_SECONDS;
   assert.ok(sim.clean(home(sim).site, a));
-  assert.ok(sim.outputMultiplier(a) > 0, "offline before anyone picked the job up");
+  assert.ok(sim.outputMultiplier(home(sim).outpost, a) > 0, "offline before anyone picked the job up");
   assert.match(sim.cleanBlocker(home(sim).site, a), /Already queued/);
   steps(sim, 1);                                // Watney is free and takes the job
   assert.equal(sim.state.crewMembers[0].job.kind, "clean");
-  assert.equal(sim.outputMultiplier(a), 0);
+  assert.equal(sim.outputMultiplier(home(sim).outpost, a), 0);
   steps(sim, Math.round(sim.CLEAN_SECONDS / sim.SIM_STEP) - 2);
   assert.ok(a.building.cleaning > 0, "finished early");
   steps(sim, 1);
   assert.equal(a.building.cleaning, 0);
   assert.equal(a.building.dust, 0);
-  assert.ok(sim.outputMultiplier(a) > 0);
+  assert.ok(sim.outputMultiplier(home(sim).outpost, a) > 0);
 });
 
 test("only a dusty Solar Array can be cleaned", () => {

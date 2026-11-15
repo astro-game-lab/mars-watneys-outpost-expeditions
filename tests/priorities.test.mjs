@@ -99,9 +99,9 @@ test("in a water shortage, the crew drinks first, then the tiers in order", () =
   for (const t of built(sim)) {
     const b = sim.BUILDINGS[t.building.type];
     draw += (b.consumes.water || 0) * t.building.level;
-    made += (b.produces.water || 0) * sim.outputMultiplier(t) * t.building.level;
+    made += (b.produces.water || 0) * sim.outputMultiplier(home(sim).outpost, t) * t.building.level;
   }
-  assert.ok(draw <= Math.max(0, made - sim.crewNeed("water")) + EPS, `buildings drew ${draw}`);
+  assert.ok(draw <= Math.max(0, made - sim.crewNeed(home(sim).outpost, "water")) + EPS, `buildings drew ${draw}`);
 });
 
 test("buildings start at their default priority", () => {

@@ -178,8 +178,9 @@ function updateHud() {
       status !== "good" ? (stock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
   }
 
-  const busy = state.crewMembers.filter((m) => m.job).length;
-  $("crew").textContent = `${state.crew} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
+  const here = crewAt(o);
+  const busy = here.filter((m) => m.job).length;
+  $("crew").textContent = `${here.length} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
     (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
   if (state.mission.crewArrivals === false) {
     $("arrival").textContent = "No crew landings this mission";
@@ -233,6 +234,13 @@ function updateHud() {
 // are summarised so the HUD stays compact.
 const ROSTER_MAX = 8;
 
+// Where a crew member is, for the roster: shown only once there's more than
+// one place to be.
+function locationText(m) {
+  if (state.outposts.length < 2) return "";
+  return m.location.kind === "outpost" ? `Outpost ${m.location.outpost + 1}` : "";
+}
+
 function renderRoster() {
   let shown = state.crewMembers;
   if (shown.length > ROSTER_MAX) {
@@ -245,12 +253,13 @@ function renderRoster() {
     const level = m.health < 30 ? "crit" : m.health < 60 ? "warn" : "";
     const bed = m.bed ? tileOf(m.bed) : null;
     const cold = bed && bed.building && bed.building.tempK < COLD_K;
-    const tip = `${m.name}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
+    const where = locationText(m);
+    const tip = `${m.name}${where ? ` (${where})` : ""}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
       (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
       (m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" title="${tip}">
-      <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}</span>
+      <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}${where ? ` <small>${where}</small>` : ""}</span>
       <div class="bar"><div class="fill ${level}" style="width:${m.health}%"></div><div class="lost" style="width:${100 - max}%"></div></div>
       <span class="cval">${Math.ceil(m.health)}</span>
     </div>`;
@@ -401,7 +410,7 @@ function updatePanelLive() {
       : t.building.priority === "off" ? "💤 Switched off"
       : lv < 0.99 ? `⚡ Short of inputs — running at ${Math.round(lv * 100)}%` : "✅ Running";
     const b = spec(t.building.type);
-    const mult = outputMultiplier(t);
+    const mult = outputMultiplier(outpostOf(focusSite(), t), t);
     const actual = Object.entries(b.produces)
       .map(([k, v]) => `${ICON[k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ");
     const dust = b.solar

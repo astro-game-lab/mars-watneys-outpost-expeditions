@@ -24,7 +24,7 @@ test("the clock's solar share is what a clean array makes, as a share of its rat
   ]) {
     const ui = at(mission, fraction, setup);
     const solar = home(ui).site.tiles.find((t) => t.building && t.building.type === "solar");
-    const expected = Math.round(100 * ui.outputMultiplier(solar));
+    const expected = Math.round(100 * ui.outputMultiplier(home(ui).outpost, solar));
     assert.equal(ui.$el("solar-pct").textContent, `Solar ${expected}%`, `${mission} at ${fraction}`);
   }
   assert.equal(at("long-night", 0.5).$el("solar-pct").textContent, "Solar 60%");

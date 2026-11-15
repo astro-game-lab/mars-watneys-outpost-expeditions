@@ -109,13 +109,13 @@ test("a cold building draws more than the loss, up to its heater's maximum, and 
 test("frost damages a Greenhouse crop, and it regrows only while warm", () => {
   const sim = outpostAt(0.5, { types: ["greenhouse"] });
   const g = first(sim, "greenhouse");
-  const full = sim.outputMultiplier(g);
+  const full = sim.outputMultiplier(home(sim).outpost, g);
   g.building.tempK = sim.FROST_K - 5;
   sim.setPriority(home(sim).site, g, "off");                 // no heat: it stays frozen
   step(sim, 200);
   const damaged = g.building.crop;
   assert.ok(damaged < 1);
-  assert.ok(Math.abs(sim.outputMultiplier(g) - full * damaged) < EPS);
+  assert.ok(Math.abs(sim.outputMultiplier(home(sim).outpost, g) - full * damaged) < EPS);
   step(sim, 200);
   assert.ok(g.building.crop < damaged, "regrew while frozen");
   sim.setPriority(home(sim).site, g, "normal");
@@ -146,11 +146,11 @@ test("a cold Habitat hurts only the crew sleeping in it", () => {
 test("a Science Lab below the cold threshold stops working, and resumes once warm", () => {
   const sim = outpostAt(0.5);
   const lab = first(sim, "lab");
-  assert.ok(sim.outputMultiplier(lab) > 0);
+  assert.ok(sim.outputMultiplier(home(sim).outpost, lab) > 0);
   lab.building.tempK = sim.COLD_K - 1;
-  assert.equal(sim.outputMultiplier(lab), 0);
+  assert.equal(sim.outputMultiplier(home(sim).outpost, lab), 0);
   lab.building.tempK = sim.COLD_K;
-  assert.ok(sim.outputMultiplier(lab) > 0);
+  assert.ok(sim.outputMultiplier(home(sim).outpost, lab) > 0);
 });
 
 test("a switched-off or damaged building draws no heating", () => {

@@ -18,9 +18,9 @@ function calm(difficulty = "normal") {
 test("a dust storm cuts solar output to 30% while it lasts, then ends on time", () => {
   const sim = calm();
   const solar = home(sim).site.tiles.find((t) => t.building && t.building.type === "solar");
-  const clear = sim.outputMultiplier(solar);
+  const clear = sim.outputMultiplier(home(sim).outpost, solar);
   sim.EVENTS.dust();
-  assert.ok(Math.abs(sim.outputMultiplier(solar) - 0.3 * clear) < 1e-12);
+  assert.ok(Math.abs(sim.outputMultiplier(home(sim).outpost, solar) - 0.3 * clear) < 1e-12);
   const steps = Math.round(sim.EVENT_DEFAULTS.durations.dust / sim.SIM_STEP);
   for (let i = 0; i < steps - 1; i++) sim.updateEvents(sim.SIM_STEP);
   assert.ok(sim.hasEffect("dust"), "still blowing a step before the end");
@@ -51,9 +51,9 @@ test("a pump failure halves Water Extractor output", () => {
   const sim = calm();
   const t = home(sim).site.tiles.find((t) => !sim.buildBlocker(home(sim).site, "water", t));
   buildNow(sim, "water", t);
-  const before = sim.outputMultiplier(t);
+  const before = sim.outputMultiplier(home(sim).outpost, t);
   sim.EVENTS.failure();
-  assert.equal(sim.outputMultiplier(t), before / 2);
+  assert.equal(sim.outputMultiplier(home(sim).outpost, t), before / 2);
 });
 
 test("a micrometeorite hits a finished building, never a construction site", () => {

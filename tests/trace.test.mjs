@@ -52,11 +52,18 @@ function v1View(state) {
     assert.deepEqual(outpost.tiles, site.tiles.flatMap((t, i) => (t.building ? [i] : [])), "outpost tile list");
   }
   // Crew jobs and beds stored a tile index; they store { site, index } now.
-  const member = (m) => ({
-    ...m,
-    ...("job" in m && { job: m.job && { tile: m.job.tile.index, kind: m.job.kind } }),
-    ...("bed" in m && { bed: m.bed && m.bed.index }),
-  });
+  // Every member is at the one outpost, so their location says nothing.
+  const member = (m) => {
+    assert.equal(m.location.kind, "outpost");
+    assert.equal(m.location.outpost, 0);
+    const v = {
+      ...m,
+      ...("job" in m && { job: m.job && { tile: m.job.tile.index, kind: m.job.kind } }),
+      ...("bed" in m && { bed: m.bed && m.bed.index }),
+    };
+    delete v.location;
+    return v;
+  };
   const get = {
     mission: () => state.mission.id,
     tiles: () => site.tiles,
