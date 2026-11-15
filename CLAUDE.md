@@ -1,0 +1,87 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+**Mars: Watney's Outpost – Expeditions** — Explore and settle Mars. The sequel to [*Mars: Watney's Outpost*](https://github.com/astro-game-lab/mars-watneys-outpost): big fogged sites, rovers, outposts with their own stores, landing pads, methane propellant and rocket hops between sites.
+
+An [astro-game-lab](https://github.com/astro-game-lab) game, and an unofficial fan work inspired by *The Martian*. Its science is life support on the Martian surface, and in later stages ISRU propellant and the rocket equation.
+
+**Status: starting point.** This repo began as a copy of `mars-watneys-outpost` 0.1.0 (commit `56b58d9`), with a fresh history. The code still plays that game: an eight-mission campaign with difficulty tiers, ten buildings, six events. No build step. The simulation runs headless under Node, with tests and CI. `README.md` describes what exists and is kept honest. Trust it over assumptions.
+
+**The plan.** *Expeditions* is built in stages from a plan kept outside the repo, in `files/projects/mars-watneys-outpost-expeditions/` in the workspace. Its decisions (D1–D13) are made. Read it before starting a stage, and don't re-open its decisions without asking. The original repo is finished: it gets fixes only, and a fix that applies to both is made in each separately.
+
+## The documents
+
+| Document | What it is | When it binds you |
+| --- | --- | --- |
+| [`docs/PHYSICS.md`](docs/PHYSICS.md) | What the model claims, every gameplay departure, the scientific claims in the building texts and their sources, and where the repo deviates from org conventions | **Any change to a rate, rule, event or `why` text updates it in the same commit.** A new departure gets a row. A new claim to the player gets a row with a source, and the source's link goes in § Sources. |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | What the game is, the loop, the campaign and scope | Game-design and UI work |
+| [`ATTRIBUTIONS.md`](ATTRIBUTIONS.md) | Provenance of every third-party asset and the *Martian* material | Adding any asset, image or borrowed code |
+
+## Architecture
+
+Plain browser JavaScript. Classic `<script>` tags in `index.html` share **one global scope**, and **load order matters**: `data → missions → rng → hexmap → state → events → simulation → render → ui → screens → main`. A function defined in a later file can be called from an earlier one only at runtime, not at load time.
+
+| File | Owns |
+| --- | --- |
+| `js/data.js` | Every balance number and shared content: terrain, buildings, `why` texts, event defaults, difficulty tiers, `SIM_STEP`, Watney's lines and tips (`TIPS`). **Tune here, nowhere else** (missions aside). |
+| `js/missions.js` | The campaign and the intro story. Each mission overrides the defaults in `data.js`. Its header comment documents every field. Briefing text makes claims to the player, so it's bound by `docs/PHYSICS.md` like the `why` texts. |
+| `js/rng.js` | The seeded generator (mulberry32). `rand()` is the simulation's only source of randomness. |
+| `js/hexmap.js` | Odd-r offset hex grid, terrain from a seed or a handmade map, neighbours, connectivity |
+| `js/state.js` | The single `state` object, built by `createState(mission, seed, difficulty)`. Build, reinforce, demolish and shortage-priority rules, each paired with a `*Blocker()` function that returns the reason it's refused, or `null`. `emit()` and `emitLine()`, which queue messages on `state.outbox`. The crew list (`addCrewMember()`, `removeCrewMember()`, `maxHealth()`): `state.crew` is its length and changes only through those two. Jobs: `startJob()`, `offline()`, `cancel()`. |
+| `js/events.js` | Random and scripted events, and timed effects |
+| `js/simulation.js` | `computeFlows()` (shortage resolution by priority tier, through `allocate()`), `refreshFlows()`, building temperature (`outsideTempK()`, `heatingDemand()`, `updateTemperatures()`, `assignBeds()`), crew work (`pendingJobs()`, `updateWork()`), `updateGame()` (one fixed `SIM_STEP`: integrate, radiation, health, crew), objectives, and `checkEnd()`, which sets `state.over` and `state.endCause` |
+| `js/render.js` | Canvas 2-D: sprite loading, hex layout and pixel picking (`view`, `tileCenter`, `tileFromPixel`). The terrain, sprites and outlines are cached in an off-screen static layer, keyed by `staticSignature()`. Construction sites are drawn faint, with a 🔨 status marker ringed by their progress. The crew figures are cosmetic, but walk to their member's job. |
+| `js/ui.js` | HUD and objectives, build panel, message log. `drainOutbox()` shows the simulation's queued messages. `checkTips()` shows Watney's tips: it only reads the state, so it can't affect determinism (`tests/tips.test.mjs` checks this). |
+| `js/screens.js` | Intro, mission select and briefing, end screen and debrief, saved progress in `localStorage`. The simulation doesn't run while one is open. |
+| `js/main.js` | `newGame()`, seeds, the 30 fps frame loop with its fixed-step accumulator, input. Each frame it drains the outbox and shows the end screen once `state.over` is set. |
+| `tests/` | Node tests of the simulation. `load-sim.mjs` runs the seven simulation files in an empty `node:vm` context. `load-ui.mjs` adds `js/ui.js` and `js/screens.js` over a stand-in DOM, for the UI's text and rules (debriefs, progress, unlocks). `bot.mjs` plays a mission from a build order. `strategies.mjs` holds each mission's winning and warned-against build orders. `helpers.mjs` has `buildNow()`, which skips construction for tests about a working building. |
+
+The `*Blocker()` pattern is how the UI explains a refusal. Keep it: any new action that can be refused gets a blocker that returns a player-facing reason.
+
+## Where this departs from the org conventions
+
+The org's rules assume a deterministic, SI-unit physics core. `docs/PHYSICS.md` § Conventions lists where this repo stands. In short:
+
+- **Deterministic.** All simulation randomness goes through `rand()` / `state.rng`, and `updateGame()` advances a fixed `SIM_STEP`. Keep it that way: never call `Math.random` or read the clock in simulation code, and never pass a frame delta into it. Cosmetic randomness gets its own generator, like `crewRng` in `js/render.js`.
+- **Separated.** The simulation files (`data` through `simulation` in load order) have no DOM access and make no UI calls. Messages go through `emit()`/`emitLine()` onto `state.outbox`, and a mission ends by setting `state.over`. `tests/purity.test.mjs` enforces this, and the test loader fails if a simulation file touches anything outside its context.
+- **Abstract units.** Resources are balance units, not SI.
+
+Don't add to these gaps. If a task touches these areas, ask whether to fix the underlying issue first rather than building on it.
+
+## The honesty rule
+
+The numbers are a game economy. The **relationships** are claims about Mars. When asked to make something "feel better", change a balance value in `js/data.js` (or a mission in `js/missions.js`) and update the departures table. Never make a `why` text or briefing claim something that isn't true. If a mechanic contradicts reality, say so in `docs/PHYSICS.md`.
+
+## Running and checking
+
+```bash
+python3 -m http.server 8000    # then open http://localhost:8000/
+```
+
+```bash
+npm test                       # Node 22 or later; nothing to install
+```
+
+The suite takes about a minute, most of it the balance tests, which play every mission at every difficulty. For a quick run, pick files: `node --test tests/shortages.test.mjs`. CI runs the full suite on every pull request and push to `main`, and `deploy.yml` runs it before publishing, so a failing test blocks a deploy. There's no lint.
+
+Tests don't cover drawing, input or the frame loop, so also verify changes by playing through in a browser. The Playwright MCP server works well for this. Check the browser console for errors, because a broken global or a script-order mistake fails silently until it's called. `python3 -m http.server` lets the browser cache scripts, so after editing JS, hard-reload or use a no-cache server, or you'll test stale code.
+
+Balance is checked by `tests/balance.test.mjs`. Every mission must be winnable at every difficulty, and the strategy its briefing warns against must lose. The build orders in `tests/strategies.mjs` are that contract: a change to a rate, rule or mission keeps them passing, or updates them in the same change and says why. A known gap is marked with `knownGap`, which makes its check a `todo` rather than a failure.
+
+**Deploys are off** until *Expeditions* is ready to publish. `.github/workflows/deploy.yml` has no `push` trigger, only `workflow_dispatch`, and GitHub Pages is switched off for the repo. So a push to `main` runs CI and nothing else. Don't start the workflow by hand or re-enable Pages unless asked. When it's turned on, pushes to `main` will deploy to <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, and the workflow publishes only `index.html`, `favicon.ico`, `style.css`, `js/`, `sprites/`, `assets/`, and `media/` if it exists. **A new top-level file the game loads must be added to that workflow's staging step**, or the deployed game won't find it. There's no `media/` yet: the demo video, its GIF and the link-preview image show the original game, so they weren't copied. The README and `og:image` link to the original's until *Expeditions* records its own. The original's recording scripts are in `files/design/mars-watneys-outpost/demo-video/`.
+
+## Conventions
+
+- Commit messages in the imperative mood, subject under 72 characters.
+- Keep the diff minimal and focused.
+- Third-party assets go in `ATTRIBUTIONS.md` in the same commit that adds them.
+- Large binaries: `assets/mars3.png` (2.8 MB) is committed raw. Per-site backgrounds and a new demo video are coming (plan stages 2 and 14). Decide on Git LFS before adding them: enable the patterns in `.gitattributes` rather than committing more raw binaries.
+
+## Attribution — DO NOT ADD
+
+**Never add Claude attribution to any commit message, PR title, PR description, or issue/PR comment.** No `Co-Authored-By: Claude` trailers, no "Generated with Claude Code" footers, no `Claude-Session:` lines, no mention of Claude, Anthropic, an AI assistant, or an LLM as author or generator.
+
+Commits and PRs should read as if authored entirely by the human user. No exceptions — if the user wants attribution, they will add it themselves.

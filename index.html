@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mars: Watney's Outpost – Expeditions</title>
+  <meta name="description" content="Keep a Mars outpost alive. A free browser base-building game about power, water, air and radiation on the Red Planet.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mars: Watney's Outpost – Expeditions">
+  <meta property="og:title" content="Mars: Watney's Outpost – Expeditions">
+  <meta property="og:description" content="Keep a Mars outpost alive. A free browser base-building game about power, water, air and radiation on the Red Planet.">
+  <meta property="og:url" content="https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/">
+  <meta property="og:image" content="https://astro-game-lab.github.io/mars-watneys-outpost/media/screenshot.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="A Mars outpost on a hex map: habitats, greenhouses, solar arrays and extractors, with the resource HUD on the left and a Habitat's info panel on the right.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="box">
+    <h1>🚀 MARS: WATNEY'S OUTPOST – EXPEDITIONS</h1>
+    <div id="resources"></div>
+    <div id="power-note" class="crit-text"></div>
+    <hr>
+    <div class="kv"><span>👨‍🚀 Crew</span><span id="crew"></span></div>
+    <div id="arrival" class="small"></div>
+    <div class="kv"><span>☢️ Radiation</span><span id="radiation"></span></div>
+    <div id="roster" aria-label="Crew health"></div>
+    <hr>
+    <div id="goal"></div>
+    <div id="effects"></div>
+    <div class="hud-buttons">
+      <button id="btn-help" title="How to play (H)">❔ How to play</button>
+      <button id="btn-missions" title="Missions (M)">🗺️ Missions</button>
+    </div>
+    <div class="help">Click a dashed tile to build · Click a building for info<br>Space pause · 1/2/3 speed · Esc close · H help · M missions</div>
+  </div>
+
+  <div id="clockbox" class="box">
+    <div class="clockrow"><b id="sol"></b><span id="clock"></span></div>
+    <div class="sky"><span id="sun">☀️</span></div>
+    <div class="clockrow"><span id="phase"></span><span id="solar-pct"></span></div>
+    <div class="clockrow"><span></span><span id="outside-temp" title="Outside air temperature. Heated buildings work hardest when it's coldest, just before dawn."></span></div>
+    <div id="speed"></div>
+  </div>
+
+  <div id="panel" class="box" hidden></div>
+
+  <div id="messages"></div>
+
+  <div id="intro" class="overlay" hidden>
+    <div class="box screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <h2 id="intro-title">🚀 Mars: Watney's Outpost – Expeditions</h2>
+      <div id="intro-story" class="story"></div>
+      <h3>How the outpost works</h3>
+      <div class="cards">
+        <div class="card"><b>⚡ Power</b>Runs everything. Solar Arrays only work in daylight, so bank power in Battery Banks for the night.</div>
+        <div class="card"><b>💧 Water</b>Water Extractors pull it out of the ground, using power. Habitats and Greenhouses use it, and so does the crew.</div>
+        <div class="card"><b>O₂ 🥔 Air and food</b>Habitats turn water and power into oxygen. An Oxygen Plant pulls it out of the air with power alone. Greenhouses grow food.</div>
+        <div class="card"><b>💰 Credits</b>Science Labs earn them. Spend them, with materials from Mines, on new buildings.</div>
+      </div>
+      <p class="note">🌅 The Sun sets every sol, and solar power goes with it. Watch each resource's rate and time left in the HUD: a big stockpile means nothing if it's falling fast. Radiation dose adds up and never heals: it lowers each crew member's maximum health, and at the career limit they go home. If anyone's health reaches zero, or Watney reaches the dose limit, the mission is over.</p>
+      <h3>Controls</h3>
+      <table class="controls">
+        <tr><td>Click a dashed tile</td><td>Build next to the outpost</td></tr>
+        <tr><td>Click a building</td><td>Why it matters, priority in a shortage, reinforce, demolish</td></tr>
+        <tr><td>Right-click / Esc</td><td>Close the panel</td></tr>
+        <tr><td>Space</td><td>Pause</td></tr>
+        <tr><td>1 / 2 / 3</td><td>Speed ×1 / ×2 / ×4</td></tr>
+        <tr><td>H / M</td><td>This screen / missions</td></tr>
+      </table>
+      <p class="fineprint">An unofficial, non-commercial fan work inspired by <i>The Martian</i> by Andy Weir. Not affiliated with or endorsed by Andy Weir, his publishers, the makers of the film, or NASA.</p>
+      <div class="screen-actions"><button id="intro-go" class="primary">Choose a mission</button></div>
+    </div>
+  </div>
+
+  <div id="missions" class="overlay" hidden>
+    <div class="box screen wide" role="dialog" aria-modal="true" aria-labelledby="missions-title">
+      <div class="ptitle"><h2 id="missions-title">Missions</h2><button id="missions-close" class="close" title="Back to the outpost (Esc)" aria-label="Back to the outpost">✕</button></div>
+      <div class="mission-layout">
+        <div>
+          <ol id="mission-list" class="mission-list"></ol>
+          <div id="difficulty"></div>
+        </div>
+        <div id="briefing" class="briefing"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="end" class="overlay" hidden>
+    <div class="box screen endbox" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <div id="end-debrief"></div>
+      <p id="end-stats" class="sub"></p>
+      <div class="screen-actions">
+        <button id="end-retry">↻ Retry</button>
+        <button id="end-missions">🗺️ Missions</button>
+        <button id="end-next" class="primary">Next mission ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="js/rng.js"></script>
+  <script src="js/hexmap.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

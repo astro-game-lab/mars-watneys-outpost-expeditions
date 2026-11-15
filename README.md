@@ -1,0 +1,133 @@
+# Mars: Watney's Outpost – Expeditions
+
+Explore and settle Mars. A browser game about keeping outposts alive across the Red Planet: power, water, air and radiation, rovers sent out into the unknown, and rockets fuelled with methane made on Mars.
+
+*Expeditions* is the sequel to [*Mars: Watney's Outpost*](https://github.com/astro-game-lab/mars-watneys-outpost), and starts from its code. **It's in early development.** Today it plays the same as *Mars: Watney's Outpost* 0.1.0. The sections below describe that game, and change as *Expeditions* is built.
+
+## Play
+
+*Expeditions* isn't published yet. It goes live once it's ready to play. Until then, play the original at **<https://astro-game-lab.github.io/mars-watneys-outpost/>**, or run this repo locally.
+
+[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* will get its own once there's something new to show.
+
+To run it locally, see [Development](#development) below.
+
+## What's coming
+
+- **Sites much bigger than the screen**, panned like a web map and hidden under fog until a crewed rover explores them
+- **Rovers** that survey for ice and minerals, found new outposts, and haul supplies between them
+- **Landing pads and ships**: deliveries from Earth, rocket hops between sites across Mars, and flights home
+- **Methane propellant** made from Martian ice and air, as real Mars mission plans propose
+- **Weather stations**, an orbital relay, and exact replays of any run
+
+The eight existing missions move to real sites across Mars, keeping what each teaches.
+
+## Status
+
+**Starting point: the *Mars: Watney's Outpost* 0.1.0 prototype.** An eight-mission campaign on an 11 × 8 hex map, with ten buildings, crew arrivals, a day/night cycle and six kinds of event. Each mission teaches one piece of Mars science. Difficulty tiers unlock once you finish it.
+
+| | |
+| --- | --- |
+| **The campaign** | *First Night* (storage), *Ice Line* (water from the ground), *Thin Air* (oxygen from the atmosphere), *Dust Season* (nuclear power), *Long Night* (heating through a polar winter night), *Flare Watch* (radiation shielding and dose), *Crew Rotation* (life support for a growing crew), and *The Outpost*, which combines them all on a fresh random map each run. Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. The intro screen tells the story and explains the loop. Progress is saved in the browser. |
+| **Difficulty** | *Normal*, *Hard* and *Martian*, unlocked once *The Outpost* is won. They raise crew consumption, cut starting water, food and oxygen, and bring events more often. |
+| **The outpost** | Most missions start with two Habitats, a Science Lab and a Solar Array, on a handmade map or one generated from the mission's seed. Build outward from it onto regolith, rock, ice and high-resource tiles; impassable tiles block you. Every building has to connect to the outpost, Science Labs have to touch a Habitat, and you can't demolish a building if that would split the outpost in two or leave the crew without beds. You can bury any building under regolith for passive shielding. Every building takes crew time to build, shown as a faint sprite with a 🔨 marker ringed by its progress, and you can cancel one for a full refund until it's done. The crew also repair micrometeorite damage, clean Solar Arrays and reinforce buildings, one job each at a time. The HUD shows who's busy and how many jobs are waiting. |
+| **Resources** | Water, food, oxygen, power, materials and credits. Each building produces and consumes them at fixed per-second rates. When power or water runs short, buildings are served by priority: *critical* first, then *normal*, then *low*. Life support is critical and science is low by default, and you can change any building's priority or switch it off (except Habitats). Power is capped by battery capacity. |
+| **The crew** | They drink, eat and breathe. NASA lands one more astronaut every two sols, but only if there's a free bed and supplies are healthy. Each extra crew member adds 25% to Science Lab output. Each has their own health, shown in the HUD's crew roster, and their own radiation dose, which never heals: it lowers their maximum health (the hatched end of their bar), and at the career limit they go home. |
+| **The environment** | A 120-second sol with night, morning, midday and evening. Solar output follows it, less whatever dust has settled on each array: dust builds up every sol, faster in storms, until you clean the array or a dust devil does. Habitats, Greenhouses and Labs have a temperature. Their heaters work hardest in the cold before dawn, and anything that loses power cools toward the outside air: a frozen Greenhouse loses its crop for a while, a cold Lab stops working, and crew sleeping in a cold Habitat get hurt. Background radiation sits at 35% and shielding brings it down. Crew health falls when water, food or oxygen runs out or radiation tops 50%, and recovers otherwise. |
+| **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. |
+| **Winning** | Each mission has its own objectives: reach a sol, earn credits, grow the crew, store water, or bring radiation down. Every mission is lost if any crew member dies or Watney reaches the career dose limit, and some also end on a blackout or a deadline. |
+
+What isn't here yet: saving a mission in progress, settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
+
+The simulation is deterministic. A seeded generator drives all randomness, and the simulation runs on a fixed timestep. So the same seed plus the same moves replays the same mission. The seed is shown on the end screen, and `?seed=N` in the URL replays a map in *The Outpost*. The simulation is separate from the UI and runs headless under Node, but its units are abstract. See [`docs/PHYSICS.md`](docs/PHYSICS.md#conventions).
+
+## The science
+
+This isn't an orbital-mechanics game. It's about the other half of living in space: a closed loop of power, water, air and food, with a sun that sets and a sky that doesn't stop radiation. Solar power stops at night and in dust storms. Water comes out of the ground, not from Earth. Radiation needs walls. Every building's info panel explains the real reason it exists.
+
+The numbers are a game economy, not a life-support model. [`docs/PHYSICS.md`](docs/PHYSICS.md) says what the game claims about Mars and what it deliberately makes up. If a claim is wrong, please [report it](https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/issues/new/choose) using the physics discrepancy template.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Click a dashed tile | Open the build menu for it |
+| Click a building | Info, shortage priority, reinforce, clean, demolish; cancel a construction site |
+| Right-click / `Esc` | Close the panel, or go back to the outpost from an overlay |
+| `Space` | Pause |
+| `1` / `2` / `3` | Speed 1× / 2× / 4× |
+| `H` | How to play |
+| `M` | Missions |
+
+## Development
+
+### Requirements
+
+A browser, and any static file server. There is no build step and nothing to install. Running the tests needs Node 22 or later.
+
+### Setup
+
+```bash
+git clone https://github.com/astro-game-lab/mars-watneys-outpost-expeditions.git
+cd mars-watneys-outpost-expeditions
+python3 -m http.server 8000     # or: npx serve
+```
+
+Then open <http://localhost:8000/>. Opening `index.html` straight from disk mostly works, but browsers restrict `file://` pages, so serve it.
+### Common tasks
+
+| Task | Command |
+| --- | --- |
+| Run locally | `python3 -m http.server 8000` |
+| Test | `npm test` |
+| Lint | _none yet_ |
+| Build | _none — the repository is the site_ |
+
+### Layout
+
+```
+index.html        page shell, HUD markup, script order
+style.css         HUD and panel styling
+favicon.ico       browser-tab icon (16, 32, 48 px)
+js/data.js        every balance number, terrain, buildings, events, difficulty, Watney's lines
+js/missions.js    the campaign: maps, objectives, briefings, and the intro story
+js/rng.js         the seeded random number generator
+js/hexmap.js      odd-r hex grid, neighbours, connectivity
+js/state.js       game state, build / reinforce / demolish rules
+js/events.js      random events and timed effects
+js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
+js/render.js      canvas drawing, layout and picking, cached static layer, night overlay, crew
+js/ui.js          HUD, objectives, build panel, messages
+js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress
+js/main.js        entry point, fixed-step frame loop, input, seeds
+sprites/          building sprites (SVG)
+assets/           map background
+tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
+```
+
+The scripts are classic `<script>` tags that share one global scope. **The order in `index.html` matters.** Tune the game in `js/data.js` and the missions in `js/missions.js`. The rest of the code shouldn't contain balance numbers.
+
+The simulation (`js/data.js` through `js/simulation.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests can run it under Node without a browser.
+
+### Deployment
+
+Deploys are **off** for now. [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs only when started by hand, and GitHub Pages is switched off. When *Expeditions* is ready, it will deploy to <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> on every push to `main`. The workflow publishes only the files the game loads, and `media/` once there is one, not the docs.
+
+## Documentation
+
+- [`docs/PHYSICS.md`](docs/PHYSICS.md) — what the simulation claims, and where it's a game.
+- [`docs/DESIGN.md`](docs/DESIGN.md) — what the game is and who it's for.
+- [`CHANGELOG.md`](CHANGELOG.md) — notable changes, including changes to the model.
+- [`CLAUDE.md`](CLAUDE.md) — conventions, for humans and for Claude Code.
+
+## Contributing
+
+Contributions are welcome. Code, playtest feedback, art, balance and bug reports all count. See the org [contributing guide](https://github.com/astro-game-lab/.github/blob/main/CONTRIBUTING.md).
+
+## Fan work notice
+
+*Mars: Watney's Outpost – Expeditions* is an unofficial, non-commercial fan work inspired by *The Martian* by Andy Weir. It isn't affiliated with, endorsed by or sponsored by Andy Weir, his publishers, or the makers of the film. Mark Watney and *The Martian* belong to their respective owners. The licences below cover only the code and art made for this project.
+
+## Licence
+
+Code is [MIT](LICENSE). Game assets are [CC BY 4.0](LICENSE-ASSETS.md). Third-party material and its terms are listed in [`ATTRIBUTIONS.md`](ATTRIBUTIONS.md).

@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to Mars: Watney's Outpost – Expeditions are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
+project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Changes to the simulation model get their own note under **Physics**, with a pointer to
+the `docs/PHYSICS.md` revision. Players and contributors need to know when a number
+they relied on has moved.
+
+## [Unreleased]
+
+### Added
+
+- The starting point: the code, tests, docs and art of
+  [Mars: Watney's Outpost](https://github.com/astro-game-lab/mars-watneys-outpost) 0.1.0
+  (commit `56b58d9`), with a fresh history. Its changelog records how that game was built.
+
+### Changed
+
+- The title is *Mars: Watney's Outpost – Expeditions*. Its site will be
+  <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, but deploys are
+  off until the game is ready to publish: the deploy workflow runs only by hand.
+- Campaign progress is saved under a new browser-storage key, so this game and the
+  original keep separate progress in the same browser.
+
+### Removed
+
+- The original game's demo video, GIF and link-preview image. They show version 1, and
+  the README links to the original's copies until a new one is recorded.
+
+[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/commits/main

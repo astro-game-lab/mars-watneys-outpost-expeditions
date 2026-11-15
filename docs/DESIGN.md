@@ -1,0 +1,95 @@
+# Design — Mars: Watney's Outpost – Expeditions
+
+## Expeditions: where this is going
+
+*Expeditions* grows *Mars: Watney's Outpost* from one outpost on one small map into outposts across Mars. The sections after this one describe the game as it stands, which is still the original 0.1.0. They change stage by stage as *Expeditions* is built. The full plan, with its reasoning, lives outside the repo in the workspace's `files/projects/mars-watneys-outpost-expeditions/`.
+
+**Three pillars:**
+
+1. **Sites, fog and rovers.** Each site is one real place on Mars: a continuous hex map much bigger than the screen, panned like a web map with no zoom. Only discovered ground shows its tiles and can be built on. A crewed rover reveals a circle of radius 5 around itself as it drives. Outposts on the same site keep separate stores, and rovers haul between them.
+2. **Pads, ships and propellant.** Nothing arrives from Earth without a Landing Pad. Ships stay on their pad until you fly them: to another site, to orbit, or home. They burn methane and oxygen made on Mars by a Methane Plant from ice and air. The first ship to a new site makes a pioneer landing on bare ground.
+3. **Knowing more.** Rovers survey for buried ice. Weather Stations warn of dust storms. An orbital relay lets you run uncrewed outposts from a distance. Any run can be replayed exactly from its inputs.
+
+**Decisions** (made 2026-11-15):
+
+| # | Decision |
+| --- | --- |
+| D1 | Resources that move get a game mass. Ratios are real: the rocket equation, 4 : 1 oxygen to methane, Δv in km/s. Absolute sizes are compressed, and documented as such. |
+| D2 | Sites are linked only by rocket hops. Rovers stay on their site, and ships can carry them. |
+| D3 | Outposts without crew keep running. You can look at them but not act there, until the relay. |
+| D4 | Plain JavaScript, classic scripts, no build step |
+| D5 | The eight missions are reworked onto real sites as chapter 1, keeping their lessons |
+| D6 | Rovers and ships can run crewed or robotic. Crew cost hold space. Loading and unloading need crew. Only crewed rovers explore. |
+| D7 | The first ship to a site makes a pioneer landing, and can't leave until a pad is built around it |
+| D8 | Propellant LOX and breathing oxygen are separate stores |
+| D9 | Each site's time of day follows its longitude |
+| D10 | A separate repo with a clean history, starting from the original's files |
+| D11 | Each outpost, meaning each connected group of buildings, has its own stores and power. Credits are global. |
+| D12 | Only crewed rovers lift fog (radius 5). So do the starting area (about 10 tiles across) and a pioneer landing. |
+| D13 | Crewed rovers can drive into fog, re-planning as the ground is revealed |
+
+## Pitch
+
+Keep a Mars outpost alive long enough to make it worth the trip. A short, readable base-builder where every building exists for a real reason, and the planet keeps trying to take your power, your water and your crew's health.
+
+## The fantasy
+
+You're the stranded engineer turned colony founder: improvising, rationing, and doing the arithmetic on whether the batteries will last the night. The game is in the voice of Mark Watney from *The Martian*, and it's an unofficial fan work. See the [README](../README.md#fan-work-notice).
+
+## What the player actually does
+
+1. **Read the outpost.** The HUD shows each resource with its net rate and time to empty, plus crew, exposure, health and the clock.
+2. **Expand.** Click a dashed tile next to the outpost to build. Terrain matters: Water Extractors do double on ice, and Mines do 1.5× on rock and 2× on high-resource tiles. Buildings take crew time to put up, and the same crew repairs damage, cleans panels and piles on regolith, one job each at a time. So a growing crew means more hands as well as more mouths.
+3. **Balance the loop.** Power runs everything, water feeds the Habitats and Greenhouses, Habitats make oxygen and house crew, Oxygen Plants pull oxygen out of the air with power alone, and Labs earn the credits that pay for more. When power or water runs short, each building's priority decides who goes without: life support first, science last by default. Switching a building off saves its share for the night.
+4. **Survive the sol.** Night kills solar. Events hit at random. Shortages throttle whatever depends on them.
+5. **Grow.** New crew land every two sols if there's a bed and supplies are healthy. More crew means more science and more mouths.
+6. **Win** the mission's objectives before the outpost fails. The campaign builds up one hazard at a time. It ends with *The Outpost*: reach Sol 8 with 4 000 credits earned in total, which takes about 13½ minutes at 1× (from the morning of Sol 1 to the start of Sol 8, 6.7 sols of 120 s).
+
+## The science
+
+The concept isn't orbital mechanics. It's a closed life-support economy on a planet that isn't trying to help.
+
+- **Concept:** on Mars, power is the resource every other resource depends on, and the Sun is an unreliable supplier.
+- **How the mechanic makes you feel it:** the first night after an all-solar build drains the batteries, power-hungry buildings throttle, water stops, and oxygen starts falling. Then you learn about Battery Banks and Nuclear Generators.
+- **What the player should be able to do afterwards:** explain why a Mars base needs storage or nuclear power, why water is mined rather than shipped, and why habitats get buried.
+
+## Fidelity boundary
+
+Each departure here also appears in [`PHYSICS.md`](PHYSICS.md#gameplay-departures).
+
+| The game is honest about | The game deliberately simplifies |
+| --- | --- |
+| Solar depends on daylight and dust, dust builds up on the panels until something cleans it, and storage and nuclear power are the answers | Every quantity: rates are balance values, not hardware figures |
+| Water and materials come from the ground | A 120 s sol, crew every 2 sols, random resupply |
+| Shielding and regolith reduce exposure, and dose adds up over a career | Exposure is a 0–100 score, acute harm heals, and dose lowers maximum health as a stand-in for long-term risk |
+| Habitats make oxygen from water and power, an Oxygen Plant makes it from the CO₂ in the air, and buildings must be heated against Mars' cold nights or they freeze | Heat loss is one compressed time constant per building, with no insulation. Frost and cold are simplified. No recycling, no seasons. |
+
+## Difficulty and onboarding
+
+- **First visit:** an intro screen in Watney's voice tells the story, explains the power → water → air and food → credits loop in four cards, and lists the controls. It reopens with `H`.
+- **The campaign is the tutorial.** Each mission isolates one lesson, with a briefing that gives the science, the objectives, how you can lose, the buildings available, and three first moves.
+  1. *First Night*: storage. Survive two nights without a blackout, using Solar, Battery, Water and Greenhouse only. Shortage priorities are off here, so storage can't be dodged by switching the Lab off.
+  2. *Ice Line*: water from the ground. Bank 2 000 water before Sol 4 on a handmade map whose ice sits past a ridge. Regolith alone falls short.
+  3. *Thin Air*: oxygen from the atmosphere. The Habitats' oxygen generators were wrecked in the landing, so Oxygen Plants have to supply the air. Grow the crew to three before Sol 6. Greenhouses alone fall short.
+  4. *Dust Season*: nuclear power. Earn 3 000 credits before Sol 6 through near-constant 90 s storms. Solar alone falls short.
+  5. *Long Night*: heating. A winter night at a northern site like Viking 2's, down to −113 °C, with weak sun. Reach Sol 5 with 400 food stored, before Sol 6. Solar alone can't keep the outpost warm.
+  6. *Flare Watch*: shielding, and dose that adds up. Reach Sol 5 with exposure at 10% or less, through frequent flares and one scripted flare, and lose if anyone's dose passes 70% of the career limit. Shielding late is too late: on *Hard* and *Martian*, a shield alone isn't enough.
+  7. *Crew Rotation*: life support for a growing crew. A lander arrives every sol. Reach a crew of six before Sol 9.
+  8. *The Outpost*: everything at once, on a fresh random map each run.
+- **Assumed knowledge:** none. Every building explains why it exists, and Watney comments on each warning as it fires.
+- **Watney's tips:** short hints at teachable moments, each shown at most once a mission and at most one every 20 game seconds. Examples: ice within reach of the outpost, batteries that won't last the night, a Greenhouse heading for frost, jobs piling up. A tip about a place pulses that tile on the map. They can be turned off in mission select. They're for players who skip the briefings.
+- **Assists:** live objective progress in the HUD, time-to-empty on every resource, warn and crit colouring, and a reason given whenever a build, demolish or crew arrival is blocked.
+- **Failure:** a crew member dies, Watney reaches the career dose limit, or the mission's own condition (a blackout or a deadline) is met. The debrief names the cause, such as who died, the need that did the most harm and when it first ran out, who had to go home, or the objectives still missing, and gives a hint.
+- **Difficulty:** *Hard* and *Martian* unlock after the campaign. They scale crew consumption, starting water, food and oxygen, and how often events come. Every mission stays winnable at every tier.
+
+## Presentation
+
+- **Visual approach:** an AI-generated Mars surface image under a translucent hex grid, SVG building sprites, small crew figures wandering between buildings, and a night overlay.
+- **Audio:** none yet.
+- **Accessibility:** **not yet addressed.** Resource status is shown mainly by colour. Play needs a mouse. The canvas has no text alternative.
+
+## Scope
+
+- **In the prototype:** an eight-mission campaign, three difficulty tiers, one map size, ten buildings, six events, and progress saved in the browser.
+- **Explicitly out of scope:** orbital logistics. That's the roadmap's *Mars Colony Logistics*.
+- **Deferred:** saving a mission in progress, settings beyond the tips toggle, sound, touch, full keyboard play, and input replays.
