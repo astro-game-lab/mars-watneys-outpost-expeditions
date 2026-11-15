@@ -311,7 +311,7 @@ function tilesNearOutpost(outpost, range) {
     for (const t of frontier) for (const n of neighbors(site, t)) if (!seen.has(n)) { seen.add(n); next.push(n); }
     frontier = next;
   }
-  return [...seen].filter((t) => !t.building && t.terrain !== "impassable");
+  return [...seen].filter((t) => !t.building && t.terrain !== "impassable" && isDiscovered(site, t));
 }
 const builtOf = (outpost, type) => buildings(outpost).filter((t) => t.building.type === type && !(t.building.construct > 0));
 const priorityHint = (s, advice) => (s.mission.priorities === false ? "" : ` ${advice}`);

@@ -58,6 +58,12 @@ function createState(mission, seed, difficulty = "normal") {
   };
   const at = mission.sites ? start.at || SITES[mission.sites[startSite]].start : undefined;   // undefined: the map's centre
   placeStartingOutpost(state.sites[startSite], state.outposts[0], start.outpost, at);
+  // Fog (js/fog.js): a site starts fogged, but for the home site's starting
+  // area; a mission's own map, from before sites, starts fully discovered.
+  state.sites.forEach((site, i) => {
+    createFog(site, Object.hasOwn(SITES, site.id) ? 0 : 1);
+    if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed);
+  });
   // Each site with an outpost has its own event timer (js/events.js).
   state.sites.forEach((site, i) => { site.nextEventIn = i === startSite ? events.first * diff.eventGap : null; });
   addCrewMember(state.outposts[0], "Watney");
@@ -344,6 +350,7 @@ function touchesHabitat(site, t) {
 function buildBlocker(site, type, t) {
   if (!Object.hasOwn(BUILDINGS, type)) return "Unknown building";   // a replay's commands are outside data
   if (!buildingUnlocked(type)) return "Not available in this mission";
+  if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
   if (!canPlaceOn(site, t)) return "Must be next to the outpost";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
   if (!canAfford(outpostNear(site, t), type)) return "Not enough resources";

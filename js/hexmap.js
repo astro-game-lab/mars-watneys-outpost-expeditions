@@ -63,9 +63,9 @@ function staysConnected(site, removed) {
   return seen.size === occupied.length;
 }
 
-// Empty, passable tile adjacent to the outpost network.
+// Empty, passable, discovered tile adjacent to the outpost network.
 function canPlaceOn(site, t) {
-  if (!t || t.building || t.terrain === "impassable") return false;
+  if (!t || t.building || t.terrain === "impassable" || !isDiscovered(site, t)) return false;
   return neighbors(site, t).some((n) => n.building);
 }
 
