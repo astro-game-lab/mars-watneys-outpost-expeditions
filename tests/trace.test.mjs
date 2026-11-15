@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { play } from "./bot.mjs";
-import { ROOT, loadSim, snapshot } from "./load-sim.mjs";
+import { ROOT, loadSim } from "./load-sim.mjs";
 import { STRATEGIES } from "./strategies.mjs";
 
 const FILE = path.join(ROOT, "tests/traces.json");
@@ -78,7 +78,16 @@ function v1View(state) {
   return view;
 }
 
-const canonical = (state) => snapshot(v1View(state));
+// JSON with every object's keys sorted. Key order follows the order fields
+// were first assigned, which says nothing about the simulation: refreshing
+// the flows one extra time adds the same keys to a building in another order.
+// Sorting makes the hash depend on values alone.
+const sortedJson = (value) => JSON.stringify(value, (_, v) =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
+    : v);
+
+const canonical = (state) => sortedJson(v1View(state));
 
 // FNV-1a, 32-bit, over the string's UTF-16 code units.
 function fnv1a(text) {
