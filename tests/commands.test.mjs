@@ -140,3 +140,38 @@ test("the UI changes the simulation only through act()", () => {
     assert.equal(bad, -1, `${file}:${bad + 1} changes the simulation directly: ${lines[bad]?.trim()}`);
   }
 });
+
+test("commands from outside data are refused, never thrown on or half-applied", () => {
+  // A replay file is outside data: a command in it may name anything.
+  const sim = setUp();
+  const { site } = home(sim);
+  const free = freeFor(sim, "solar"), hab = building(sim, "habitat");
+  const before = snapshot(sim.state);
+  const cases = [
+    [{ kind: "build", ...at(sim, free), type: "nonsense" }, "Unknown building"],
+    [{ kind: "build", ...at(sim, free), type: "toString" }, "Unknown building"],
+    [{ kind: "build", ...at(sim, free), type: "__proto__" }, "Unknown building"],
+    [{ kind: "build", ...at(sim, free) }, "Unknown building"],
+    [{ kind: "priority", ...at(sim, hab), to: "toString" }, "Unknown priority"],
+    [{ kind: "priority", ...at(sim, hab), to: "constructor" }, "Unknown priority"],
+    [{ kind: "priority", ...at(sim, hab), to: 3 }, "Unknown priority"],
+    [{ kind: "build", site: "length", tile: 1, type: "solar" }, "No such tile"],
+    [{ kind: "build", site: 0.5, tile: 1, type: "solar" }, "No such tile"],
+    [{ kind: "build", site: 0, tile: -1, type: "solar" }, "No such tile"],
+  ];
+  for (const [command, reason] of cases) assert.equal(sim.act(command), reason, snapshot(command));
+  assert.equal(snapshot(sim.state), before);
+  assert.equal(site.tiles[sim.tileIndex(site, hab)].building.priority, "critical");
+});
+
+test("stateHash depends on the simulation's values, not on key order or on records of the run", () => {
+  const sim = setUp();
+  const h = sim.stateHash();
+  assert.match(h, /^[0-9a-f]{8}$/);
+  assert.equal(sim.canonicalJson({ b: 1, a: { d: 2, c: 3 } }), sim.canonicalJson({ a: { c: 3, d: 2 }, b: 1 }));
+  sim.state.outbox.push({ kind: "say", text: "hello", tone: "" });
+  sim.state.log.push({ tick: 0, kind: "clean", site: 0, tile: 0 });
+  assert.equal(sim.stateHash(), h, "the outbox and the log don't count");
+  sim.state.credits += 1;
+  assert.notEqual(sim.stateHash(), h, "a value does");
+});

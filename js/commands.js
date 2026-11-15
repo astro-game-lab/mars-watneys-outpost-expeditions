@@ -42,12 +42,43 @@ const COMMANDS = {
   },
 };
 
+// ---------- Hashing ----------
+// JSON with every object's keys sorted, so a hash depends on values alone:
+// the order fields happen to be created in means nothing.
+function canonicalJson(value) {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
+      : v);
+}
+
+// FNV-1a, 32-bit, over a string's UTF-16 code units, as 8 hex digits.
+function fnv1a(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+// A hash of the simulation's state, for a replay's checkpoints. It leaves out
+// what records the run without changing it (the command log and the
+// checkpoints), and the outbox, which the UI empties on its own schedule.
+const HASH_LEFT_OUT = ["outbox", "log", "checkpoints"];
+function stateHash(s = state) {
+  const view = { ...s, mission: s.mission.id };
+  for (const k of HASH_LEFT_OUT) delete view[k];
+  return fnv1a(canonicalJson(view));
+}
+
+// ---------- Commands ----------
 // Do a command, or say why not. Returns null on success, or a player-facing reason.
 function act(c) {
   const command = c && Object.hasOwn(COMMANDS, c.kind) ? COMMANDS[c.kind] : null;
   if (!command) return `Unknown command: ${c && c.kind}`;
   if (state.over) return "The mission is over";
-  const site = state.sites[c.site];
+  const site = Number.isInteger(c.site) ? state.sites[c.site] : undefined;
   const t = site && Number.isInteger(c.tile) ? site.tiles[c.tile] : undefined;
   if (!t) return "No such tile";
   const reason = command.blocker(c, site, t);

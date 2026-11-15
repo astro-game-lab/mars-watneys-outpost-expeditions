@@ -78,26 +78,12 @@ function v1View(state) {
   return view;
 }
 
-// JSON with every object's keys sorted. Key order follows the order fields
-// were first assigned, which says nothing about the simulation: refreshing
-// the flows one extra time adds the same keys to a building in another order.
-// Sorting makes the hash depend on values alone.
-const sortedJson = (value) => JSON.stringify(value, (_, v) =>
-  v && typeof v === "object" && !Array.isArray(v)
-    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
-    : v);
+// Hashed the way the game hashes its replay checkpoints (js/commands.js): FNV-1a
+// over JSON with sorted keys, so the order fields happen to be created in
+// never matters.
+const { MISSIONS, canonicalJson, fnv1a } = loadSim();
+const canonical = (state) => canonicalJson(v1View(state));
 
-const canonical = (state) => sortedJson(v1View(state));
-
-// FNV-1a, 32-bit, over the string's UTF-16 code units.
-function fnv1a(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0");
-}
 
 // One trace: [tick, hash] every EVERY ticks, plus the final state.
 function trace(mission, difficulty) {
@@ -118,8 +104,6 @@ function trace(mission, difficulty) {
   if (state.tick % EVERY !== 0) hashes.push([state.tick, fnv1a(canonical(state))]);
   return hashes;
 }
-
-const { MISSIONS } = loadSim();
 
 if (process.argv.includes("--record")) {
   // One line per mission and difficulty, so a re-record diffs readably.

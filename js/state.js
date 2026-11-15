@@ -269,7 +269,7 @@ function clean(site, t) {
 function priorityBlocker(site, t, priority) {
   if (!t || !t.building) return "No building";
   if (state.mission.priorities === false) return "Shortage priorities aren't available in this mission";
-  if (!PRIORITIES[priority]) return "Unknown priority";
+  if (!Object.hasOwn(PRIORITIES, priority)) return "Unknown priority";   // not toString or the like
   const b = BUILDINGS[t.building.type];
   if (!b.priority) return "Draws no power or water, so it has no priority";
   if (priority === "off" && b.alwaysOn) return `The ${b.name} is life support and can't be switched off`;
@@ -329,6 +329,7 @@ function touchesHabitat(site, t) {
 
 // Reason a building can't be placed on a tile, or null if it can.
 function buildBlocker(site, type, t) {
+  if (!Object.hasOwn(BUILDINGS, type)) return "Unknown building";   // a replay's commands are outside data
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (!canPlaceOn(site, t)) return "Must be next to the outpost";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
