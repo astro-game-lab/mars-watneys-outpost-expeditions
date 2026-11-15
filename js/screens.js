@@ -81,6 +81,7 @@ function clearSave() {
 // ---------- Overlay state ----------
 let inMission = false;       // a mission has begun and hasn't ended
 let shownMission = null;     // whose briefing is on the mission screen
+let replayView = null;       // while a replay is on screen: { dragging, seeking: null | target tick }
 
 // Hide an overlay, and take keyboard focus out of it: a hidden button keeps
 // focus, and Enter would still press it ("Abandon and begin", "Retry").
@@ -116,14 +117,14 @@ function showMissions(id = progress.last) {
   let i = missionIndex(id);
   if (i < 0 || !missionUnlocked(i)) i = MISSIONS.findLastIndex((m, j) => missionUnlocked(j));
   shownMission = MISSIONS[i].id;
-  $("missions-close").hidden = !inMission;
+  $("missions-close").hidden = !inMission && !replayView;
   renderMissions();
   $("missions").hidden = false;
   ($("continue") || $("begin")).focus();
 }
 
 function closeMissions() {
-  if (!inMission) return;  // nothing to go back to
+  if (!inMission && !replayView) return;  // nothing to go back to
   hideScreen("missions");
 }
 
@@ -184,6 +185,7 @@ function saveNote() {
 }
 
 function continueMission() {
+  leaveReplay();
   const stored = storedSave();
   if (!stored || !stored.save) return renderMissions();
   try {
@@ -203,6 +205,7 @@ function continueMission() {
 }
 
 function beginMission(id, seed) {
+  leaveReplay();
   progress.last = id;
   saveProgress();
   newGame(id, seed);
@@ -236,12 +239,23 @@ $("missions").addEventListener("click", (e) => {
     continueMission();
   }
 });
+$("replay-load").addEventListener("click", () => $("replay-file").click());
+$("replay-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";   // so choosing the same file again still fires
+  if (!file) return;
+  try {
+    watchReplay(readReplay(await file.text()));
+  } catch (err) {
+    $("replay-error").textContent = err.name === "ReplayError" ? `${err.message}.` : `${REPLAY_BAD}.`;
+  }
+});
 $("btn-help").addEventListener("click", showIntro);
 $("btn-missions").addEventListener("click", () => showMissions(state.mission.id));
 
 // Escape closes an overlay when there's a running mission to go back to.
 function screenKey(e) {
-  if (e.key !== "Escape" || !inMission) return;
+  if (e.key !== "Escape" || (!inMission && !replayView)) return;
   if (!$("intro").hidden) closeIntro();
   else if (!$("missions").hidden) closeMissions();
 }
@@ -354,8 +368,101 @@ function endGame(result, cause) {
 }
 
 $("end-retry").addEventListener("click", () => beginMission(state.mission.id, state.seed));
+$("end-watch").addEventListener("click", () => watchReplay(readReplay(replayOf(state))));
+$("end-save-replay").addEventListener("click", downloadReplay);
 $("end-missions").addEventListener("click", () => { hideScreen("end"); showMissions(state.mission.id); });
 $("end-next").addEventListener("click", () => {
   hideScreen("end");
   showMissions(MISSIONS[missionIndex(state.mission.id) + 1].id);
 });
+
+// ---------- Replays ----------
+// Watching a mission again from its seed and command log (js/commands.js).
+// The replay plays like a mission, at its own speed, with a bar of controls
+// where the build panel goes. It never touches campaign progress or the saved
+// game: a replay that ends shows no end screen, and a mission in progress is
+// saved before a replay replaces it on screen.
+const SEEK_STEPS_PER_FRAME = 3000;
+
+function watchReplay(replay) {
+  if (inMission) writeSave();   // so the mission screen offers to continue it afterwards
+  inMission = false;
+  startPlayback(replay);
+  resetView();
+  replayView = { dragging: false, seeking: null };
+  hideScreen("missions");
+  hideScreen("end");
+  $("replay-error").textContent = "";
+  $("replay-title").textContent = `▶ Replay: ${missionById(replay.mission).name}`;
+  $("replay-scrub").max = replay.end.tick;
+  $("replay-bar").hidden = false;
+  say(`Watching a replay of ${missionById(replay.mission).name}: ${DIFFICULTIES[replay.difficulty].name}, seed ${replay.seed}.`, "good");
+  updateReplayBar();
+  updateHud();
+}
+
+// Back to the game: the replay goes, and the mission screen comes back.
+function stopReplay() {
+  leaveReplay();
+  newGame(progress.last);   // the backdrop behind the mission screen
+  showMissions();
+}
+
+function leaveReplay() {
+  if (!replayView) return;
+  stopPlayback();
+  replayView = null;
+  $("replay-bar").hidden = true;
+}
+
+// Jump to a tick, spread over frames by the frame loop (js/main.js).
+function seekReplay(tick) {
+  replayView.seeking = Math.max(0, Math.min(playback.replay.end.tick, tick));
+  selectTile(null);
+  ui.hovered = null;   // a jump back makes a new state, and its tiles are new objects
+}
+
+function updateReplayBar() {
+  if (!replayView) return;
+  const { replay, diverged } = playback;
+  const end = replay.end.tick;
+  $("replay-where").textContent = `Sol ${state.sol} · ${Math.round((100 * state.tick) / Math.max(1, end))}% through`;
+  const over = playbackStatus() !== "playing";   // at the end, or gone its own way: nothing left to play
+  $("replay-play").textContent = ui.paused || over ? "▶ Play" : "⏸ Pause";
+  $("replay-play").disabled = over;
+  for (const b of $("replay-bar").querySelectorAll("[data-x]")) b.classList.toggle("selected", Number(b.dataset.x) === ui.speed);
+  if (!replayView.dragging) $("replay-scrub").value = replayView.seeking ?? state.tick;
+  $("replay-status").className = diverged ? "sub crit-text" : "sub";
+  $("replay-status").textContent = diverged ? `${diverged.reason}. It went differently on Sol ${diverged.sol}.`
+    : replayView.seeking !== null ? `Catching up… Sol ${state.sol}`
+    : playbackStatus() === "done" ? `End of the replay${replay.end.result ? `: the mission was ${replay.end.result === "win" ? "won" : "lost"}` : ""}.`
+    : "";
+}
+
+$("replay-stop").addEventListener("click", stopReplay);
+$("replay-bar").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || !replayView) return;
+  if (btn.id === "replay-play") ui.paused = !ui.paused;
+  else if (btn.dataset.x) ui.speed = Number(btn.dataset.x);
+  updateReplayBar();
+});
+$("replay-scrub").addEventListener("input", (e) => {
+  if (!replayView) return;
+  replayView.dragging = true;
+  seekReplay(Number(e.target.value));
+});
+$("replay-scrub").addEventListener("change", () => { if (replayView) replayView.dragging = false; });
+
+// Download the mission just played as a replay file.
+function downloadReplay() {
+  const replay = replayOf(state);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(replay)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mwoe-replay-${replay.mission}-${replay.seed}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

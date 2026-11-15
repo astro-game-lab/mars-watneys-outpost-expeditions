@@ -58,11 +58,18 @@ function frame(now) {
   const realDt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  // Fixed timestep: bank this frame's game time, then run whole steps.
-  if (!ui.paused && !state.over && !screenOpen()) {
+  // Fixed timestep: bank this frame's game time, then run whole steps. A
+  // replay steps through playback; a jump along its timeline runs headless,
+  // a few thousand steps a frame, so the page stays responsive.
+  if (replayView && replayView.seeking !== null) {
+    if (seekPlayback(replayView.seeking, SEEK_STEPS_PER_FRAME)) replayView.seeking = null;
+    simAccumulator = 0;
+  } else if (!ui.paused && !state.over && !screenOpen()) {
     simAccumulator += realDt * ui.speed;
     while (simAccumulator >= SIM_STEP && !state.over) {
-      updateGame();
+      if (playback) {
+        if (stepPlayback() !== "playing") { simAccumulator = 0; break; }
+      } else updateGame();
       simAccumulator -= SIM_STEP;
     }
     updateAstronauts(realDt * ui.speed);
@@ -73,7 +80,7 @@ function frame(now) {
   drainOutbox();
   if (state.over && !endShown) {
     endShown = true;
-    endGame(state.over, state.endCause);
+    if (!playback) endGame(state.over, state.endCause);   // a replay's ending changes no progress
   }
   render(now / 1000);
 
@@ -81,6 +88,7 @@ function frame(now) {
   if (hudTimer <= 0) {
     hudTimer = 0.2;
     updateHud();
+    updateReplayBar();
   }
   requestAnimationFrame(frame);
 }
@@ -91,7 +99,7 @@ canvas.addEventListener("mousemove", (e) => {
 });
 canvas.addEventListener("mouseleave", () => { ui.hovered = null; });
 canvas.addEventListener("click", (e) => {
-  if (state.over) return;
+  if (state.over || playback) return;   // a replay is for watching
   selectTile(tileFromPixel(e.clientX, e.clientY));
 });
 canvas.addEventListener("contextmenu", (e) => {
@@ -105,6 +113,7 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;
   else if (e.key === "3") ui.speed = 4;
+  else if (e.key === "4" && playback) ui.speed = 16;
   else if (e.key === "Escape") selectTile(null);
   else if (e.key === "h" || e.key === "H" || e.key === "?") showIntro();
   else if (e.key === "m" || e.key === "M") showMissions(state.mission.id);
@@ -123,4 +132,22 @@ newGame(progress.last);   // the backdrop behind the first screen
 resizeCanvas();
 if (progress.seenIntro) showMissions();
 else showIntro();
+loadReplayFromUrl();
 requestAnimationFrame(frame);
+
+// `?replay=<url>` plays a replay file from a link, for sharing one.
+async function loadReplayFromUrl() {
+  const from = new URLSearchParams(location.search).get("replay");
+  if (!from) return;
+  try {
+    const url = new URL(from, location.href);
+    if (url.protocol !== "https:" && url.protocol !== "http:") throw new ReplayError(REPLAY_BAD);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    watchReplay(readReplay(await response.text()));
+  } catch (err) {
+    if (!progress.seenIntro) return;   // the intro is showing; leave it be
+    $("replay-error").textContent = err.name === "ReplayError" ? `${err.message}.` : "Couldn't load the replay from that link.";
+    showMissions();
+  }
+}

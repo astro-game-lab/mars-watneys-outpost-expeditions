@@ -149,6 +149,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .msg.tip { border-color: rgba(255, 210, 122, 0.8); background: rgba(60, 44, 18, 0.92); }
 
 #panel[hidden] { display: none; }
+#replay-bar { top: 164px; right: 12px; width: 320px; }
+#replay-bar[hidden] { display: none; }
+.replay-controls { margin: 6px 0; flex-wrap: wrap; }
+#replay-scrub { width: 100%; margin: 4px 0; }
+#replay-error:empty { display: none; }
 
 /* HUD: mission objectives and buttons */
 .mtitle { font-weight: bold; font-size: 13px; margin-bottom: 2px; }

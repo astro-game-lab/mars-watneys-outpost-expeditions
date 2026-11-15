@@ -49,6 +49,19 @@
   </div>
 
   <div id="panel" class="box" hidden></div>
+  <div id="replay-bar" class="box" hidden aria-label="Replay controls">
+    <div class="ptitle"><span id="replay-title"></span><button id="replay-stop" class="close" title="Stop watching" aria-label="Stop watching">✕</button></div>
+    <div id="replay-where" class="sub"></div>
+    <div class="orow replay-controls">
+      <button id="replay-play"></button>
+      <button class="prio-btn" data-x="1">1×</button>
+      <button class="prio-btn" data-x="2">2×</button>
+      <button class="prio-btn" data-x="4">4×</button>
+      <button class="prio-btn" data-x="16">16×</button>
+    </div>
+    <input id="replay-scrub" type="range" min="0" max="1" value="0" aria-label="Replay timeline">
+    <div id="replay-status" class="sub"></div>
+  </div>
 
   <div id="messages"></div>
 
@@ -85,6 +98,9 @@
         <div>
           <ol id="mission-list" class="mission-list"></ol>
           <div id="difficulty"></div>
+          <div class="tips-row"><button id="replay-load" title="Watch a replay file saved from the end screen">📂 Load replay</button>
+            <input type="file" id="replay-file" accept=".json,application/json" hidden></div>
+          <p id="replay-error" class="sub warn-text"></p>
         </div>
         <div id="briefing" class="briefing"></div>
       </div>
@@ -98,6 +114,8 @@
       <div id="end-debrief"></div>
       <p id="end-stats" class="sub"></p>
       <div class="screen-actions">
+        <button id="end-watch" title="Watch this mission again, from the start">▶ Watch replay</button>
+        <button id="end-save-replay" title="Download this mission as a replay file">💾 Save replay</button>
         <button id="end-retry">↻ Retry</button>
         <button id="end-missions">🗺️ Missions</button>
         <button id="end-next" class="primary">Next mission ▶</button>
