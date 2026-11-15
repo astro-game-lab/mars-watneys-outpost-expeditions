@@ -18,7 +18,8 @@
 //
 // A save in another format is refused, not migrated. That holds until release.
 
-const SAVE_FORMAT = 1;
+// 2: state.checkpoints (replays).
+const SAVE_FORMAT = 2;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

@@ -74,7 +74,14 @@ function stateHash(s = state) {
 
 // ---------- Commands ----------
 // Do a command, or say why not. Returns null on success, or a player-facing reason.
+// While a replay plays, the player's commands are refused: the replay's own
+// go through applyCommand().
 function act(c) {
+  if (playback) return "Watching a replay";
+  return applyCommand(c);
+}
+
+function applyCommand(c) {
   const command = c && Object.hasOwn(COMMANDS, c.kind) ? COMMANDS[c.kind] : null;
   if (!command) return `Unknown command: ${c && c.kind}`;
   if (state.over) return "The mission is over";
@@ -92,4 +99,136 @@ function act(c) {
   const { tick, ...rest } = c;   // a replayed command's own tick is ignored: it's logged when applied
   state.log.push({ tick: state.tick, ...rest });
   return null;
+}
+
+// ---------- Replays ----------
+// A replay is the seed and the command log: the simulation is deterministic,
+// so playing the log back on the same seed gives the same mission, step for
+// step. Its checkpoints, hashed as the mission was played, let playback
+// notice a run that comes out differently, say from another version, and say
+// so rather than show a silently different game.
+//
+//   { format, game, mission, seed, difficulty, end: { tick, result }, log, checkpoints }
+
+const REPLAY_FORMAT = 1;
+
+class ReplayError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ReplayError";
+  }
+}
+
+const REPLAY_BAD = "This file isn't a replay this game can play";
+const REPLAY_OLD = "This replay is from another version and can't be played";
+const REPLAY_DIVERGED = "This replay doesn't match: it may be from a different version";
+
+// The replay of a mission, so far. Its last checkpoint is always the state now.
+function replayOf(s = state) {
+  const last = s.checkpoints[s.checkpoints.length - 1];
+  const checkpoints = last && last.tick === s.tick
+    ? s.checkpoints
+    : [...s.checkpoints, { tick: s.tick, hash: stateHash(s) }];
+  return {
+    format: REPLAY_FORMAT, game: GAME_VERSION,
+    mission: s.mission.id, seed: s.seed, difficulty: s.difficulty,
+    end: { tick: s.tick, result: s.over },
+    log: s.log, checkpoints,
+  };
+}
+
+// A replay from a file, checked. Throws a ReplayError the player can read.
+function readReplay(json) {
+  let r;
+  try { r = typeof json === "string" ? JSON.parse(json) : json; } catch { throw new ReplayError(REPLAY_BAD); }
+  if (!r || typeof r !== "object") throw new ReplayError(REPLAY_BAD);
+  if (r.format !== REPLAY_FORMAT) throw new ReplayError(REPLAY_OLD);
+  const tickOk = (t) => Number.isInteger(t) && t >= 0;
+  const ok = MISSIONS.some((m) => m.id === r.mission) &&
+    Object.hasOwn(DIFFICULTIES, r.difficulty) &&
+    Number.isInteger(r.seed) && r.seed >= 0 && r.seed <= 0xffffffff &&
+    r.end && tickOk(r.end.tick) &&
+    Array.isArray(r.log) && r.log.every((c, i) => c && typeof c === "object" && typeof c.kind === "string" &&
+      tickOk(c.tick) && c.tick <= r.end.tick && (i === 0 || c.tick >= r.log[i - 1].tick)) &&
+    Array.isArray(r.checkpoints) && r.checkpoints.length > 0 &&
+    r.checkpoints.every((p, i) => p && tickOk(p.tick) && typeof p.hash === "string" && /^[0-9a-f]{8}$/.test(p.hash) &&
+      (i === 0 || p.tick > r.checkpoints[i - 1].tick)) &&
+    r.checkpoints[r.checkpoints.length - 1].tick === r.end.tick;
+  if (!ok) throw new ReplayError(REPLAY_BAD);
+  return {
+    format: r.format, game: r.game, mission: r.mission, seed: r.seed, difficulty: r.difficulty,
+    end: { tick: r.end.tick, result: r.end.result ?? null },
+    log: r.log.map((c) => ({ ...c })), checkpoints: r.checkpoints.map((p) => ({ tick: p.tick, hash: p.hash })),
+  };
+}
+
+// The replay being played, or null: { replay, next (log index), checked
+// (checkpoints compared), diverged: null | { tick, sol, reason } }.
+let playback = null;
+
+// Start playing a replay (from readReplay()) from its first tick. The state
+// becomes the replay's.
+function startPlayback(replay) {
+  createState(MISSIONS.find((m) => m.id === replay.mission), replay.seed, replay.difficulty);
+  playback = { replay, next: 0, checked: 0, diverged: null };
+  compareCheckpoints();
+  return state;
+}
+
+function stopPlayback() {
+  playback = null;
+}
+
+// Compare every checkpoint recorded since last time with the replay's.
+function compareCheckpoints() {
+  const theirs = playback.replay.checkpoints;
+  while (!playback.diverged && playback.checked < state.checkpoints.length) {
+    const mine = state.checkpoints[playback.checked], want = theirs[playback.checked];
+    if (!want || mine.tick !== want.tick || mine.hash !== want.hash) {
+      playback.diverged = { tick: mine.tick, sol: state.sol, reason: REPLAY_DIVERGED };
+    } else playback.checked++;
+  }
+  // The replay's final checkpoint may be mid-sol: check it on its tick.
+  const last = theirs[theirs.length - 1];
+  if (!playback.diverged && state.tick === last.tick && playback.checked === theirs.length - 1) {
+    if (stateHash() !== last.hash) playback.diverged = { tick: state.tick, sol: state.sol, reason: REPLAY_DIVERGED };
+    else playback.checked++;
+  }
+}
+
+// "playing", "done" (at the replay's end) or "diverged" (see playback.diverged).
+function playbackStatus() {
+  if (playback.diverged) return "diverged";
+  return state.tick >= playback.replay.end.tick || state.over ? "done" : "playing";
+}
+
+// One step of playback: the commands logged at this tick, then updateGame().
+function stepPlayback() {
+  if (playbackStatus() !== "playing") return playbackStatus();
+  const { log } = playback.replay;
+  while (playback.next < log.length && log[playback.next].tick === state.tick) {
+    const refused = applyCommand(log[playback.next++]);
+    if (refused) {
+      // It was accepted when the mission was played, so this run has gone its own way.
+      playback.diverged = { tick: state.tick, sol: state.sol, reason: REPLAY_DIVERGED };
+      return "diverged";
+    }
+  }
+  updateGame();
+  compareCheckpoints();
+  return playbackStatus();
+}
+
+// Jump to a tick: back to the start and forward again if it's behind, then
+// step forward, at most `budget` steps this call (so the UI can spread a long
+// jump across frames). Messages from the steps skipped over are dropped.
+// Returns true once there, or once playback can go no further.
+function seekPlayback(tick, budget = Infinity) {
+  if (tick < state.tick) startPlayback(playback.replay);
+  for (let n = 0; n < budget && state.tick < tick; n++) {
+    const status = stepPlayback();
+    state.outbox.length = 0;
+    if (status !== "playing") return true;
+  }
+  return state.tick >= tick || playbackStatus() !== "playing";
 }

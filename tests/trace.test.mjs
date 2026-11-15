@@ -39,7 +39,7 @@ const V1_KEYS = [
 ];
 // Where each moved field lives now.
 const OUTPOST_FIELDS = ["rates", "crewCapacity", "powerCapacity", "efficiency", "waterFactor", "supply", "jobsWaiting"];
-const NEW_KEYS = ["sites", "outposts", "credits", "log"];   // the command log doesn't change the simulation
+const NEW_KEYS = ["sites", "outposts", "credits", "log", "checkpoints"];   // records of the run, which don't change it
 
 function v1View(state) {
   const extra = Object.keys(state).filter((k) => !V1_KEYS.includes(k) && !NEW_KEYS.includes(k));

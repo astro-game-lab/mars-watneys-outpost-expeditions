@@ -98,7 +98,8 @@ test("a save that can't be continued is refused with a message for the player", 
     assert.equal(fresh.state, null, "a refused save leaves no state behind");
   };
   refuses(JSON.stringify({ ...good, format: 0 }), sim.SAVE_OLD);
-  refuses(JSON.stringify({ ...good, format: 2 }), sim.SAVE_OLD);
+  refuses(JSON.stringify({ ...good, format: sim.SAVE_FORMAT - 1 }), sim.SAVE_OLD);
+  refuses(JSON.stringify({ ...good, format: sim.SAVE_FORMAT + 1 }), sim.SAVE_OLD);
   refuses(JSON.stringify({ ...good, mission: "olympus-mons" }), sim.SAVE_NO_MISSION);
   refuses("{ this is not JSON", sim.SAVE_DAMAGED);
   refuses("null", sim.SAVE_DAMAGED);

@@ -46,6 +46,7 @@ function createState(mission, seed, difficulty = "normal") {
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
+    checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: [createSite(rng, mission.map)],   // the maps: see js/hexmap.js
     outposts: [createOutpost(0, 0, stores)],
   };
@@ -53,6 +54,7 @@ function createState(mission, seed, difficulty = "normal") {
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
+  state.checkpoints.push({ tick: 0, hash: stateHash() });
 }
 
 // What a mission sets and nothing changes during play: its event settings,

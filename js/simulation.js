@@ -305,7 +305,8 @@ function updateGame() {
   state.tick++;
   state.time = (clockSteps() + 1) * SIM_STEP;   // one step on from the clock, so a time a test sets holds
   const newSol = Math.floor(clockSteps() / STEPS_PER_SOL) + 1;
-  if (newSol !== state.sol) {
+  const solStarted = newSol !== state.sol;
+  if (solStarted) {
     state.sol = newSol;
     emit(`Sol ${newSol}. Still alive. Log entry complete.`, "good");
     if (state.mission.crewArrivals !== false && newSol >= state.nextArrivalSol) tryCrewArrival();
@@ -384,6 +385,10 @@ function updateGame() {
 
   checkWarnings();
   checkEnd();
+
+  // A replay checkpoint as each sol starts, and when the mission ends: a hash
+  // of the state, which playback compares (js/commands.js).
+  if (solStarted || state.over) state.checkpoints.push({ tick: state.tick, hash: stateHash() });
 }
 
 // Crew who reach the career dose limit go home. If it's Watney, the mission
