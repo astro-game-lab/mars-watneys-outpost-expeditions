@@ -6,6 +6,11 @@ const URL_SEED = (() => {
   return v !== null && /^\d+$/.test(v) ? Number(v) >>> 0 : null;
 })();
 
+// `?debugsite=big` plays every mission on a generated 96 × 64 site, to try the
+// big-map renderer before real sites exist (step 9). A debug game's replay
+// won't play back: playback rebuilds the mission as it really is.
+const DEBUG_SITE = new URLSearchParams(location.search).get("debugsite") === "big";
+
 function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -14,7 +19,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(mission, seed, chosenDifficulty());
+  createState(DEBUG_SITE ? { ...mission, map: null, size: { cols: 96, rows: 64 } } : mission, seed, chosenDifficulty());
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();
@@ -58,6 +63,7 @@ function frame(now) {
   }
   const realDt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
+  panHeldKeys(realDt);
 
   // Fixed timestep: bank this frame's game time, then run whole steps. A
   // replay steps through playback; a jump along its timeline runs headless,
@@ -94,15 +100,82 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-canvas.addEventListener("mousemove", (e) => {
+// ---------- Map input ----------
+// A press and release on the map is a click, and selects a tile, as it always
+// has. A press that moves more than DRAG_PX first pans the map instead, so a
+// pan never turns into a build by accident.
+const DRAG_PX = 5;
+let press = null;   // { id, x, y, camX, camY, dragging } while a button is down on the map
+
+function updateCursor(t) {
+  canvas.style.cursor = press && press.dragging ? "grabbing"
+    : t && !playback && (t.building || canPlaceOn(focusSite(), t)) ? "pointer"
+    : pannable() ? "grab" : "default";
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: view.x, camY: view.y, dragging: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (press && e.pointerId === press.id) {
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.dragging && pannable() && Math.abs(dx) + Math.abs(dy) > DRAG_PX) press.dragging = true;
+    if (press.dragging) {
+      view.anim = null;
+      setCamera(press.camX - dx, press.camY - dy);
+      ui.hovered = null;
+      return updateCursor(null);
+    }
+  }
   ui.hovered = tileFromPixel(e.clientX, e.clientY);
-  canvas.style.cursor = ui.hovered && (ui.hovered.building || canPlaceOn(focusSite(), ui.hovered)) ? "pointer" : "default";
+  updateCursor(ui.hovered);
 });
-canvas.addEventListener("mouseleave", () => { ui.hovered = null; });
-canvas.addEventListener("click", (e) => {
-  if (state.over || playback) return;   // a replay is for watching
-  selectTile(tileFromPixel(e.clientX, e.clientY));
+canvas.addEventListener("pointerup", (e) => {
+  if (!press || e.pointerId !== press.id) return;
+  const dragged = press.dragging;
+  press = null;
+  if (!dragged && !state.over && !playback) selectTile(tileFromPixel(e.clientX, e.clientY));   // a replay is for watching
+  ui.hovered = tileFromPixel(e.clientX, e.clientY);
+  updateCursor(ui.hovered);
 });
+canvas.addEventListener("pointercancel", () => { press = null; });
+canvas.addEventListener("pointerleave", () => { if (!press) ui.hovered = null; });
+
+// The minimap: click to glide there, drag to follow the pointer.
+let miniDrag = null;
+minimap.addEventListener("pointerdown", (e) => {
+  miniDrag = e.pointerId;
+  minimap.setPointerCapture(e.pointerId);
+  panToMinimap(e, 200);
+});
+minimap.addEventListener("pointermove", (e) => { if (miniDrag === e.pointerId) panToMinimap(e, 0); });
+minimap.addEventListener("pointerup", () => { miniDrag = null; });
+
+// Arrow keys and WASD pan: a press moves the view a fifth of the screen, and
+// holding the key keeps it moving. Home recentres on the outpost.
+const PAN_KEYS = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
+};
+const PAN_HOLD_MS = 250;     // a key held this long starts gliding
+const PAN_SPEED = 0.9;       // screen widths a second while gliding
+const panKeys = new Map();   // key → { dir, since }
+const panKey = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+
+function panHeldKeys(dt) {
+  const now = performance.now();
+  let dx = 0, dy = 0;
+  for (const { dir, since } of panKeys.values()) {
+    if (now - since < PAN_HOLD_MS) continue;
+    dx += dir[0];
+    dy += dir[1];
+  }
+  if (dx || dy) panBy(dx * PAN_SPEED * window.innerWidth * dt, dy * PAN_SPEED * window.innerWidth * dt);
+}
+window.addEventListener("keyup", (e) => panKeys.delete(panKey(e)));
+window.addEventListener("blur", () => panKeys.clear());
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   selectTile(null);
@@ -110,6 +183,19 @@ canvas.addEventListener("contextmenu", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (screenOpen()) return screenKey(e);
+  if (e.target.closest && e.target.closest("input, select, textarea")) return;   // the replay timeline's own arrow keys
+  const dir = PAN_KEYS[panKey(e)];
+  if (dir) {
+    e.preventDefault();
+    if (!e.repeat && pannable()) {
+      const step = window.innerWidth / 5;
+      panTo(view.x + (view.area.left + view.area.right) / 2 + dir[0] * step,
+        view.y + (view.area.top + view.area.bottom) / 2 + dir[1] * step, 200);
+      panKeys.set(panKey(e), { dir, since: performance.now() });
+    }
+    return;
+  }
+  if (e.key === "Home") { recentre(); e.preventDefault(); return; }
   if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;

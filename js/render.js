@@ -470,4 +470,70 @@ function render(time) {
   }
   if (ui.selected) drawHighlight(ui.selected, "#ffd27a", 3, 14);
   if (ui.hovered && ui.hovered !== ui.selected) drawHighlight(ui.hovered, "#ffffff", 2, 12);
+  drawMinimap(performance.now());
+}
+
+// ---------- Minimap ----------
+// The whole site, MINI_PX pixels a tile: terrain colours, buildings as white
+// dots, and the part on screen outlined. Its terrain and buildings are cached,
+// and checked for changes at most four times a second; the outline is drawn
+// every frame. Hidden when the map fits the screen.
+const minimap = document.getElementById("minimap");
+const mctx = minimap.getContext("2d");
+const MINI_PX = 2;
+const miniBase = document.createElement("canvas");
+let miniKey = "", miniSite = null, miniChecked = -Infinity;
+
+// Map pixels to minimap pixels, and back.
+const miniScale = () => ({ x: MINI_PX / (SQRT3 * view.size), y: MINI_PX / (1.5 * view.size) });
+
+function drawMinimap(now) {
+  const site = focusSite();
+  minimap.hidden = !pannable();
+  if (minimap.hidden) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = site.cols * MINI_PX + MINI_PX / 2, h = site.rows * MINI_PX;
+  if (site !== miniSite || now - miniChecked > 250) {
+    miniChecked = now;
+    const key = `${dpr}|${site.cols}x${site.rows}|${state.outposts.map((o) => o.tiles.join(",")).join(";")}`;
+    if (site !== miniSite || key !== miniKey) {
+      miniSite = site;
+      miniKey = key;
+      miniBase.width = Math.ceil(w * dpr);
+      miniBase.height = Math.ceil(h * dpr);
+      const c = miniBase.getContext("2d");
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const t of site.tiles) {
+        c.fillStyle = TERRAIN[t.terrain].color;
+        c.fillRect(t.col * MINI_PX + (t.row & 1) * (MINI_PX / 2), t.row * MINI_PX, MINI_PX, MINI_PX);
+      }
+      c.fillStyle = "#fff";
+      for (const o of state.outposts) {
+        for (const t of buildings(o)) c.fillRect(t.col * MINI_PX + (t.row & 1) * (MINI_PX / 2), t.row * MINI_PX, MINI_PX, MINI_PX);
+      }
+    }
+  }
+  if (minimap.width !== miniBase.width || minimap.height !== miniBase.height) {
+    minimap.width = miniBase.width;
+    minimap.height = miniBase.height;
+    minimap.style.width = `${w}px`;
+    minimap.style.height = `${h}px`;
+  }
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.drawImage(miniBase, 0, 0);
+  const s = miniScale();
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const rect = [view.x * s.x, view.y * s.y, window.innerWidth * s.x, window.innerHeight * s.y];
+  mctx.strokeStyle = "rgba(0, 0, 0, 0.8)";   // a dark backing, so the outline shows on any terrain
+  mctx.lineWidth = 3;
+  mctx.strokeRect(...rect);
+  mctx.strokeStyle = "#ffd27a";
+  mctx.lineWidth = 1.5;
+  mctx.strokeRect(...rect);
+}
+
+// Centre the view on the map point under a spot on the minimap.
+function panToMinimap(e, ms) {
+  const r = minimap.getBoundingClientRect(), s = miniScale();
+  panTo((e.clientX - r.left) / s.x, (e.clientY - r.top) / s.y, ms);
 }

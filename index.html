@@ -37,7 +37,7 @@
       <button id="btn-help" title="How to play (H)">❔ How to play</button>
       <button id="btn-missions" title="Missions (M)">🗺️ Missions</button>
     </div>
-    <div class="help">Click a dashed tile to build · Click a building for info<br>Space pause · 1/2/3 speed · Esc close · H help · M missions</div>
+    <div class="help">Click a dashed tile to build · Click a building for info<br>Space pause · 1/2/3 speed · Esc close · H help · M missions<br>Drag, arrows or WASD pan a big map · Home recentres</div>
   </div>
 
   <div id="clockbox" class="box">
@@ -64,6 +64,7 @@
   </div>
 
   <div id="messages"></div>
+  <canvas id="minimap" hidden aria-label="Minimap: click or drag to move the view" title="Click or drag to move the view"></canvas>
 
   <div id="intro" class="overlay" hidden>
     <div class="box screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">

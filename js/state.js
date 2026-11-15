@@ -47,7 +47,7 @@ function createState(mission, seed, difficulty = "normal") {
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
-    sites: [createSite(rng, mission.map)],   // the maps: see js/hexmap.js
+    sites: [createSite(rng, mission.map, mission.size)],   // the maps: see js/hexmap.js
     outposts: [createOutpost(0, 0, stores)],
   };
   placeStartingOutpost(state.sites[0], state.outposts[0], start.outpost);
@@ -72,9 +72,11 @@ function missionConfig(mission) {
   return { events, specs, climate };
 }
 
-// A mission's one site, for now: today's fixed-size map.
-function createSite(rng, map) {
-  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS) };
+// A mission's one site, for now: a handmade map, or one generated at the
+// mission's size (COLS × ROWS unless it says otherwise).
+function createSite(rng, map, size = { cols: COLS, rows: ROWS }) {
+  const { cols, rows } = size;
+  return { id: "home", cols, rows, tiles: createTiles(rng, map, cols, rows) };
 }
 
 // An outpost: a connected group of buildings on one site, with its own stores
