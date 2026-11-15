@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- Every player action is now a command, checked, applied and logged in one place
+  (`js/commands.js`), from the panel and the test bot alike. That log is what saves and
+  replays will be built on. Nothing changes for the player, except that a refused action
+  now says why in the message log.
 - The outside-temperature curve uses a cosine built from basic arithmetic
   (`js/detmath.js`), so a seed plays out bit for bit the same in every browser.
   JavaScript's own `Math.cos` may round differently from one engine to another.
