@@ -6,8 +6,11 @@
 // Mission fields:
 //   seed         number, or null for a fresh random map every run
 //   map          optional handmade terrain, one string per row (TERRAIN_CHARS)
-//   size         { cols, rows } of a generated map (default COLS × ROWS). Only
-//                the UI's ?debugsite=big sets it, until real sites (step 9)
+//   sites        keys into SITES (js/sites.js): the sites this mission knows
+//                about, each generated from the mission's seed. Without it, the
+//                mission plays on one "home" site from `map` or the seed.
+//                start.site (default the first) and start.at: [col, row]
+//                (default the site's own start) place the starting outpost.
 //   start        overrides for DEFAULT_START (resources merge key by key)
 //   buildings    the buildings the player may build, or null for all
 //   overrides    per-building changes to BUILDINGS for this mission, merged

@@ -4,6 +4,9 @@
 // Saves record it.
 const GAME_VERSION = "0.1.0-dev";
 
+// Mars's volumetric mean radius: NASA Mars Fact Sheet (NSSDCA), 3389.5 km.
+const MARS_RADIUS_KM = 3389.5;
+
 const COLS = 11;
 const ROWS = 8;
 

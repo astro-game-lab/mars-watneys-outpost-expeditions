@@ -36,6 +36,23 @@ There are no physical constants in the code. These are the real values the game'
 | Solar irradiance at Mars' mean distance, top of atmosphere | ≈ 586 W/m², about 43% of Earth's 1361 W/m² | Earth value: Kopp & Lean, *Geophys. Res. Lett.* 38 (2011) L01706. Scaled by 1/1.524² for Mars' semi-major axis. | Not modelled. A Solar Array makes 6 units/s at midday. |
 | Surface radiation dose equivalent, Gale Crater | ≈ 0.64 mSv/day | Hassler et al., *Science* 343 (2014) 1244797, Curiosity RAD | A 35% baseline "exposure" score |
 | Earth–Mars launch window period | ≈ 780 days (the synodic period) | Standard. Follows from the two orbital periods. | A crew member every 2 sols, and supply drops at random |
+| Mars volumetric mean radius | 3 389.5 km | NASA Mars Fact Sheet (NSSDCA) | `MARS_RADIUS_KM`: distances between sites (`siteDistanceKm()`, the haversine formula) |
+
+## Sites
+
+The sites in `js/sites.js` are real places. Coordinates are planetocentric, longitude east-positive. Where a lander set down or a landing site was studied, the site is that spot; otherwise it's the feature's centre in the USGS Gazetteer of Planetary Nomenclature. Elevations are MOLA heights above the areoid, read by this repository from the MOLA MEGDR 16 pixel/degree grid (Smith et al.; PDS, DOI 10.17189/1519460) at the nearest bin to each site's coordinates. As a check, the same reading gives the three landers −3 681 m (Pathfinder), −3 643 m (Viking 1) and −4 500 m (Viking 2), each within 20 m of their published MOLA heights. Each site's map is generated (see [Gameplay departures](#gameplay-departures)); only where it is, and how high, is real. `tests/sites.test.mjs` checks every site has a row here.
+
+| Site | Where, exactly | Coordinates | Elevation (MOLA) | Source of the coordinates |
+| --- | --- | --- | --- | --- |
+| Acidalia Planitia | The Ares 3 landing site of *The Martian* | 31.3° N, 331.3° E | −4 124 m | NASA/JPL photojournal PIA19913: "31.3 degrees north latitude, 331.3 degrees east longitude" |
+| Ares Vallis | Mars Pathfinder's landing site (1997) | 19.095° N, 326.747° E | −3 681 m | PDS Orbital Data Explorer, *Existing and Proposed Landing Sites* |
+| Oxia Planum | The plain's centre (Rosalind Franklin's target lies within it; no single published centre for it was found) | 17.28° N, 334.29° E | −2 970 m | USGS Gazetteer, Oxia Planum (feature 15821) |
+| Mawrth Vallis | A candidate landing site for Curiosity (Golombek et al., 2011) | 23.9883° N, 341.0399° E | −2 286 m | PDS Orbital Data Explorer, as above |
+| Chryse Planitia | Viking 1's landing site (1976) | 22.269° N, 312.049° E | −3 643 m | PDS Orbital Data Explorer, as above |
+| Utopia Planitia | Viking 2's landing site (1976) | 47.668° N, 134.280° E | −4 500 m | PDS Orbital Data Explorer, as above |
+| Arcadia Planitia | The plain's centre | 46.66° N, 192.00° E | −4 010 m | USGS Gazetteer, Arcadia Planitia (feature 348), the first listed control network |
+
+Distances between them follow from these coordinates and Mars's mean radius: for example 762 km from Acidalia to Ares Vallis, and 5 551 km from Acidalia to Arcadia.
 
 ## What is modelled
 
@@ -72,6 +89,8 @@ The game's qualitative claims hold for the whole game. Its numbers are valid now
 
 | Departure | Where it lives | Why | Player-visible? |
 | --- | --- | --- | --- |
+| A site's terrain is generated: a weighted mix of the five terrains, with clumps of ice, boulders, mineral deposits and ridges laid over it, loosely after each site's character (icy plains, flood-scoured channels, clay-rich ground). It isn't a map of the real ground, and the orbital image under a site doesn't match its tiles. | `js/sites.js` (`generateSite()`) | Real terrain maps at this scale don't exist for most of these places, and the game needs buildable, varied ground. Only a site's location and elevation are real. | Yes, from step 12, when missions move to sites |
+| A tile is about 50 m across, so a 96 × 64 site is about 4.8 × 2.8 km. Provisional: nothing in the simulation uses it yet, but the background images are cropped to it, and rover speeds and ranges (step 14) will. | `SITE_TILE_M` in `js/sites.js` | A site should be a few kilometres across, a day's drive or less. | Only through the background images |
 | A sol lasts 120 s, about 740× faster than reality | `SOL_SECONDS` | A mission fits in a quarter of an hour or less at 1× | Yes, on the clock |
 | Daylight is four flat steps, not a smooth curve | `daylight()` | Readable phases. The HUD names each one. | Yes |
 | The outside temperature follows the same smooth curve every sol | `outsideTempK()`, `OUTSIDE_K` | Readable, and right in shape: lowest just before dawn, highest in the early afternoon. The range is the Viking 1 site's (184–242 K). Real sols vary with weather, season and place. | Yes, in the clock box |
@@ -137,6 +156,12 @@ Each building's `why` text in `js/data.js` makes a factual claim, and so do the 
 | *Thin Air* | Mars' air is about 95% carbon dioxide, and MOXIE made oxygen from it on Perseverance | As for the Oxygen Plant: NSSDCA Mars Fact Sheet (95.1% CO₂), and NASA, 6 September 2023. The wrecked Habitat oxygen generators are the mission's fiction, not a claim about Mars. | Agrees |
 | *Long Night* | At a northern site like Viking 2's, the Sun stays low in winter and nights get far colder: about −113 °C before dawn in late winter | NASA/JPL photojournal PIA00530, "Frost on Utopia Planitia": minimum night-time temperatures of about 160 K at the Viking 2 site in late winter (Viking 2 landed at about 48° N). | Agrees |
 | *Crew Rotation* | Launch windows come round about every 26 months | The 780-day synodic period, ≈ 25.6 months (see [Constants](#constants)) | Agrees |
+| Site blurb (shown from step 17) | Acidalia Planitia is where Ares 3 landed in *The Martian* | NASA/JPL photojournal PIA19913 places the Ares 3 site of the novel and film in Acidalia Planitia | Agrees |
+| Site blurb | Mars Pathfinder landed at Ares Vallis in 1997 | NASA NSSDCA, Mars Pathfinder: it "impacted the surface on July 4 at 16:57 UT" (1997), "in the Ares Vallis region"; coordinates from the PDS ODE | Agrees |
+| Site blurb | Oxia Planum was chosen as the landing site of ESA's Rosalind Franklin rover | Fawdon et al., "The high-resolution map of Oxia Planum, Mars; the landing site of the ExoMars Rosalind Franklin rover mission", *Journal of Maps* 20(1), 2302361 (2024) | Agrees |
+| Site blurb | Mawrth Vallis was a candidate landing site for NASA's Curiosity rover | Golombek et al. (2011), Mawrth among the MSL candidate sites, as listed by the PDS Orbital Data Explorer | Agrees |
+| Site blurb | Viking 1 landed in Chryse Planitia, and Viking 2 in Utopia Planitia, in 1976 | NASA NSSDCA, Viking: the Viking 1 lander "touched down at Chryse Planitia" on 20 July 1976, and Viking 2's "at Utopia Planitia" on 3 September 1976; coordinates from the PDS ODE | Agrees |
+| Site blurb | Arcadia Planitia is about 2 200 km across | USGS Gazetteer, Arcadia Planitia (feature 348): diameter 2 200 km | Agrees |
 | *The Outpost* | Mars' surface pressure is about 0.6% of Earth's | Mean surface pressure ≈ 610 Pa against Earth's 101 325 Pa. NASA Mars Fact Sheet (NSSDCA). | Agrees. It varies with altitude and season. |
 
 ## Validation
@@ -168,6 +193,15 @@ Links for the sources cited above, grouped by what they support. Each was checke
 **Mars, from NASA**
 - NASA Mars Fact Sheet (NSSDCA): 95.1% carbon dioxide, the Viking 1 site's daily temperature range of 184–242 K, the surface pressure, and the distance from Earth (54.6 to 401.4 million km). <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>
 - NASA/JPL photojournal PIA00530, "Frost on Utopia Planitia": night-time lows of about 160 K at the Viking 2 site in late winter (*Long Night*). <https://www.jpl.nasa.gov/images/pia00530-frost-on-utopia-planitia/>
+
+**Sites**
+- NASA/JPL photojournal PIA19913, "The Ares 3 Landing Site: The Martian Revisited" (HiRISE): the Ares 3 site at 31.3° N, 331.3° E. <https://photojournal.jpl.nasa.gov/catalog/PIA19913>
+- PDS Geosciences Node, Orbital Data Explorer, *Existing and Proposed Landing Sites*: Pathfinder, Viking 1 and 2, and the MSL candidate sites (Golombek et al., 2009 and 2011), including Mawrth. <https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm>
+- USGS Gazetteer of Planetary Nomenclature: Oxia Planum <https://planetarynames.wr.usgs.gov/Feature/15821> and Arcadia Planitia <https://planetarynames.wr.usgs.gov/Feature/348>.
+- MOLA Mission Experiment Gridded Data Record, topography at 16 pixels/degree, `megt90n000eb.img` (Smith et al.; PDS DOI 10.17189/1519460). <https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-5-megdr-l3-v1/mgsl_300x/meg016/>
+- Fawdon et al., *Journal of Maps* 20(1), 2302361 (2024), Oxia Planum as Rosalind Franklin's landing site. <https://oro.open.ac.uk/97016>
+- NASA NSSDCA, Viking <https://nssdc.gsfc.nasa.gov/planetary/viking.html> and Mars Pathfinder <https://nssdc.gsfc.nasa.gov/planetary/mesur.html>: where and when they landed.
+- NASA Mars Fact Sheet (NSSDCA), above: Mars's volumetric mean radius, 3 389.5 km.
 
 **Oxygen from the atmosphere**
 - NASA, "NASA's Oxygen-Generating Experiment MOXIE Completes Mars Mission", 6 September 2023: 122 g of oxygen in 16 runs (Oxygen Plant, *Thin Air*). <https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasas-oxygen-generating-experiment-moxie-completes-mars-mission/>

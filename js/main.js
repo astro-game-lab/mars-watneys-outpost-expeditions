@@ -6,10 +6,15 @@ const URL_SEED = (() => {
   return v !== null && /^\d+$/.test(v) ? Number(v) >>> 0 : null;
 })();
 
-// `?debugsite=big` plays every mission on a generated 96 × 64 site, to try the
-// big-map renderer before real sites exist (step 9). A debug game's replay
-// won't play back: playback rebuilds the mission as it really is.
-const DEBUG_SITE = new URLSearchParams(location.search).get("debugsite") === "big";
+// `?debugsite=<site>` plays every mission at one of the real sites in
+// js/sites.js ("big" means Acidalia), until step 12 gives the missions sites
+// of their own. A debug game's replay won't play back: playback rebuilds the
+// mission as it really is.
+const DEBUG_SITE = (() => {
+  const v = new URLSearchParams(location.search).get("debugsite");
+  if (v === "big") return "acidalia";
+  return v && Object.hasOwn(SITES, v) ? v : null;
+})();
 
 function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -19,7 +24,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITE ? { ...mission, map: null, size: { cols: 96, rows: 64 } } : mission, seed, chosenDifficulty());
+  createState(DEBUG_SITE ? { ...mission, map: null, sites: [DEBUG_SITE] } : mission, seed, chosenDifficulty());
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();

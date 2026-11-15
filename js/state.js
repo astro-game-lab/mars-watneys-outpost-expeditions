@@ -14,6 +14,7 @@ function createState(mission, seed, difficulty = "normal") {
   const rng = createRng(seed);
   const startTick = Math.round(start.time * STEPS_PER_SOL);
   const startTime = startTick * SIM_STEP;
+  const startSite = mission.sites && start.site ? mission.sites.indexOf(start.site) : 0;
 
   state = {
     mission,
@@ -47,10 +48,13 @@ function createState(mission, seed, difficulty = "normal") {
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
-    sites: [createSite(rng, mission.map, mission.size)],   // the maps: see js/hexmap.js
-    outposts: [createOutpost(0, 0, stores)],
+    sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
+      ? mission.sites.map((key) => generateSite(key, seed))
+      : [createSite(rng, mission.map)],
+    outposts: [createOutpost(0, startSite, stores)],
   };
-  placeStartingOutpost(state.sites[0], state.outposts[0], start.outpost);
+  const at = mission.sites ? start.at || SITES[mission.sites[startSite]].start : undefined;   // undefined: the map's centre
+  placeStartingOutpost(state.sites[startSite], state.outposts[0], start.outpost, at);
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
@@ -72,11 +76,10 @@ function missionConfig(mission) {
   return { events, specs, climate };
 }
 
-// A mission's one site, for now: a handmade map, or one generated at the
-// mission's size (COLS × ROWS unless it says otherwise).
-function createSite(rng, map, size = { cols: COLS, rows: ROWS }) {
-  const { cols, rows } = size;
-  return { id: "home", cols, rows, tiles: createTiles(rng, map, cols, rows) };
+// The one site of a mission without `sites`: its handmade map, or one drawn
+// from the mission's own generator, COLS × ROWS.
+function createSite(rng, map) {
+  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS) };
 }
 
 // An outpost: a connected group of buildings on one site, with its own stores
@@ -313,8 +316,8 @@ function reinforce(site, t) {
 
 // The starting buildings on the centre tile and its neighbours, cleared to
 // regolith. The centre gets the first type, so a Lab placed later touches it.
-function placeStartingOutpost(site, outpost, types) {
-  const center = tileAt(site, Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2));
+function placeStartingOutpost(site, outpost, types, at = [Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2)]) {
+  const center = tileAt(site, at[0], at[1]);
   const cluster = [center, ...neighbors(site, center)].slice(0, types.length);
   cluster.forEach((t, i) => {
     t.terrain = "regolith";

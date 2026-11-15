@@ -39,6 +39,13 @@ function neighbors(site, t) {
   return d.map(([dc, dr]) => tileAt(site, t.col + dc, t.row + dr)).filter(Boolean);
 }
 
+// Steps between two tiles on the grid: odd-r offset to cube coordinates.
+function hexDistance(a, b) {
+  const ax = a.col - (a.row - (a.row & 1)) / 2, bx = b.col - (b.row - (b.row & 1)) / 2;
+  const ay = a.row, by = b.row;
+  return Math.max(Math.abs(ax - bx), Math.abs(ay - by), Math.abs((-ax - ay) - (-bx - by)));
+}
+
 // True if the rest of `removed`'s outpost still forms one connected group.
 function staysConnected(site, removed) {
   const occupied = buildings(outpostOf(site, removed)).filter((t) => t !== removed);
