@@ -27,6 +27,9 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- Each crew member now lives at an outpost. They work, eat, drink, breathe and sleep
+  there, and an empty store harms only the crew who draw on it. With one outpost,
+  nothing changes. The crew roster names each member's outpost once there's more than one.
 - The title is *Mars: Watney's Outpost – Expeditions*. Its site will be
   <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, but deploys are
   off until the game is ready to publish: the deploy workflow runs only by hand.
