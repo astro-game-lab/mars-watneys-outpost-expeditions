@@ -1,4 +1,5 @@
-// Per-mission rules: building overrides, climate and sunlight.
+// Per-mission rules: building overrides, climate, sunlight, and the shape of
+// the home site.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -52,7 +53,7 @@ test("every heater can still hold its setpoint on the coldest night of every mis
   const sim = loadSim();
   for (const m of sim.MISSIONS) {
     sim.createState(m, m.seed ?? 1, "normal");
-    const coldest = { ...sim.OUTSIDE_K, ...m.climate }.min;
+    const coldest = sim.climateOf(sim.homeSite()).min;
     for (const key of sim.BUILD_ORDER) {
       const b = sim.spec(key);
       if (!b.heat) continue;
@@ -60,4 +61,45 @@ test("every heater can still hold its setpoint on the coldest night of every mis
       assert.ok(need < b.heat, `${m.id}: a ${b.name} needs ${need.toFixed(3)} of its ${b.heat} at ${coldest} K`);
     }
   }
+});
+
+// A mission at the given sites, with extra fields, and no events.
+function at(sites, fields, seed = 7) {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("the-outpost"), map: null, events: null, sites, ...fields }, seed, "normal");
+  return sim;
+}
+const terrainOf = (site) => site.tiles.map((t) => t.terrain).join(",");
+
+test("a mission's terrain weights change its home site's base layer, and only that site's", () => {
+  // Oxia Planum has no ice-field features, so with ice weighted 0 it has no ice at all.
+  const sim = at(["oxia-planum", "chryse"], { terrain: { ice: 0 } });
+  const [oxia, chryse] = sim.state.sites;
+  assert.ok(sim.generateSite("oxia-planum", 7).tiles.some((t) => t.terrain === "ice"), "the site has ice of its own");
+  assert.ok(!oxia.tiles.some((t) => t.terrain === "ice"));
+  assert.equal(terrainOf(chryse), terrainOf(sim.generateSite("chryse", 7)), "the other site is as generated");
+});
+
+test("a mission's features are laid where it says, after the site's own", () => {
+  const ice = { kind: "ice-field", at: [56, 30], radius: 3 };
+  const sim = at(["acidalia"], { features: [ice] });
+  const site = sim.state.sites[0];
+  assert.equal(site.tiles[30 * site.cols + 56].terrain, "ice", "the field's centre is ice");
+  // The same mission seed and features always give the same map.
+  assert.equal(terrainOf(site), terrainOf(at(["acidalia"], { features: [ice] }).state.sites[0]));
+  assert.notEqual(terrainOf(site), terrainOf(sim.generateSite("acidalia", 7)));
+});
+
+test("a mission's startArea makes its starting area bigger", () => {
+  const count = (sim) => sim.state.sites[0].fog.reduce((n, f) => n + f, 0);
+  const plain = count(at(["acidalia"], {})), big = count(at(["acidalia"], { startArea: { rx: 7, ry: 5.4 } }));
+  assert.ok(big > plain * 1.3, `${plain} tiles, then ${big}`);
+});
+
+test("a mission's climate overrides its home site's, and no other site's", () => {
+  const sim = at(["utopia", "chryse"], { climate: { min: 150 } });
+  const [home, other] = sim.state.sites;
+  assert.equal(sim.climateOf(home).min, 150);
+  assert.equal(sim.climateOf(home).max, sim.SITES.utopia.climate.max, "the rest is the site's");
+  assert.deepEqual({ ...sim.climateOf(other) }, { ...sim.OUTSIDE_K, ...sim.SITES.chryse.climate });
 });

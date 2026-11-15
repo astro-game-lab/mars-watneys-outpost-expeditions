@@ -70,8 +70,8 @@ test("the range has edges, and anything past them throws", () => {
 
 test("the outputs are pinned, bit for bit", () => {
   // Recorded from js/detmath.js when it was written. If one of these changes,
-  // the simulation's results change everywhere: re-record traces.json in the
-  // same commit and say why.
+  // the simulation's results change everywhere: say so, and why, in the
+  // commit that changes them.
   const SIN = [
     [0.5, 0.479425538604203],
     [1, 0.8414709848078965],

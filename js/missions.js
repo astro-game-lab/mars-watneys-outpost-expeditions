@@ -11,11 +11,17 @@
 //                mission plays on one "home" site from `map` or the seed.
 //                start.site (default the first) and start.at: [col, row]
 //                (default the site's own start) place the starting outpost.
+//   terrain      for the home site: terrain weights merged over its own,
+//                such as { ice: 0 }
+//   features     for the home site: clumps laid after its own, in the form
+//                of SITES' features, such as { kind: "ridge", at, radius }
+//   startArea    the starting area's shape, merged over START_AREA (js/fog.js)
 //   start        overrides for DEFAULT_START (resources merge key by key)
 //   buildings    the buildings the player may build, or null for all
 //   overrides    per-building changes to BUILDINGS for this mission, merged
 //                over the defaults, such as { habitat: { produces: {} } }
-//   climate      overrides for OUTSIDE_K (the outside temperature curve)
+//   climate      overrides for the outside temperature curve: OUTSIDE_K, or
+//                the home site's own, which is for northern spring
 //   sunlight     multiplier on Solar Array output (default 1)
 //   priorities   false to turn off shortage priorities: every building keeps
 //                its default (PRIORITIES in js/data.js), and the panel hides them

@@ -238,12 +238,17 @@ function clearArea(site, at, radius = 2) {
 // A site's map, generated in layers from its own seed: weighted base terrain,
 // then features, then the start and the landing zone cleared. For tests,
 // `layers` can stop early ("base", "features"), and `placed`, an array,
-// collects each feature's { kind, centre, radius }.
-function generateSite(key, missionSeed, layers = "all", placed = null) {
-  const def = SITES[key];
+// collects each feature's { kind, centre, radius }. A mission can shape its
+// home site (`shape`): `terrain` weights merged over the site's, and
+// `features` laid after the site's own.
+function generateSite(key, missionSeed, layers = "all", placed = null, shape = null) {
+  const own = SITES[key];
+  const def = shape
+    ? { ...own, terrain: { ...own.terrain, ...shape.terrain }, features: [...own.features, ...(shape.features || [])] }
+    : own;
   const [cols, rows] = def.size;
   const rng = createRng(siteSeed(missionSeed, key));
-  const weights = Object.entries(def.terrain);
+  const weights = Object.entries(def.terrain).filter(([, w]) => w > 0);
   const tiles = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) tiles.push({ col, row, terrain: pickWeighted(rng, weights), building: null });
@@ -266,9 +271,13 @@ function generateSite(key, missionSeed, layers = "all", placed = null) {
 }
 
 // A site's daily temperature curve: its own, or a mission's home map's
-// (state.climate, which the mission may override).
+// (state.climate, which the mission may override). A mission's `climate`
+// also overrides its home site's, for a season other than the sites' own
+// (northern spring): Long Night's is Utopia in late winter.
 function climateOf(site) {
-  return Object.hasOwn(SITES, site.id) ? { ...OUTSIDE_K, ...SITES[site.id].climate } : state.climate;
+  if (!Object.hasOwn(SITES, site.id)) return state.climate;
+  const own = { ...OUTSIDE_K, ...SITES[site.id].climate };
+  return state.mission.climate && site === homeSite() ? { ...own, ...state.mission.climate } : own;
 }
 
 // A site's baseline radiation exposure, before flares and shielding. Thinner

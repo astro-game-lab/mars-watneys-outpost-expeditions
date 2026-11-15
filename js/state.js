@@ -52,7 +52,7 @@ function createState(mission, seed, difficulty = "normal") {
     log: [],                   // every accepted player command, in order: see js/commands.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
-      ? mission.sites.map((key) => generateSite(key, seed))
+      ? mission.sites.map((key, i) => generateSite(key, seed, "all", null, i === startSite ? mission : null))
       : [createSite(rng, mission.map)],
     outposts: [createOutpost(0, startSite, stores)],
   };
@@ -62,7 +62,7 @@ function createState(mission, seed, difficulty = "normal") {
   // area; a mission's own map, from before sites, starts fully discovered.
   state.sites.forEach((site, i) => {
     createFog(site, Object.hasOwn(SITES, site.id) ? 0 : 1);
-    if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed);
+    if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed, { ...START_AREA, ...mission.startArea });
   });
   // Each site with an outpost has its own event timer (js/events.js).
   state.sites.forEach((site, i) => { site.nextEventIn = i === startSite ? events.first * diff.eventGap : null; });

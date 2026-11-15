@@ -5,6 +5,8 @@
 //   { build: "solar" }                       any tile next to the outpost
 //   { build: "water", prefer: ["ice"] }      the best tile of these terrains, if any is free
 //   { build: "mine", toward: [9, 3] }        the free tile closest to a target tile
+//   { build: "water", toward: "ice" }        ... closest to the discovered tile of
+//                                            this terrain nearest the start
 //   { build: "lab", at: [5, 3] }             exactly this tile
 //   { reinforce: "habitat" }                 the first unreinforced building of a type
 //   { priority: "lab", to: "off" }           every building of a type, as built so far
@@ -31,6 +33,24 @@ export function hexDistance(a, b) {
   return Math.max(Math.abs(ax - bx), Math.abs(ay - by), Math.abs(az - bz));
 }
 
+// Where the mission's outpost started: its start, or a home map's centre.
+function startOf(sim, site) {
+  const m = sim.state.mission;
+  const [col, row] = m.sites ? (m.start && m.start.at) || sim.SITES[site.id].start
+    : [Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2)];
+  return { col, row };
+}
+
+// The discovered tile of a terrain nearest `from`, or null if none is.
+function nearestOf(sim, site, terrain, from) {
+  let best = null;
+  for (const t of site.tiles) {
+    if (t.terrain !== terrain || !sim.isDiscovered(site, t)) continue;
+    if (!best || hexDistance(t, from) < hexDistance(best, from)) best = t;
+  }
+  return best;
+}
+
 function chooseTile(sim, site, move) {
   const { BUILDINGS } = sim;
   const type = move.build;
@@ -38,11 +58,16 @@ function chooseTile(sim, site, move) {
     const t = sim.tileAt(site, move.at[0], move.at[1]);
     return t && !sim.buildBlocker(site, type, t) ? t : null;
   }
-  const free = site.tiles.filter((t) => !sim.buildBlocker(site, type, t));
+  // Only a tile next to the outpost can be built on, so look only there, in
+  // tile order (ties keep the earlier tile).
+  const near = new Set();
+  for (const b of sim.buildings(home(sim).outpost)) for (const n of sim.neighbors(site, b)) near.add(sim.tileIndex(site, n));
+  const free = [...near].sort((a, b) => a - b).map((i) => site.tiles[i]).filter((t) => !sim.buildBlocker(site, type, t));
   if (!free.length) return null;
   const bonus = BUILDINGS[type].bonus || {};
-  const target = move.toward && { col: move.toward[0], row: move.toward[1] };
-  const centre = { col: Math.floor(site.cols / 2) - 1, row: Math.floor(site.rows / 2) };
+  const centre = startOf(sim, site);
+  const target = typeof move.toward === "string" ? nearestOf(sim, site, move.toward, centre)
+    : move.toward && { col: move.toward[0], row: move.toward[1] };
   const score = (t) => [
     move.prefer && move.prefer.includes(t.terrain) ? 0 : 1,
     -(bonus[t.terrain] || 1),
