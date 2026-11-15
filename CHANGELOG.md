@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- Replays: watch a finished mission again from the end screen, at up to 16× speed, with a
+  timeline to jump around. Save it as a small file, and load it in any browser from the
+  mission screen, or from a `?replay=<url>` link. A replay that comes out differently,
+  say from another version of the game, says so.
 - A mission in progress is saved in the browser: when it begins, as each sol starts, and
   when you leave the tab. The mission screen offers to continue it, exactly where it was.
   Winning or losing clears the save. A save from an older version says so, and starting
