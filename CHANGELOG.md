@@ -13,12 +13,16 @@ they relied on has moved.
 
 ### Added
 
+- A trace test: every mission's winning run, at Normal and at Martian, must pass
+  through the same states as when it was recorded. It guards the refactors ahead.
 - The starting point: the code, tests, docs and art of
   [Mars: Watney's Outpost](https://github.com/astro-game-lab/mars-watneys-outpost) 0.1.0
   (commit `56b58d9`), with a fresh history. Its changelog records how that game was built.
 
 ### Changed
 
+- Selection, hover, game speed and pause belong to the interface now, not to the
+  simulation's state. Nothing changes for the player.
 - The title is *Mars: Watney's Outpost – Expeditions*. Its site will be
   <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, but deploys are
   off until the game is ready to publish: the deploy workflow runs only by hand.
