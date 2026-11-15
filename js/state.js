@@ -37,7 +37,6 @@ function createState(mission, seed, difficulty = "normal") {
     endCause: null,            // why it ended: "objectives" | "health" | "blackout" | "deadline"
     credits,                   // funding from Earth: one purse, whichever outpost spends it
     creditsEarned: 0,
-    radiation: BASE_RADIATION,
     crew: 0,                   // the count; always crewMembers.length
     crewMembers: [],           // { name, arrival, health, dose, landedAt, location }; member 0 is Watney
     arrivals: 0,               // crew landed so far, which names the next one
@@ -104,6 +103,7 @@ function createOutpost(id, site, resources) {
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
     jobsWaiting: 0,            // jobs with nobody free to do them
+    radiation: BASE_RADIATION, // exposure there, % (js/simulation.js)
   };
 }
 

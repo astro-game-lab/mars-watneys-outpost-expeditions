@@ -38,7 +38,7 @@ const V1_KEYS = [
   "nextScripted", "jobSeq", "stats", "outbox", "lastSaid", "tiles", "jobsWaiting",
 ];
 // Where each moved field lives now.
-const OUTPOST_FIELDS = ["rates", "crewCapacity", "powerCapacity", "efficiency", "waterFactor", "supply", "jobsWaiting"];
+const OUTPOST_FIELDS = ["rates", "crewCapacity", "powerCapacity", "efficiency", "waterFactor", "supply", "jobsWaiting", "radiation"];
 const NEW_KEYS = ["sites", "outposts", "credits", "log", "checkpoints", "spreading"];   // records of the run, which don't change it
 
 function v1View(state) {

@@ -7,7 +7,10 @@
 // (−180°, 180°]. Elevations are MOLA heights above the areoid, read from the
 // MEGDR 16 pixel/degree grid at each site's coordinates (the nearest bin; the
 // three landers come out within 20 m of their published MOLA heights).
-// Every value's source is in docs/PHYSICS.md § Sites.
+// Every value's source is in docs/PHYSICS.md § Sites. Each site's climate
+// (the outside temperature curve, as OUTSIDE_K) and mean surface pressure come
+// from the Mars Climate Database at one season, northern spring equinox: the
+// game has no seasons. The pressure sets the site's radiation (siteRadiation).
 //
 // A tile is about 50 m across (provisional, set in step 9; rover speeds in
 // step 14 may revise it), so a 96 × 64 site is about 4.8 × 2.8 km.
@@ -31,6 +34,10 @@ const SITES = {
     // "31.3 degrees north latitude, 331.3 degrees east longitude".
     lat_deg: 31.3, lon_deg: -28.7,
     elevation_m: -4124,   // MOLA MEGDR at the coordinates above
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 187.5, max: 229.9, minAt: 6/24, maxAt: 16/24 },
+    pressure_pa: 840.2,
     size: [96, 64],
     terrain: { regolith: 12, rocky: 2, ice: 1, resource: 1, impassable: 0.5 },
     features: [
@@ -49,6 +56,10 @@ const SITES = {
     // Explorer, "Existing and Proposed Landing Sites".
     lat_deg: 19.095, lon_deg: -33.253,
     elevation_m: -3681,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 195.9, max: 240.6, minAt: 6/24, maxAt: 15/24 },
+    pressure_pa: 793.6,
     size: [96, 64],
     terrain: { regolith: 6, rocky: 4, ice: 0.3, resource: 2, impassable: 1 },
     features: [
@@ -68,6 +79,10 @@ const SITES = {
     // lies within it, but no single published centre for it was found.
     lat_deg: 17.28, lon_deg: -25.71,
     elevation_m: -2970,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 193.4, max: 242.9, minAt: 6/24, maxAt: 14/24 },
+    pressure_pa: 742.4,
     size: [96, 64],
     terrain: { regolith: 7, rocky: 2, ice: 0.2, resource: 3, impassable: 0.5 },
     features: [
@@ -85,6 +100,10 @@ const SITES = {
     // (Golombek et al., 2011): PDS Orbital Data Explorer, as above.
     lat_deg: 23.9883, lon_deg: -18.9601,
     elevation_m: -2286,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 190.1, max: 239.2, minAt: 5/24, maxAt: 15/24 },
+    pressure_pa: 698.7,
     size: [96, 64],
     terrain: { regolith: 6, rocky: 3, ice: 0.2, resource: 4, impassable: 1 },
     features: [
@@ -102,6 +121,10 @@ const SITES = {
     // Explorer, as above.
     lat_deg: 22.269, lon_deg: -47.951,
     elevation_m: -3643,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 192.4, max: 237.4, minAt: 5/24, maxAt: 15/24 },
+    pressure_pa: 797.9,
     size: [96, 64],
     terrain: { regolith: 10, rocky: 3, ice: 0.3, resource: 1, impassable: 0.5 },
     features: [
@@ -119,6 +142,10 @@ const SITES = {
     // Explorer, as above.
     lat_deg: 47.668, lon_deg: 134.28,
     elevation_m: -4500,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 172.0, max: 207.1, minAt: 5/24, maxAt: 15/24 },
+    pressure_pa: 876.2,
     size: [96, 64],
     terrain: { regolith: 8, rocky: 2, ice: 3, resource: 0.5, impassable: 0.5 },
     features: [
@@ -136,6 +163,10 @@ const SITES = {
     // 192.00° E, the first of its listed control networks.
     lat_deg: 46.66, lon_deg: -168,
     elevation_m: -4010,
+    // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
+    // climatology: air at 2 m, and the mean surface pressure over the sol.
+    climate: { min: 171.5, max: 212.0, minAt: 5/24, maxAt: 15/24 },
+    pressure_pa: 836.8,
     size: [96, 64],
     terrain: { regolith: 8, rocky: 1, ice: 4, resource: 0.3, impassable: 0.3 },
     features: [
@@ -232,4 +263,21 @@ function generateSite(key, missionSeed, layers = "all", placed = null) {
   clearArea(site, def.start);
   clearArea(site, def.landingZone);
   return site;
+}
+
+// A site's daily temperature curve: its own, or a mission's home map's
+// (state.climate, which the mission may override).
+function climateOf(site) {
+  return Object.hasOwn(SITES, site.id) ? { ...OUTSIDE_K, ...SITES[site.id].climate } : state.climate;
+}
+
+// A site's baseline radiation exposure, before flares and shielding. Thinner
+// air above a site lets more through: the dose scales with Guo et al.'s
+// (2017) fit of surface dose against pressure, relative to Gale Crater, where
+// the 35% baseline (Curiosity's measured dose) comes from. A mission's home
+// map has no pressure, and keeps the baseline.
+function siteRadiation(site) {
+  if (!Object.hasOwn(SITES, site.id)) return BASE_RADIATION;
+  const dose = (p) => DOSE_FIT.c0 + DOSE_FIT.c1 * p;
+  return BASE_RADIATION * dose(SITES[site.id].pressure_pa) / dose(GALE_PRESSURE_PA);
 }

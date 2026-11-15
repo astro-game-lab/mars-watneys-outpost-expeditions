@@ -19,8 +19,8 @@
 // A save in another format is refused, not migrated. That holds until release.
 
 // 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
-// state.spreading (step 10).
-const SAVE_FORMAT = 3;
+// state.spreading. 4: outposts' radiation (both step 10).
+const SAVE_FORMAT = 4;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

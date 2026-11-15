@@ -16,7 +16,7 @@ function setUp({ crew = 3, radiation } = {}) {
   const sim = loadSim();
   const m = sim.missionById("the-outpost");
   sim.createState({ ...m, events: null, start: { crew } }, 1, "normal");
-  if (radiation !== undefined) sim.state.radiation = radiation;
+  if (radiation !== undefined) home(sim).outpost.radiation = radiation;
   return sim;
 }
 
@@ -58,7 +58,7 @@ test("dose builds up at exposure / 100 a second, for every member alike", () => 
   const sim = setUp();
   home(sim).outpost.resources.water = home(sim).outpost.resources.food = home(sim).outpost.resources.oxygen = 1e6;
   for (let i = 0; i < 400; i++) sim.updateGame();
-  const exposure = sim.state.radiation;   // constant here: no events, no new buildings
+  const exposure = home(sim).outpost.radiation;   // constant here: no events, no new buildings
   for (const c of sim.state.crewMembers) {
     assert.ok(Math.abs(c.dose - (exposure / 100) * 400 * sim.SIM_STEP) < 1e-6, `${c.name}: ${c.dose}`);
   }

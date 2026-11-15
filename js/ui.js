@@ -190,8 +190,8 @@ function updateHud() {
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
   const rad = $("radiation");
-  rad.textContent = `${Math.round(state.radiation)}%`;
-  rad.className = state.radiation > 50 ? "crit-text" : state.radiation > 25 ? "warn-text" : "";
+  rad.textContent = `${Math.round(o.radiation)}%`;   // at the outpost in view
+  rad.className = o.radiation > 50 ? "crit-text" : o.radiation > 25 ? "warn-text" : "";
   renderRoster();
   const m = state.mission;
   const diff = state.difficulty !== "normal" ? ` <span class="badge">${difficulty().name}</span>` : "";

@@ -138,3 +138,28 @@ test("every site's background is in the repo, and small", () => {
     assert.equal(fs.readFileSync(file).subarray(8, 12).toString(), "WEBP", `${key} is a WebP`);
   }
 });
+
+test("every site has a climate and a surface pressure from the Mars Climate Database", () => {
+  for (const key of KEYS) {
+    const { climate: c, pressure_pa: p } = SITES[key];
+    assert.ok(c.min > 140 && c.max < 300 && c.min < c.max, `${key} temperatures ${c.min}–${c.max} K`);
+    assert.ok(c.minAt >= 0 && c.minAt < c.maxAt && c.maxAt < 1, `${key}: coldest before warmest`);
+    assert.ok(p > 400 && p < 1200, `${key} pressure ${p} Pa`);
+  }
+});
+
+test("a site's radiation follows its air: Gale's pressure gives the 35% baseline, thinner air more", () => {
+  const sim2 = loadSim();
+  sim2.SITES.galeLike = { ...SITES.acidalia, pressure_pa: sim2.GALE_PRESSURE_PA };
+  assert.equal(sim2.siteRadiation({ id: "galeLike" }), sim2.BASE_RADIATION);
+  assert.equal(sim2.siteRadiation({ id: "home" }), sim2.BASE_RADIATION, "a mission's own map keeps the baseline");
+  const byPressure = [...KEYS].sort((a, b) => SITES[a].pressure_pa - SITES[b].pressure_pa);
+  for (let i = 1; i < byPressure.length; i++) {
+    assert.ok(sim2.siteRadiation({ id: byPressure[i] }) < sim2.siteRadiation({ id: byPressure[i - 1] }),
+      `${byPressure[i]} has more air above it than ${byPressure[i - 1]}, so less radiation`);
+  }
+  // Guo et al. (2017): D = 217.82 − 0.027 P, scaled from Gale.
+  const p = SITES["mawrth-vallis"].pressure_pa;
+  const want = 35 * (217.82 - 0.027 * p) / (217.82 - 0.027 * 853.0);
+  assert.ok(Math.abs(sim2.siteRadiation({ id: "mawrth-vallis" }) - want) < 1e-12);
+});

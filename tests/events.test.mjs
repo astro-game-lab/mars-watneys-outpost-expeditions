@@ -41,10 +41,10 @@ test("a second storm during the first extends it rather than stacking", () => {
 test("a solar flare adds FLARE_RADIATION to the exposure", () => {
   const sim = calm();
   sim.updateGame();
-  const before = sim.state.radiation;
+  const before = home(sim).outpost.radiation;
   sim.EVENTS.flare();
   sim.updateGame();
-  assert.equal(sim.state.radiation, Math.min(100, before + sim.FLARE_RADIATION));
+  assert.equal(home(sim).outpost.radiation, Math.min(100, before + sim.FLARE_RADIATION));
 });
 
 test("a pump failure halves Water Extractor output", () => {
@@ -191,4 +191,23 @@ test("a scripted event can name its site", () => {
   sim.createState(mission, 9, "normal");
   run(sim, 0.02 * sim.SOL_SECONDS);
   assert.ok(sim.hasEffect(sim.state.sites[1], "failure") && !sim.hasEffect(sim.state.sites[0], "failure"));
+});
+
+test("each outpost has its site's climate and radiation; a flare raises both; dose comes from where crew are", () => {
+  const sim = threeSites({});
+  const [chryse, acidalia] = sim.state.outposts;
+  const m = sim.addCrewMember(acidalia);   // someone living at Acidalia; Watney is at Chryse
+  run(sim, 1);
+  assert.equal(chryse.radiation, Math.max(0, sim.siteRadiation(sim.state.sites[0]) - sim.computeFlows(chryse).shielding));
+  assert.notEqual(chryse.radiation, acidalia.radiation, "different sites, different air, different shielding");
+  const t = 0.5;
+  assert.notEqual(sim.outsideTempK(t, sim.climateOf(sim.state.sites[0])), sim.outsideTempK(t, sim.climateOf(sim.state.sites[2])), "Chryse is warmer than Utopia");
+  const before = [chryse.radiation, acidalia.radiation];
+  sim.EVENTS.flare();
+  run(sim, sim.SIM_STEP);
+  assert.ok(chryse.radiation > before[0] && acidalia.radiation > before[1], "a flare reaches both, whatever their local time");
+  const dose0 = m.dose, watney = sim.state.crewMembers[0], w0 = watney.dose;
+  run(sim, sim.SIM_STEP);
+  assert.ok(Math.abs((m.dose - dose0) - acidalia.radiation / 100 * sim.SIM_STEP) < 1e-12, "dose from Acidalia's radiation");
+  assert.ok(Math.abs((watney.dose - w0) - chryse.radiation / 100 * sim.SIM_STEP) < 1e-12, "and Watney's from Chryse's");
 });

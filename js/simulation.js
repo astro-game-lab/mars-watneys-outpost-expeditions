@@ -55,8 +55,8 @@ function outputMultiplier(outpost, t) {
 
 // The outside temperature at a time of day (0..1 of a sol): a smooth curve,
 // lowest just before dawn and highest in the early afternoon.
-function outsideTempK(t) {
-  const { min, max, minAt, maxAt } = (state && state.climate) || OUTSIDE_K;
+function outsideTempK(t, climate = state ? climateOf(homeSite()) : OUTSIDE_K) {
+  const { min, max, minAt, maxAt } = climate;
   const warming = maxAt - minAt;                       // fraction of the sol spent warming
   const since = (t - minAt + 1) % 1;                   // time since the low
   const rise = since < warming ? since / warming : 1 - (since - warming) / (1 - warming);
@@ -71,7 +71,7 @@ function heatLoss(b) {
 // What a building's thermostat asks its heater for this step: whatever holds
 // the setpoint against the current loss, plus enough to climb back to it if
 // the building has cooled, up to the heater's maximum.
-function heatingDemand(t, outside = outsideTempK(localSolTime(homeSite()))) {
+function heatingDemand(t, outside = outsideTempK(localSolTime(homeSite()), climateOf(homeSite()))) {
   const b = spec(t.building.type);
   if (!b.heat) return 0;
   const loss = heatLoss(b);
@@ -90,7 +90,7 @@ function powerDemand(t, outside) {
 // the outside temperature:  dT/dt = (heat delivered ÷ loss − (T − T_outside)) ÷ THERMAL_TAU.
 // Greenhouse crops take frost damage below FROST_K, and regrow while warm.
 function updateTemperatures(outpost, dt) {
-  const outside = outsideTempK(localSolTime(siteOf(outpost)));
+  const outside = outsideTempK(localSolTime(siteOf(outpost)), climateOf(siteOf(outpost)));
   for (const t of buildings(outpost)) {
     const bld = t.building, b = spec(bld.type);
     if (!b.heat || bld.construct > 0) continue;   // a site isn't sealed or heated yet
@@ -214,7 +214,7 @@ function computeFlows(outpost) {
   const running = (t) => !offline(t.building) && t.building.priority !== "off";
 
   // Each building's heating and power demand, worked out once for this step.
-  const outside = outsideTempK(localSolTime(siteOf(outpost)));
+  const outside = outsideTempK(localSolTime(siteOf(outpost)), climateOf(siteOf(outpost)));
   const heatingOf = new Map(list.map((t) => [t, heatingDemand(t, outside)]));
   const demandOf = (t) => (spec(t.building.type).consumes.power || 0) + heatingOf.get(t);
 
@@ -350,11 +350,14 @@ function updateGame() {
   state.credits = Math.max(0, state.credits + creditRate * dt);
   state.creditsEarned += creditsMade * dt;
 
-  // Radiation: baseline + flare − shielding. Still one level for everyone,
-  // shielded by the home outpost, until step 10 makes it per outpost.
-  const homeFlows = flowsOf[outposts.indexOf(homeOutpost())];
-  state.radiation = Math.max(0, Math.min(100,
-    BASE_RADIATION + (hasEffect(homeSite(), "flare") ? FLARE_RADIATION : 0) - homeFlows.shielding));
+  // Radiation, per outpost: its site's baseline (thinner air lets more
+  // through), plus a flare, which reaches every site day or night, less the
+  // outpost's own shielding.
+  outposts.forEach((o, i) => {
+    const site = siteOf(o);
+    o.radiation = Math.max(0, Math.min(100,
+      siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - flowsOf[i].shielding));
+  });
 
   // Crew health, per outpost. A need hurts only when the outpost's stock is
   // empty and its production can't cover the crew there. Each cause is
@@ -371,7 +374,7 @@ function updateGame() {
         if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
       }
     }
-    if (state.radiation > 50) harm.radiation = (state.radiation - 50) * 0.08;
+    if (o.radiation > 50) harm.radiation = (o.radiation - 50) * 0.08;
     dmgAt.set(o.id, Object.values(harm).reduce((s, v) => s + v, 0));
     for (const [k, v] of Object.entries(harm)) stats.damage[k] += v * dt;
     bedsAt.set(o.id, assignBeds(o));
@@ -383,8 +386,8 @@ function updateGame() {
   // A cold Habitat hurts only the crew sleeping in it.
   let worstCold = 0;
   for (const m of state.crewMembers) {
-    m.dose += (state.radiation / 100) * dt;
     const o = outpostById(m.location.outpost);
+    m.dose += (o.radiation / 100) * dt;
     const bed = bedsAt.get(o.id).get(m);
     const dmg = dmgAt.get(o.id);
     m.bed = bed ? tileId(siteOf(o), bed) : null;
@@ -429,7 +432,7 @@ const OBJECTIVE_TYPES = {
   credits:   { value: () => state.creditsEarned,               met: (o, v) => v >= o.value },
   crew:      { value: () => state.crew,                        met: (o, v) => v >= o.value },
   stock:     { value: (o) => stock(homeOutpost(), o.resource), met: (o, v) => v >= o.value },
-  radiation: { value: () => state.radiation,                   met: (o, v) => v <= o.value },
+  radiation: { value: () => homeOutpost().radiation,           met: (o, v) => v <= o.value },
 };
 
 function objectiveValue(o) {
@@ -520,7 +523,7 @@ function checkWarnings() {
     if (resourceStatus(o, "food") !== "good") emitLine("lowFood");
     if (resourceStatus(o, "oxygen") !== "good") emitLine("lowOxygen");
   }
-  if (state.radiation > 50) emitLine("highRadiation");
+  if (state.outposts.some((o) => o.radiation > 50 && crewAt(o).length)) emitLine("highRadiation");
   if (lowestHealth() < 40) emitLine("lowHealth");
   for (const o of state.outposts) {
     const heated = buildings(o).filter((t) => t.building.tempK !== undefined);

@@ -12,7 +12,14 @@ const ROWS = 8;
 
 const SOL_SECONDS = 120;        // one Mars sol in real seconds
 const POWER_CAPACITY = 200;     // base battery size (Battery Banks add more)
-const BASE_RADIATION = 35;      // % exposure with no protection
+const BASE_RADIATION = 35;      // % exposure with no protection, at Gale Crater (Curiosity's measured dose)
+// Surface dose against surface pressure: Guo et al. (2017), JGR Planets 122,
+// 329-341, Fig. 2b, total dose rate in water at solar modulation 500 MV,
+// D = 217.82 - 0.027 P (µGy/day, P in Pa), fitted over 700-950 Pa.
+const DOSE_FIT = { c0: 217.82, c1: -0.027 };
+// Gale Crater's mean surface pressure in the same model and season as the
+// sites' (Mars Climate Database v6.2, Ls 0°, at Curiosity's landing site).
+const GALE_PRESSURE_PA = 853.0;
 const FLARE_RADIATION = 40;     // % exposure added during a solar flare
 
 // Temperatures, in kelvin; the UI shows °C. Heated buildings (those with
@@ -332,7 +339,7 @@ const TIPS = [
   },
   {
     id: "flareShield",
-    when: (s, o) => hasEffect(siteOf(o), "flare") && s.radiation > 25 && buildingUnlocked("shield") && !builtOf(o, "shield").length,
+    when: (s, o) => hasEffect(siteOf(o), "flare") && o.radiation > 25 && buildingUnlocked("shield") && !builtOf(o, "shield").length,
     text: "Flares are no joke. A Radiation Shield, or regolith piled over any building, takes the edge off.",
   },
   {

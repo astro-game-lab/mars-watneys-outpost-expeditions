@@ -359,7 +359,7 @@ function endGame(result, cause) {
   $("end-debrief").innerHTML = debrief;
   $("end-stats").textContent =
     `${DIFFICULTIES[state.difficulty].name} · Buildings: ${state.outposts.reduce((n, o) => n + o.tiles.length, 0)} · Credits earned: ${fmt(state.creditsEarned)} · ` +
-    `Radiation: ${Math.round(state.radiation)}% · Highest dose: ${Math.round(100 * Math.max(0, ...state.crewMembers.map((m) => m.dose)) / DOSE_LIMIT)}% of the limit · ` +
+    `Radiation: ${Math.round(homeOutpost().radiation)}% · Highest dose: ${Math.round(100 * Math.max(0, ...state.crewMembers.map((m) => m.dose)) / DOSE_LIMIT)}% of the limit · ` +
     `Seed ${state.seed}`;
   const next = win && i < MISSIONS.length - 1 ? MISSIONS[i + 1] : null;
   $("end-next").hidden = !next;
