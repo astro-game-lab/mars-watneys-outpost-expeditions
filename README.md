@@ -28,7 +28,7 @@ The eight existing missions move to real sites across Mars, keeping what each te
 
 | | |
 | --- | --- |
-| **The campaign** | *First Night* (storage), *Ice Line* (water from the ground), *Thin Air* (oxygen from the atmosphere), *Dust Season* (nuclear power), *Long Night* (heating through a polar winter night), *Flare Watch* (radiation shielding and dose), *Crew Rotation* (life support for a growing crew), and *The Outpost*, which combines them all on a fresh random map each run. Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. The intro screen tells the story and explains the loop. Progress is saved in the browser. |
+| **The campaign** | *First Night* (storage), *Ice Line* (water from the ground), *Thin Air* (oxygen from the atmosphere), *Dust Season* (nuclear power), *Long Night* (heating through a polar winter night), *Flare Watch* (radiation shielding and dose), *Crew Rotation* (life support for a growing crew), and *The Outpost*, which combines them all on a fresh random map each run. Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. The intro screen tells the story and explains the loop. Progress is saved in the browser, and so is the mission in progress: it's saved as each sol starts and when you leave the tab, and the mission screen offers to continue it. |
 | **Difficulty** | *Normal*, *Hard* and *Martian*, unlocked once *The Outpost* is won. They raise crew consumption, cut starting water, food and oxygen, and bring events more often. |
 | **The outpost** | Most missions start with two Habitats, a Science Lab and a Solar Array, on a handmade map or one generated from the mission's seed. Build outward from it onto regolith, rock, ice and high-resource tiles; impassable tiles block you. Every building has to connect to the outpost, Science Labs have to touch a Habitat, and you can't demolish a building if that would split the outpost in two or leave the crew without beds. You can bury any building under regolith for passive shielding. Every building takes crew time to build, shown as a faint sprite with a 🔨 marker ringed by its progress, and you can cancel one for a full refund until it's done. The crew also repair micrometeorite damage, clean Solar Arrays and reinforce buildings, one job each at a time. The HUD shows who's busy and how many jobs are waiting. |
 | **Resources** | Water, food, oxygen, power, materials and credits. Each building produces and consumes them at fixed per-second rates. When power or water runs short, buildings are served by priority: *critical* first, then *normal*, then *low*. Life support is critical and science is low by default, and you can change any building's priority or switch it off (except Habitats). Power is capped by battery capacity. |
@@ -37,9 +37,9 @@ The eight existing missions move to real sites across Mars, keeping what each te
 | **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. |
 | **Winning** | Each mission has its own objectives: reach a sol, earn credits, grow the crew, store water, or bring radiation down. Every mission is lost if any crew member dies or Watney reaches the career dose limit, and some also end on a blackout or a deadline. |
 
-What isn't here yet: saving a mission in progress, settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
+What isn't here yet: settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
 
-The simulation is deterministic. A seeded generator drives all randomness, and the simulation runs on a fixed timestep. So the same seed plus the same moves replays the same mission. The seed is shown on the end screen, and `?seed=N` in the URL replays a map in *The Outpost*. The simulation is separate from the UI and runs headless under Node, but its units are abstract. See [`docs/PHYSICS.md`](docs/PHYSICS.md#conventions).
+The simulation is deterministic. A seeded generator drives all randomness, the simulation runs on a fixed timestep, and its one trigonometric function is computed from basic arithmetic so every browser rounds it the same way. So the same seed plus the same moves replays the same mission, in any browser. Every player action is a logged command. The seed is shown on the end screen, and `?seed=N` in the URL replays a map in *The Outpost*. The simulation is separate from the UI and runs headless under Node, but its units are abstract. See [`docs/PHYSICS.md`](docs/PHYSICS.md#conventions).
 
 ## The science
 
@@ -92,13 +92,16 @@ favicon.ico       browser-tab icon (16, 32, 48 px)
 js/data.js        every balance number, terrain, buildings, events, difficulty, Watney's lines
 js/missions.js    the campaign: maps, objectives, briefings, and the intro story
 js/rng.js         the seeded random number generator
+js/detmath.js     sine and cosine from basic arithmetic, the same in every browser
 js/hexmap.js      odd-r hex grid, neighbours, connectivity
 js/state.js       game state, build / reinforce / demolish rules
 js/events.js      random events and timed effects
 js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
+js/commands.js    act(): every player action, checked, applied and logged
+js/save.js        saving and restoring a mission in progress
 js/render.js      canvas drawing, layout and picking, cached static layer, night overlay, crew
 js/ui.js          HUD, objectives, build panel, messages
-js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress
+js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress and saved game
 js/main.js        entry point, fixed-step frame loop, input, seeds
 sprites/          building sprites (SVG)
 assets/           map background
@@ -107,7 +110,7 @@ tests/            Node tests of the simulation and the UI's logic, run headless,
 
 The scripts are classic `<script>` tags that share one global scope. **The order in `index.html` matters.** Tune the game in `js/data.js` and the missions in `js/missions.js`. The rest of the code shouldn't contain balance numbers.
 
-The simulation (`js/data.js` through `js/simulation.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests can run it under Node without a browser.
+The simulation (`js/data.js` through `js/save.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests can run it under Node without a browser.
 
 ### Deployment
 

@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- A mission in progress is saved in the browser: when it begins, as each sol starts, and
+  when you leave the tab. The mission screen offers to continue it, exactly where it was.
+  Winning or losing clears the save. A save from an older version says so, and starting
+  a mission replaces it.
 - Every player action is now a command, checked, applied and logged in one place
   (`js/commands.js`), from the panel and the test bot alike. That log is what saves and
   replays will be built on. Nothing changes for the player, except that a refused action
