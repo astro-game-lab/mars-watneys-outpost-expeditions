@@ -55,7 +55,9 @@ The numbers are a game economy, not a life-support model. [`docs/PHYSICS.md`](do
 | Click a building | Info, shortage priority, reinforce, clean, demolish; cancel a construction site |
 | Right-click / `Esc` | Close the panel, or go back to the outpost from an overlay |
 | `Space` | Pause |
-| `1` / `2` / `3` | Speed 1× / 2× / 4× |
+| `1` / `2` / `3` | Speed 1× / 2× / 4× (and `4`: 16×, while watching a replay) |
+| Drag the map, arrow keys or `W` `A` `S` `D` | Pan a map bigger than the screen; the minimap in the corner shows where you are, and a click on it jumps there |
+| `Home` | Back to the outpost |
 | `H` | How to play |
 | `M` | Missions |
 
@@ -99,7 +101,8 @@ js/events.js      random events and timed effects
 js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
 js/commands.js    act(): every player action, checked, applied and logged; replays and their checkpoints
 js/save.js        saving and restoring a mission in progress
-js/render.js      canvas drawing, layout and picking, cached static layer, night overlay, crew
+js/view.js        map geometry: tile positions, picking, pan limits, chunks
+js/render.js      canvas drawing through a panning camera, chunked static layer, minimap, night overlay, crew
 js/ui.js          HUD, objectives, build panel, messages
 js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress and saved game
 js/main.js        entry point, fixed-step frame loop, input, seeds

@@ -27,6 +27,11 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- The map is drawn at a fixed tile size, with no zoom, and a map bigger than the screen
+  pans: drag it, or use the arrow keys or WASD, and `Home` comes back to the outpost. A
+  minimap shows the whole site. Today's missions still fit the screen, so nothing pans
+  yet, but their tiles are now the same size on every screen: smaller than before on a
+  large one. `?debugsite=big` tries it on a generated 96 × 64 site.
 - Replays: watch a finished mission again from the end screen, at up to 16× speed, with a
   timeline to jump around. Save it as a small file, and load it in any browser from the
   mission screen, or from a `?replay=<url>` link. A replay that comes out differently,
