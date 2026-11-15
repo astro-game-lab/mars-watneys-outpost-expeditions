@@ -1,4 +1,11 @@
 // Canvas rendering (tile drawing from tile-game-demo) + night, markers, crew.
+//
+// The map is drawn at a fixed hex size, HEX_SIZE, through a camera that pans:
+// there's no zoom. js/view.js has the geometry. Terrain, outlines and sprites
+// are cached in chunks of 16 × 16 tiles, each on its own off-screen canvas;
+// only the chunks in view are drawn, and a chunk is redrawn only when its
+// signature says something in it changed. Markers, highlights, crew and the
+// night are drawn each frame, for the tiles in view.
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -13,71 +20,91 @@ const SPRITES = Object.fromEntries(BUILD_ORDER.map((k) => {
   return [k, img];
 }));
 
-// ---------- Layout ----------
-// Pointy-top hexes in odd-r offset layout; js/hexmap.js has the grid itself.
-const SQRT3 = Math.sqrt(3);
-const view = { size: 40, originX: 0, originY: 0 };
+// ---------- Layout and the camera ----------
+const HEX_SIZE = 34;     // px, centre to corner: an 11 × 8 map fits a 1366 × 768 screen beside the HUD
+const PAN_MARGIN = 24;   // px a big map may pan past its edge, so edge tiles clear the HUD and clock
+const view = {
+  size: HEX_SIZE,
+  x: 0, y: 0,            // the camera: the map pixel drawn at the screen's top-left
+  area: { left: 0, top: 0, right: 0, bottom: 0 },   // where the map shows, clear of the HUD and clock
+  anim: null,            // { fromX, fromY, toX, toY, start, ms } while panTo() eases
+};
 
+// A tile's centre, in map pixels and on screen.
+const tileMapCenter = (t) => hexCenter(view.size, t.col, t.row);
 function tileCenter(t) {
-  return {
-    x: view.originX + SQRT3 * view.size * (t.col + 0.5 * (t.row & 1)),
-    y: view.originY + 1.5 * view.size * t.row,
-  };
+  const p = tileMapCenter(t);
+  return { x: p.x - view.x, y: p.y - view.y };
 }
 
-// Pixel -> axial (fractional) -> cube round -> odd-r offset.
+// The tile under a screen pixel, or null.
 function tileFromPixel(x, y) {
-  const px = x - view.originX;
-  const py = y - view.originY;
-  const q = ((SQRT3 / 3) * px - (1 / 3) * py) / view.size;
-  const r = ((2 / 3) * py) / view.size;
-  const s = -q - r;
-
-  let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s);
-  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
-  if (dq > dr && dq > ds) rq = -rr - rs;
-  else if (dr > ds) rr = -rq - rs;
-
-  const col = rq + (rr - (rr & 1)) / 2;
-  return tileAt(focusSite(), col, rr);
+  const h = hexAt(view.size, x + view.x, y + view.y);
+  return tileAt(focusSite(), h.col, h.row);
 }
 
-// Fit the grid into the area left of the side panels.
-function layoutView(w, h) {
-  const left = Math.min(300, w * 0.3);
-  const availW = w - left - 20;
-  const site = focusSite();
-  const gridW = SQRT3 * (site.cols + 0.5);
-  const gridH = 1.5 * (site.rows - 1) + 2;
-  const place = (size) => {
-    view.size = size;
-    view.originX = left + (availW - gridW * size) / 2 + (SQRT3 / 2) * size;
-    view.originY = (h - gridH * size) / 2 + size;
-  };
-  // The clock box sits over the top-right corner of the screen, and a tile
-  // under it can't be clicked. Shrink the grid, still centred, until none is.
+const siteMapSize = () => mapSize(view.size, focusSite().cols, focusSite().rows);
+const pannable = () => canPan(siteMapSize(), view.area);
+
+// Where the map may show: right of the HUD, left of the clock, inside the window.
+function layoutView() {
+  const hud = document.getElementById("hud").getBoundingClientRect();
   const clock = document.getElementById("clockbox").getBoundingClientRect();
-  const underClock = () => site.tiles.some((t) => {
-    const { x, y } = tileCenter(t), r = view.size * 0.6;
-    return x + r > clock.left && x - r < clock.right && y + r > clock.top && y - r < clock.bottom;
-  });
-  let size = Math.min((availW * 0.95) / gridW, (h * 0.85) / gridH);
-  place(size);
-  for (let i = 0; i < 40 && underClock(); i++) place(size *= 0.97);
+  view.area = {
+    left: hud.right + 8, top: 8,
+    right: Math.min(window.innerWidth - 8, clock.left - 8), bottom: window.innerHeight - 8,
+  };
+  setCamera(view.x, view.y);
+}
+
+// Put the camera at x, y, within what the map allows.
+function setCamera(x, y) {
+  const c = clampCamera({ x, y }, siteMapSize(), view.area, PAN_MARGIN);
+  view.x = c.x;
+  view.y = c.y;
+}
+
+function panBy(dx, dy) {
+  view.anim = null;
+  setCamera(view.x + dx, view.y + dy);
+}
+
+// Centre the view on a map pixel, easing there over `ms` (0: at once).
+function panTo(x, y, ms = 350) {
+  const to = clampCamera(cameraCentredOn(x, y, view.area), siteMapSize(), view.area, PAN_MARGIN);
+  if (!ms) {
+    view.anim = null;
+    view.x = to.x;
+    view.y = to.y;
+    return;
+  }
+  view.anim = { fromX: view.x, fromY: view.y, toX: to.x, toY: to.y, start: performance.now(), ms };
+}
+
+function panToTile(t, ms) {
+  const p = tileMapCenter(t);
+  panTo(p.x, p.y, ms);
+}
+
+// Centre on the outpost in focus: the middle of its buildings.
+function recentre(ms = 350) {
+  const list = buildings(focusOutpost());
+  if (!list.length) return;
+  const ps = list.map(tileMapCenter);
+  panTo(ps.reduce((s, p) => s + p.x, 0) / ps.length, ps.reduce((s, p) => s + p.y, 0) / ps.length, ms);
+}
+
+function stepCamera(now) {
+  const a = view.anim;
+  if (!a) return;
+  const k = Math.min(1, (now - a.start) / a.ms);
+  const e = k * k * (3 - 2 * k);   // ease in and out
+  view.x = a.fromX + (a.toX - a.fromX) * e;
+  view.y = a.fromY + (a.toY - a.fromY) * e;
+  if (k >= 1) view.anim = null;
 }
 
 const astronauts = [];
-
-// Performance: everything that rarely changes (background, terrain, expansion
-// outlines, reinforcement rings, building sprites) is drawn once into an
-// off-screen "static layer" and only redrawn when its signature changes.
-const staticLayer = document.createElement("canvas");
-const sctx = staticLayer.getContext("2d");
-let staticKey = "";
-
-// Building sprites pre-rasterised to bitmaps at the current tile size,
-// so SVGs aren't re-scaled on every draw.
-const spriteCache = {};   // type -> { key, canvas, w, h }
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -86,7 +113,7 @@ function resizeCanvas() {
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  layoutView(w, h);
+  layoutView();
 }
 
 function hexPath(cx, cy, radius, c = ctx) {
@@ -101,17 +128,26 @@ function hexPath(cx, cy, radius, c = ctx) {
   c.closePath();
 }
 
-function drawBackground(c, w, h) {
-  if (!bg.complete || !bg.naturalWidth) {
-    c.fillStyle = "#6b3a22";
-    c.fillRect(0, 0, w, h);
+// The background: behind a map that fits the screen, the image covers the
+// screen, as it always has. Behind a big map, it's stretched over the map and
+// its margin, and scrolls with it. Step 9 gives each site its own image.
+function drawBackground(w, h) {
+  ctx.fillStyle = "#3b2014";
+  ctx.fillRect(0, 0, w, h);
+  if (!bg.complete || !bg.naturalWidth) return;
+  if (!pannable()) {
+    const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+    const dw = bg.naturalWidth * scale, dh = bg.naturalHeight * scale;
+    ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
     return;
   }
-  const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
-  const dw = bg.naturalWidth * scale;
-  const dh = bg.naturalHeight * scale;
-  c.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  const m = siteMapSize(), pad = PAN_MARGIN * 2;
+  ctx.drawImage(bg, -pad - view.x, -pad - view.y, m.w + 2 * pad, m.h + 2 * pad);
 }
+
+// Building sprites pre-rasterised to bitmaps at the tile size,
+// so SVGs aren't re-scaled on every draw.
+const spriteCache = {};   // type -> { key, canvas, w, h }
 
 // Bitmap of a building sprite sized for the current hex size and DPR.
 function spriteBitmap(type) {
@@ -155,9 +191,9 @@ function dustyBitmap(sp, step) {
   return entry.canvas;
 }
 
-// Static part of a tile: terrain, outline, expansion hint, berm, sprite.
-function drawTileStatic(c, t) {
-  const { x, y } = tileCenter(t);
+// Static part of a tile, centred at x, y: terrain, outline, expansion hint
+// (`hint`: a free tile the outpost can grow onto), berm, sprite.
+function drawTileStatic(c, t, x, y, hint) {
   const size = view.size;
 
   hexPath(x, y, size, c);
@@ -170,7 +206,7 @@ function drawTileStatic(c, t) {
   c.stroke();
 
   // Show where the outpost can expand
-  if (!t.building && canPlaceOn(focusSite(), t)) {
+  if (hint) {
     hexPath(x, y, size * 0.85, c);
     c.setLineDash([4, 4]);
     c.strokeStyle = "rgba(160, 255, 190, 0.45)";
@@ -200,31 +236,79 @@ function drawTileStatic(c, t) {
   }
 }
 
+// ---------- The chunked static layer ----------
 const TERRAIN_CODE = Object.fromEntries(Object.keys(TERRAIN).map((k, i) => [k, i]));
 const BUILDING_CODE = Object.fromEntries(BUILD_ORDER.map((k, i) => [k, i]));
+const CHUNK_PAD = 6;              // px drawn past a chunk's hexes: outlines and berms
+const chunkCache = new Map();     // "site:cx,cy" → { canvas, sig, used }
+let chunkFrame = 0;
 
-// Changes whenever anything drawn into the static layer would change,
-// including the terrain, which differs between missions and seeds.
-function staticSignature() {
-  let sig = `${canvas.width}x${canvas.height}|${view.size}|${bg.complete && bg.naturalWidth ? 1 : 0}|`;
-  for (const k of BUILD_ORDER) sig += SPRITES[k].naturalWidth ? 1 : 0;
-  for (const t of focusSite().tiles) {
-    const b = t.building;
-    sig += `${TERRAIN_CODE[t.terrain]}:`;
-    sig += b ? `${BUILDING_CODE[b.type]}${b.reinforced ? "r" : ""}${b.disabled > 0 ? "d" : ""}${b.priority === "off" ? "o" : ""}${b.construct > 0 ? "c" : ""}${b.dust !== undefined ? `u${dustStep(b)}` : ""},` : ".,";
+// Changes whenever anything drawn into a chunk would change: the tile size and
+// pixel ratio, which sprites have loaded, and each tile's terrain, building
+// state and expansion hint. The hint depends on the neighbours, which may be
+// in the next chunk, so it's part of the signature in its own right.
+function chunkSignature(site, cx, cy, prefix) {
+  const { col0, col1, row0, row1 } = chunkTiles(cx, cy, site.cols, site.rows);
+  let sig = prefix;
+  for (let row = row0; row < row1; row++) {
+    for (let col = col0; col < col1; col++) {
+      const t = site.tiles[row * site.cols + col], b = t.building;
+      sig += `${TERRAIN_CODE[t.terrain]}:`;
+      sig += b ? `${BUILDING_CODE[b.type]}${b.reinforced ? "r" : ""}${b.disabled > 0 ? "d" : ""}${b.priority === "off" ? "o" : ""}${b.construct > 0 ? "c" : ""}${b.dust !== undefined ? `u${dustStep(b)}` : ""},`
+        : canPlaceOn(site, t) ? "+," : ".,";
+    }
   }
   return sig;
 }
 
-function rebuildStaticLayer(w, h) {
+function drawChunk(entry, site, cx, cy, b) {
   const dpr = window.devicePixelRatio || 1;
-  if (staticLayer.width !== canvas.width || staticLayer.height !== canvas.height) {
-    staticLayer.width = canvas.width;
-    staticLayer.height = canvas.height;
+  const w = Math.ceil(b.w * dpr), h = Math.ceil(b.h * dpr);
+  if (entry.canvas.width !== w || entry.canvas.height !== h) {
+    entry.canvas.width = w;
+    entry.canvas.height = h;
   }
-  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawBackground(sctx, w, h);
-  for (const t of focusSite().tiles) drawTileStatic(sctx, t);
+  const c = entry.canvas.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.setTransform(dpr, 0, 0, dpr, -b.x * dpr, -b.y * dpr);   // draw in map pixels
+  const { col0, col1, row0, row1 } = chunkTiles(cx, cy, site.cols, site.rows);
+  for (let row = row0; row < row1; row++) {
+    for (let col = col0; col < col1; col++) {
+      const t = site.tiles[row * site.cols + col], p = hexCenter(view.size, col, row);
+      drawTileStatic(c, t, p.x, p.y, !t.building && canPlaceOn(site, t));
+    }
+  }
+}
+
+// Draw the chunks in view, redrawing any whose signature changed. The cache
+// keeps about twice as many chunks as are in view: a 16 × 16 chunk is about
+// 1 000 × 900 px, so a few dozen would already run to hundreds of megabytes.
+function drawChunks(site, w, h) {
+  chunkFrame++;
+  const prefix = `${window.devicePixelRatio || 1}|${view.size}|${BUILD_ORDER.map((k) => (SPRITES[k].naturalWidth ? 1 : 0)).join("")}|`;
+  const vc = visibleChunks(view.size, view, w, h, site.cols, site.rows);
+  let shown = 0;
+  for (let cy = vc.cy0; cy < vc.cy1; cy++) {
+    for (let cx = vc.cx0; cx < vc.cx1; cx++) {
+      const key = `${site.id}:${cx},${cy}`, sig = chunkSignature(site, cx, cy, prefix);
+      const b = chunkBounds(view.size, cx, cy, site.cols, site.rows, CHUNK_PAD);
+      let entry = chunkCache.get(key);
+      if (!entry) chunkCache.set(key, (entry = { canvas: document.createElement("canvas"), sig: null, used: 0 }));
+      if (entry.sig !== sig) {
+        drawChunk(entry, site, cx, cy, b);
+        entry.sig = sig;
+      }
+      entry.used = chunkFrame;
+      ctx.drawImage(entry.canvas, b.x - view.x, b.y - view.y, b.w, b.h);
+      shown++;
+    }
+  }
+  const cap = Math.max(8, 2 * shown);
+  if (chunkCache.size > cap) {
+    const oldest = [...chunkCache].sort((a, b2) => a[1].used - b2[1].used);
+    for (const [key] of oldest.slice(0, chunkCache.size - cap)) chunkCache.delete(key);
+  }
 }
 
 // Per-frame part of a tile: hover tint and status marker.
@@ -297,7 +381,8 @@ function drawHighlight(t, color, width, glow) {
   ctx.restore();
 }
 
-// Crew members wander between buildings. Walker 0 is Watney. Purely cosmetic,
+// Crew members wander between buildings, in map pixels so they pan with the
+// map. Walker 0 is Watney. Purely cosmetic,
 // with its own generator so it can never change what the simulation draws.
 const CREW_SPRITES = ["👨‍🚀", "👩‍🚀"];  // avoid 🧑‍🚀: not supported by older emoji fonts
 const crewRng = createRng(0x5eed);
@@ -314,7 +399,7 @@ function updateAstronauts(dt) {
   for (const m of crew) {
     if (astronauts.some((a) => a.arrival === m.arrival)) continue;
     const home = list.find((t) => t.building.type === "habitat") || list[0];
-    const c = tileCenter(home);
+    const c = tileMapCenter(home);
     astronauts.push({ arrival: m.arrival, x: c.x, y: c.y + view.size * 0.45, target: null, wait: 0 });
   }
 
@@ -323,7 +408,7 @@ function updateAstronauts(dt) {
     const job = jobOf.get(a.arrival);
     if (job) { a.target = tileOf(job.tile); a.wait = 0.5; }   // off to work
     else if (!a.target || !a.target.building) a.target = pick();
-    const c = tileCenter(a.target);
+    const c = tileMapCenter(a.target);
     const tx = c.x, ty = c.y + view.size * 0.45;
     const dx = tx - a.x, dy = ty - a.y;
     const dist = Math.hypot(dx, dy);
@@ -346,7 +431,7 @@ function drawAstronauts(time) {
   ctx.shadowBlur = 4;
   for (const a of astronauts) {
     const bob = Math.sin(time * 8 + a.arrival * 1.7) * 1.5;
-    ctx.fillText(CREW_SPRITES[a.arrival % CREW_SPRITES.length], a.x, a.y + bob);
+    ctx.fillText(CREW_SPRITES[a.arrival % CREW_SPRITES.length], a.x - view.x, a.y - view.y + bob);
   }
   ctx.shadowBlur = 0;
 }
@@ -369,13 +454,14 @@ function drawNight(w, h) {
 function render(time) {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const key = staticSignature();
-  if (key !== staticKey) {
-    rebuildStaticLayer(w, h);
-    staticKey = key;
+  const site = focusSite();
+  stepCamera(performance.now());
+  drawBackground(w, h);
+  drawChunks(site, w, h);
+  const vt = visibleTiles(view.size, view, w, h, site.cols, site.rows);
+  for (let row = vt.row0; row < vt.row1; row++) {
+    for (let col = vt.col0; col < vt.col1; col++) drawTileDynamic(site.tiles[row * site.cols + col]);
   }
-  ctx.drawImage(staticLayer, 0, 0, w, h);
-  for (const t of focusSite().tiles) drawTileDynamic(t);
   drawNight(w, h);
   drawAstronauts(time);
   if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain) {

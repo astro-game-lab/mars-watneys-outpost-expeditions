@@ -41,6 +41,7 @@ function resetView() {
   resetTips();
   hideScreen("end");
   selectTile(null);
+  recentre(0);           // the view starts on the outpost
 }
 
 let endShown = false;          // the end screen for this mission has been shown
@@ -130,6 +131,7 @@ window.addEventListener("pagehide", writeSave);
 buildHud();
 newGame(progress.last);   // the backdrop behind the first screen
 resizeCanvas();
+recentre(0);              // now the screen's size is known
 if (progress.seenIntro) showMissions();
 else showIntro();
 loadReplayFromUrl();
