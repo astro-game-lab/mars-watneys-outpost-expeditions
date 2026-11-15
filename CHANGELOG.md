@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- The outside-temperature curve uses a cosine built from basic arithmetic
+  (`js/detmath.js`), so a seed plays out bit for bit the same in every browser.
+  JavaScript's own `Math.cos` may round differently from one engine to another.
+  Temperatures move by at most 3e-15 K, and no mission's outcome changes.
 - Each crew member now lives at an outpost. They work, eat, drink, breathe and sleep
   there, and an empty store harms only the crew who draw on it. With one outpost,
   nothing changes. The crew roster names each member's outpost once there's more than one.

@@ -6,8 +6,17 @@
 // files. Add a function here when a step first needs it, with its tests.
 //
 // detSin and detCos follow fdlibm (FreeBSD msun: e_rem_pio2.c, k_sin.c,
-// k_cos.c), © 1993 Sun Microsystems, used under its permission notice; see
-// ATTRIBUTIONS.md. The argument is reduced to r in [−π/4, π/4] by
+// k_cos.c), whose constants and kernels are used under this notice (see
+// ATTRIBUTIONS.md):
+//
+//   Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+//   Developed at SunPro, a Sun Microsystems, Inc. business.
+//   Permission to use, copy, modify, and distribute this
+//   software is freely granted, provided that this notice
+//   is preserved.
+//
+// The argument is reduced to r in [−π/4, π/4] by
 // subtracting n·π/2, with π/2 split in three parts so the subtraction loses
 // nothing, and the result comes from fdlibm's minimax polynomials for sin and
 // cos on that interval.
