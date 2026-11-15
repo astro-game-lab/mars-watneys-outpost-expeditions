@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 function outpost(difficulty = "normal", mission = "the-outpost") {
@@ -73,57 +73,57 @@ test("Crew Rotation lands someone every sol", () => {
 test("a building goes only on a free, passable tile next to the outpost", () => {
   const sim = outpost();
   const { state } = sim;
-  const occupied = state.tiles.find((t) => t.building);
-  assert.equal(sim.buildBlocker("solar", occupied), "Must be next to the outpost");
-  const far = state.tiles.find((t) => !t.building && t.terrain !== "impassable" && !sim.canPlaceOn(t));
-  assert.equal(sim.buildBlocker("solar", far), "Must be next to the outpost");
-  const rock = state.tiles.find((t) => sim.canPlaceOn(t));
+  const occupied = state.sites[0].tiles.find((t) => t.building);
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", occupied), "Must be next to the outpost");
+  const far = state.sites[0].tiles.find((t) => !t.building && t.terrain !== "impassable" && !sim.canPlaceOn(home(sim).site, t));
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", far), "Must be next to the outpost");
+  const rock = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   rock.terrain = "impassable";
-  assert.equal(sim.buildBlocker("solar", rock), "Must be next to the outpost");
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", rock), "Must be next to the outpost");
 });
 
 test("a Science Lab has to touch a Habitat", () => {
   const sim = outpost();
   const { state } = sim;
-  const away = state.tiles.find((t) => sim.canPlaceOn(t) && !sim.touchesHabitat(t));
-  assert.equal(sim.buildBlocker("lab", away), "Must touch a Habitat");
-  assert.equal(sim.buildBlocker("solar", away), null);
+  const away = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t) && !sim.touchesHabitat(home(sim).site, t));
+  assert.equal(sim.buildBlocker(home(sim).site, "lab", away), "Must touch a Habitat");
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", away), null);
 });
 
 test("building costs what it says, and refuses when it can't be afforded", () => {
   const sim = outpost();
   const { state, BUILDINGS } = sim;
-  const t = state.tiles.find((t) => sim.canPlaceOn(t));
+  const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   const before = { ...state.resources };
-  assert.ok(sim.build("nuclear", t));
+  assert.ok(sim.build(home(sim).site, "nuclear", t));
   for (const [k, v] of Object.entries(BUILDINGS.nuclear.cost)) assert.equal(before[k] - state.resources[k], v, k);
-  const next = state.tiles.find((t) => sim.canPlaceOn(t));
+  const next = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   state.resources.credits = BUILDINGS.nuclear.cost.credits - 1;
-  assert.equal(sim.buildBlocker("nuclear", next), "Not enough resources");
-  assert.equal(sim.build("nuclear", next), false);
+  assert.equal(sim.buildBlocker(home(sim).site, "nuclear", next), "Not enough resources");
+  assert.equal(sim.build(home(sim).site, "nuclear", next), false);
 });
 
 test("a mission's building list is enforced", () => {
   const sim = outpost("normal", "first-night");
-  const t = sim.state.tiles.find((t) => sim.canPlaceOn(t));
-  assert.equal(sim.buildBlocker("nuclear", t), "Not available in this mission");
-  assert.equal(sim.buildBlocker("solar", t), null);
+  const t = home(sim).site.tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
+  assert.equal(sim.buildBlocker(home(sim).site, "nuclear", t), "Not available in this mission");
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", t), null);
 });
 
 test("reinforcing costs its materials, once, and not on a site", () => {
   const sim = outpost();
   const { state, REINFORCE } = sim;
-  const hab = state.tiles.find((t) => t.building && t.building.type === "habitat");
+  const hab = state.sites[0].tiles.find((t) => t.building && t.building.type === "habitat");
   const mats = state.resources.materials;
-  assert.ok(sim.reinforce(hab));
+  assert.ok(sim.reinforce(home(sim).site, hab));
   assert.equal(mats - state.resources.materials, REINFORCE.cost.materials);
-  assert.equal(sim.reinforceBlocker(hab), "Already being reinforced");
-  const site = state.tiles.find((t) => sim.canPlaceOn(t));
-  sim.build("solar", site);
-  assert.equal(sim.reinforceBlocker(site), "Still under construction");
+  assert.equal(sim.reinforceBlocker(home(sim).site, hab), "Already being reinforced");
+  const site = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
+  sim.build(home(sim).site, "solar", site);
+  assert.equal(sim.reinforceBlocker(home(sim).site, site), "Still under construction");
   state.resources.materials = 0;
-  const lab = state.tiles.find((t) => t.building && t.building.type === "lab");
-  assert.equal(sim.reinforceBlocker(lab), "Not enough materials");
+  const lab = state.sites[0].tiles.find((t) => t.building && t.building.type === "lab");
+  assert.equal(sim.reinforceBlocker(home(sim).site, lab), "Not enough materials");
 });
 
 // ---------- Winning and losing ----------
@@ -168,7 +168,7 @@ test("a death outranks a win on the same step", () => {
   sim.state.creditsEarned = 4000;
   sim.state.time = 7 * sim.SOL_SECONDS - sim.SIM_STEP;
   sim.state.crewMembers[0].health = 1e-3;
-  for (const t of sim.state.tiles) if (t.building && t.building.type === "habitat") t.building.tempK = 200;   // freezing
+  for (const t of home(sim).site.tiles) if (t.building && t.building.type === "habitat") t.building.tempK = 200;   // freezing
   sim.updateGame();
   assert.equal(sim.state.over, "lose");
   assert.equal(sim.state.endCause, "health");
@@ -203,7 +203,7 @@ test("stored power never exceeds capacity, and a Battery Bank raises it", () => 
   state.resources.power = POWER_CAPACITY;
   sim.updateGame();
   assert.ok(state.resources.power <= POWER_CAPACITY);
-  const t = state.tiles.find((t) => sim.canPlaceOn(t));
+  const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   buildNow(sim, "battery", t);
   sim.refreshFlows();
   assert.equal(state.powerCapacity, POWER_CAPACITY + BUILDINGS.battery.storage);
@@ -227,7 +227,7 @@ test("a resource's status turns to warning and critical as its time left runs sh
 
 test("each extra crew member makes every Science Lab CREW_SCIENCE_BONUS more productive", () => {
   const sim = outpost();
-  const lab = sim.state.tiles.find((t) => t.building && t.building.type === "lab");
+  const lab = home(sim).site.tiles.find((t) => t.building && t.building.type === "lab");
   const one = sim.outputMultiplier(lab);
   sim.addCrewMember();
   sim.addCrewMember();
@@ -237,7 +237,7 @@ test("each extra crew member makes every Science Lab CREW_SCIENCE_BONUS more pro
 test("terrain bonuses multiply output", () => {
   const sim = outpost();
   const { state, BUILDINGS } = sim;
-  const t = state.tiles.find((t) => sim.canPlaceOn(t));
+  const t = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   buildNow(sim, "water", t);
   t.terrain = "regolith";
   const base = sim.outputMultiplier(t);

@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 // The Outpost with no random events, at midday.
@@ -17,7 +17,7 @@ function calm(difficulty = "normal") {
 
 test("a dust storm cuts solar output to 30% while it lasts, then ends on time", () => {
   const sim = calm();
-  const solar = sim.state.tiles.find((t) => t.building && t.building.type === "solar");
+  const solar = home(sim).site.tiles.find((t) => t.building && t.building.type === "solar");
   const clear = sim.outputMultiplier(solar);
   sim.EVENTS.dust();
   assert.ok(Math.abs(sim.outputMultiplier(solar) - 0.3 * clear) < 1e-12);
@@ -49,7 +49,7 @@ test("a solar flare adds FLARE_RADIATION to the exposure", () => {
 
 test("a pump failure halves Water Extractor output", () => {
   const sim = calm();
-  const t = sim.state.tiles.find((t) => !sim.buildBlocker("water", t));
+  const t = home(sim).site.tiles.find((t) => !sim.buildBlocker(home(sim).site, "water", t));
   buildNow(sim, "water", t);
   const before = sim.outputMultiplier(t);
   sim.EVENTS.failure();
@@ -60,13 +60,13 @@ test("a micrometeorite hits a finished building, never a construction site", () 
   const sim = calm();
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e4;
-  const sites = state.tiles.filter((t) => sim.canPlaceOn(t)).slice(0, 4);
-  for (const t of sites) assert.ok(sim.build("battery", t));
+  const sites = state.sites[0].tiles.filter((t) => sim.canPlaceOn(home(sim).site, t)).slice(0, 4);
+  for (const t of sites) assert.ok(sim.build(home(sim).site, "battery", t));
   for (let i = 0; i < 50; i++) {
     sim.EVENTS.meteor();
     assert.ok(sites.every((t) => t.building.disabled === 0), "a site was hit");
   }
-  assert.ok(state.tiles.some((t) => t.building && t.building.disabled > 0));
+  assert.ok(state.sites[0].tiles.some((t) => t.building && t.building.disabled > 0));
 });
 
 test("a supply drop adds the mission's supplies to storage, but not to credits earned", () => {
@@ -99,7 +99,7 @@ test("a mission with no events never has one", () => {
   const rng = { ...sim.state.rng };
   for (let i = 0; i < 6000; i++) sim.updateGame();
   assert.equal(sim.state.effects.length, 0);
-  assert.ok(sim.state.tiles.every((t) => !t.building || !(t.building.disabled > 0)));
+  assert.ok(home(sim).site.tiles.every((t) => !t.building || !(t.building.disabled > 0)));
   assert.deepEqual({ ...sim.state.rng }, rng, "no random draws at all");
 });
 

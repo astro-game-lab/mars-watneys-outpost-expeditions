@@ -12,6 +12,11 @@ const ui = {
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused
 };
+
+// The site and outpost the player is looking at. There's one of each for now;
+// which one is in focus is the UI's business, never the simulation's.
+const focusSite = () => state.sites[0];
+const focusOutpost = () => state.outposts[0];
 const fmt = (n) => Math.floor(n).toLocaleString();
 // Temperatures are kelvin in the simulation; shown as °C with a true minus sign.
 const fmtC = (k) => { const c = Math.round(k - 273.15); return `${c < 0 ? "−" : ""}${Math.abs(c)} °C`; };
@@ -230,12 +235,12 @@ function renderRoster() {
     const max = maxHealth(m);
     const doseShare = Math.min(1, m.dose / DOSE_LIMIT);
     const level = m.health < 30 ? "crit" : m.health < 60 ? "warn" : "";
-    const bed = m.bed !== null && m.bed !== undefined ? state.tiles[m.bed] : null;
+    const bed = m.bed ? tileOf(m.bed) : null;
     const cold = bed && bed.building && bed.building.tempK < COLD_K;
     const tip = `${m.name}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
       (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
-      (m.job && state.tiles[m.job.tile].building
-        ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[state.tiles[m.job.tile].building.type].name}` : " · free");
+      (m.job && tileOf(m.job.tile).building
+        ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" title="${tip}">
       <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}</span>
       <div class="bar"><div class="fill ${level}" style="width:${m.health}%"></div><div class="lost" style="width:${100 - max}%"></div></div>
@@ -260,7 +265,7 @@ let panelKind = null;   // the layout the panel was drawn for (panelKindOf)
 function panelKindOf(t) {
   if (!t) return null;
   if (t.building) return t.building.construct > 0 ? "site" : "building";
-  return canPlaceOn(t) ? "build" : "info";
+  return canPlaceOn(focusSite(), t) ? "build" : "info";
 }
 
 function selectTile(t) {
@@ -287,8 +292,8 @@ function renderPanel() {
       ${priorityControl(t)}
       <div class="why">${b.why}</div>
       <div class="actions">
-        <button data-act="cancel" ${cancelBlocker(t) ? "disabled" : ""}
-          title="${cancelBlocker(t) || "Refunds the full cost"}">Cancel (full refund)</button>
+        <button data-act="cancel" ${cancelBlocker(focusSite(), t) ? "disabled" : ""}
+          title="${cancelBlocker(focusSite(), t) || "Refunds the full cost"}">Cancel (full refund)</button>
       </div>`;
     updatePanelLive();
   } else if (t.building) {
@@ -309,19 +314,19 @@ function renderPanel() {
           ${t.building.reinforced
             ? `<span class="bonus">✓ Reinforced (−${REINFORCE.radiation}% rad)</span>`
             : t.building.reinforcing > 0 ? `<span class="bonus" id="reinforce-progress"></span>`
-            : `<button data-act="reinforce" ${reinforceBlocker(t) ? "disabled" : ""}>Reinforce</button>`}
+            : `<button data-act="reinforce" ${reinforceBlocker(focusSite(), t) ? "disabled" : ""}>Reinforce</button>`}
         </div>
         ${t.building.reinforced ? "" : `<div class="ocost">Cost: ${fmtList(REINFORCE.cost)} · ${REINFORCE.work}s of crew work · Radiation −${REINFORCE.radiation}%, no power needed</div>`}
         ${openWhy === "reinforce" ? `<div class="why">${REINFORCE.why}</div>` : ""}
       </div>
       <div class="actions">
-        ${b.solar ? `<button data-act="clean" ${cleanBlocker(t) ? "disabled" : ""}
-          title="${cleanBlocker(t) || `${CLEAN_SECONDS}s of crew work, offline while it's done`}">🧹 Clean panels</button>` : ""}
-        <button data-act="demolish" ${demolishBlocker(t) ? "disabled" : ""}
-          title="${demolishBlocker(t) || "Refunds 50% of the cost"}">Demolish (50% refund)</button>
+        ${b.solar ? `<button data-act="clean" ${cleanBlocker(focusSite(), t) ? "disabled" : ""}
+          title="${cleanBlocker(focusSite(), t) || `${CLEAN_SECONDS}s of crew work, offline while it's done`}">🧹 Clean panels</button>` : ""}
+        <button data-act="demolish" ${demolishBlocker(focusSite(), t) ? "disabled" : ""}
+          title="${demolishBlocker(focusSite(), t) || "Refunds 50% of the cost"}">Demolish (50% refund)</button>
       </div>`;
     updatePanelLive();
-  } else if (canPlaceOn(t)) {
+  } else if (canPlaceOn(focusSite(), t)) {
     panel.innerHTML = `
       <div class="ptitle">🏗️ Build<button class="close" data-act="close">✕</button></div>
       <div class="sub">${terrain}</div>
@@ -340,7 +345,7 @@ function renderPanel() {
 function priorityControl(t) {
   if (!t.building.priority || state.mission.priorities === false) return "";
   const buttons = PRIORITY_ORDER.map((p) => {
-    const blocker = priorityBlocker(t, p);
+    const blocker = priorityBlocker(focusSite(), t, p);
     const on = t.building.priority === p;
     return `<button data-act="priority" data-key="${p}" class="prio-btn ${on ? "selected" : ""}"
       aria-pressed="${on}" ${blocker ? "disabled" : ""} title="${blocker || PRIORITIES[p].tip}">${PRIORITIES[p].name}</button>`;
@@ -350,7 +355,7 @@ function priorityControl(t) {
 
 function buildOption(key, t) {
   const b = spec(key);
-  const blocker = buildBlocker(key, t);
+  const blocker = buildBlocker(focusSite(), key, t);
   const bonus = b.bonus && b.bonus[t.terrain];
   return `
     <div class="opt ${blocker ? "blocked" : ""}">
@@ -380,7 +385,7 @@ function updatePanelLive() {
       live.innerHTML = `<div class="kv"><span>Status</span><span>🔨 ${Math.floor(100 * jobProgress(bld, "construct"))}% · ${workText(bld, "construct", "being built")}</span></div>` +
         `<div class="kv"><span>Work left</span><span>${Math.ceil(bld.construct)}s of crew time</span></div>`;
       const cbtn = document.querySelector('#panel button[data-act="cancel"]');
-      if (cbtn) cbtn.disabled = !!cancelBlocker(t);
+      if (cbtn) cbtn.disabled = !!cancelBlocker(focusSite(), t);
       return;
     }
     const status = bld.disabled > 0 ? `🔧 Damaged · repairs ${Math.floor(100 * jobProgress(bld, "repair"))}% done · ${workText(bld, "repair", "being repaired")}`
@@ -412,7 +417,7 @@ function updatePanelLive() {
       (actual ? `<div class="kv"><span>Output now</span><span>${actual}</span></div>` : "") +
       (drawing ? `<div class="kv"><span>Drawing now</span><span>${drawing}${b.heat ? " incl. heating" : ""}</span></div>` : "") + temp + dust;
     const rbtn = document.querySelector('#panel button[data-act="reinforce"]');
-    if (rbtn) rbtn.disabled = !!reinforceBlocker(t);
+    if (rbtn) rbtn.disabled = !!reinforceBlocker(focusSite(), t);
     const rprog = $("reinforce-progress");
     if (rprog) {
       rprog.textContent = bld.reinforcing > 0
@@ -421,20 +426,20 @@ function updatePanelLive() {
     }
     const dbtn = document.querySelector('#panel button[data-act="demolish"]');
     if (dbtn) {
-      const blocker = demolishBlocker(t);
+      const blocker = demolishBlocker(focusSite(), t);
       dbtn.disabled = !!blocker;
       dbtn.title = blocker || "Refunds 50% of the cost";
     }
     const cbtn = document.querySelector('#panel button[data-act="clean"]');
     if (cbtn) {
-      const blocker = cleanBlocker(t);
+      const blocker = cleanBlocker(focusSite(), t);
       cbtn.disabled = !!blocker;
       cbtn.title = blocker || `Offline for ${CLEAN_SECONDS}s, then the dust is gone`;
     }
   } else {
     // Update affordability of build options without losing the open "Why?"
     for (const btn of document.querySelectorAll('#panel button[data-act="build"]')) {
-      const blocker = buildBlocker(btn.dataset.key, t);
+      const blocker = buildBlocker(focusSite(), btn.dataset.key, t);
       btn.disabled = !!blocker;
       const opt = btn.closest(".opt");
       opt.classList.toggle("blocked", !!blocker);
@@ -450,22 +455,22 @@ $("panel").addEventListener("click", (e) => {
   const act = btn.dataset.act;
   if (act === "close") selectTile(null);
   else if (act === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; renderPanel(); }
-  else if (act === "build" && build(btn.dataset.key, t)) {
+  else if (act === "build" && build(focusSite(), btn.dataset.key, t)) {
     say(`Construction started on the ${BUILDINGS[btn.dataset.key].name}. ${BUILDINGS[btn.dataset.key].work}s of work.`, "good");
     renderPanel();
-  } else if (act === "reinforce" && reinforce(t)) {
+  } else if (act === "reinforce" && reinforce(focusSite(), t)) {
     say(`Regolith shielding queued for the ${BUILDINGS[t.building.type].name}.`, "good");
     renderPanel();
-  } else if (act === "clean" && clean(t)) {
+  } else if (act === "clean" && clean(focusSite(), t)) {
     say("Panel cleaning queued. The array goes offline while someone's on it.", "good");
     renderPanel();
-  } else if (act === "cancel" && cancel(t)) {
+  } else if (act === "cancel" && cancel(focusSite(), t)) {
     say("Construction cancelled. Everything went back into storage.", "good");
     refreshFlows();
     selectTile(null);
-  } else if (act === "priority" && setPriority(t, btn.dataset.key)) {
+  } else if (act === "priority" && setPriority(focusSite(), t, btn.dataset.key)) {
     refreshFlows();   // show the effect straight away, even while paused
     renderPanel();
     updateHud();
-  } else if (act === "demolish" && demolish(t)) renderPanel();
+  } else if (act === "demolish" && demolish(focusSite(), t)) renderPanel();
 });

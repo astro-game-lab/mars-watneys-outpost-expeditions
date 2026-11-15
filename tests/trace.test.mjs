@@ -24,7 +24,54 @@ const DIFFICULTIES = ["normal", "martian"];
 
 // The simulation's state, as canonical JSON. The mission object is static
 // data, so it's named by id. The UI's own state lives in `ui`, not here.
-const canonical = (state) => snapshot({ ...state, mission: state.mission.id });
+//
+// The traces were recorded on the starting code, with one map and one store
+// at the top of `state`. The refactors move things without changing them, so
+// the state is put back in that shape, key for key and in the same order,
+// before it's hashed. Anything this view doesn't know fails the test rather
+// than slipping past the hash.
+const V1_KEYS = [
+  "mission", "seed", "difficulty", "rng", "events", "specs", "climate", "tick", "startTick",
+  "startTime", "time", "sol", "over", "endCause", "resources", "rates", "creditsEarned",
+  "radiation", "crew", "crewMembers", "arrivals", "nextArrivalSol", "crewCapacity",
+  "powerCapacity", "efficiency", "waterFactor", "supply", "effects", "nextEventIn",
+  "nextScripted", "jobSeq", "stats", "outbox", "lastSaid", "tiles", "jobsWaiting",
+];
+// Where each moved field lives now.
+const OUTPOST_FIELDS = ["rates", "crewCapacity", "powerCapacity", "efficiency", "waterFactor", "supply", "jobsWaiting"];
+const NEW_KEYS = ["sites", "outposts", "credits"];
+
+function v1View(state) {
+  const extra = Object.keys(state).filter((k) => !V1_KEYS.includes(k) && !NEW_KEYS.includes(k));
+  if (extra.length) throw new Error(`the trace view doesn't know state.${extra.join(", state.")}`);
+  assert.equal(state.sites.length, 1, "the traces cover one-site missions");
+  const site = state.sites[0];
+  const outpost = state.outposts && state.outposts[0];
+  if (outpost) {
+    assert.equal(state.outposts.length, 1, "the traces cover one-outpost missions");
+    assert.deepEqual(outpost.tiles, site.tiles.flatMap((t, i) => (t.building ? [i] : [])), "outpost tile list");
+  }
+  // Crew jobs and beds stored a tile index; they store { site, index } now.
+  const member = (m) => ({
+    ...m,
+    ...("job" in m && { job: m.job && { tile: m.job.tile.index, kind: m.job.kind } }),
+    ...("bed" in m && { bed: m.bed && m.bed.index }),
+  });
+  const get = {
+    mission: () => state.mission.id,
+    tiles: () => site.tiles,
+    crewMembers: () => state.crewMembers.map(member),
+    ...(outpost && {
+      resources: () => ({ ...outpost.resources, credits: state.credits }),
+      ...Object.fromEntries(OUTPOST_FIELDS.map((k) => [k, () => outpost[k]])),
+    }),
+  };
+  const view = {};
+  for (const k of V1_KEYS) view[k] = get[k] ? get[k]() : state[k];
+  return view;
+}
+
+const canonical = (state) => snapshot(v1View(state));
 
 // FNV-1a, 32-bit, over the string's UTF-16 code units.
 function fnv1a(text) {

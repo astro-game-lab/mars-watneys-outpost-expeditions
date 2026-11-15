@@ -72,7 +72,7 @@ function frame(now) {
 
 canvas.addEventListener("mousemove", (e) => {
   ui.hovered = tileFromPixel(e.clientX, e.clientY);
-  canvas.style.cursor = ui.hovered && (ui.hovered.building || canPlaceOn(ui.hovered)) ? "pointer" : "default";
+  canvas.style.cursor = ui.hovered && (ui.hovered.building || canPlaceOn(focusSite(), ui.hovered)) ? "pointer" : "default";
 });
 canvas.addEventListener("mouseleave", () => { ui.hovered = null; });
 canvas.addEventListener("click", (e) => {

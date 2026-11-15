@@ -286,7 +286,7 @@ function tilesNearOutpost(range) {
   let frontier = buildings(), seen = new Set(frontier);
   for (let i = 0; i < range; i++) {
     const next = [];
-    for (const t of frontier) for (const n of neighbors(t)) if (!seen.has(n)) { seen.add(n); next.push(n); }
+    for (const t of frontier) for (const n of neighbors(state.sites[0], t)) if (!seen.has(n)) { seen.add(n); next.push(n); }
     frontier = next;
   }
   return [...seen].filter((t) => !t.building && t.terrain !== "impassable");
@@ -359,7 +359,7 @@ const TIPS = [
   {
     id: "habitatCooling",
     when: (s) => builtOf("habitat").find((t) => t.building.tempK < SETPOINT_K - 4 &&
-      s.crewMembers.some((m) => m.bed === s.tiles.indexOf(t))) || false,
+      s.crewMembers.some((m) => sameTile(m.bed, tileId(s.sites[0], t)))) || false,
     text: "The Habitat's losing heat. It's critical for a reason: below about 10 °C, the people sleeping in it start to suffer.",
   },
 ];

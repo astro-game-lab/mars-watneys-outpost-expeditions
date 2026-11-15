@@ -2,6 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { home } from "./helpers.mjs";
 import { loadUi } from "./load-ui.mjs";
 
 function at(mission, solFraction, setup) {
@@ -22,7 +23,7 @@ test("the clock's solar share is what a clean array makes, as a share of its rat
     ["long-night", 0.5],
   ]) {
     const ui = at(mission, fraction, setup);
-    const solar = ui.state.tiles.find((t) => t.building && t.building.type === "solar");
+    const solar = home(ui).site.tiles.find((t) => t.building && t.building.type === "solar");
     const expected = Math.round(100 * ui.outputMultiplier(solar));
     assert.equal(ui.$el("solar-pct").textContent, `Solar ${expected}%`, `${mission} at ${fraction}`);
   }

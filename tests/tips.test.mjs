@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim, snapshot } from "./load-sim.mjs";
 import { play } from "./bot.mjs";
 import { STRATEGIES } from "./strategies.mjs";
@@ -20,7 +20,7 @@ function calm() {
 }
 const tip = (sim, id) => sim.TIPS.find((t) => t.id === id);
 const fires = (sim, id) => tip(sim, id).when(sim.state);
-const first = (sim, type) => sim.state.tiles.find((t) => t.building && t.building.type === type);
+const first = (sim, type) => home(sim).site.tiles.find((t) => t.building && t.building.type === type);
 
 test("every tip has an id, a check and a text, and the ids are unique", () => {
   const { TIPS } = loadSim();
@@ -44,7 +44,7 @@ const cases = {
   jobsPiling: (sim) => { sim.state.jobsWaiting = 3; },
   noMine: (sim) => { sim.state.resources.materials = 10; },
   greenhouseCold: (sim) => {
-    const t = sim.state.tiles.find((x) => !sim.buildBlocker("greenhouse", x));
+    const t = home(sim).site.tiles.find((x) => !sim.buildBlocker(home(sim).site, "greenhouse", x));
     buildNow(sim, "greenhouse", t);
     t.building.tempK = sim.FROST_K + 5;
     return t;
@@ -52,7 +52,7 @@ const cases = {
   habitatCooling: (sim) => {
     const t = first(sim, "habitat");
     t.building.tempK = sim.SETPOINT_K - 6;
-    sim.state.crewMembers[0].bed = sim.state.tiles.indexOf(t);
+    sim.state.crewMembers[0].bed = sim.tileId(home(sim).site, t);
     return t;
   },
 };
@@ -103,7 +103,7 @@ test("the nightPower tip's advice about the Lab slows the drain", () => {
   const lab = first(sim, "lab");
   assert.notEqual(lab.building.priority, "off", "the advice would be moot");
   const before = sim.state.rates.power;
-  assert.ok(sim.setPriority(lab, "off"));
+  assert.ok(sim.setPriority(home(sim).site, lab, "off"));
   sim.refreshFlows();
   assert.ok(sim.state.rates.power > before + 1, `${before} → ${sim.state.rates.power}`);
 });

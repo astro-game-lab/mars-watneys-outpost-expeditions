@@ -15,6 +15,7 @@
 // Tile choice is deterministic: the same strategy on the same seed makes the
 // same moves, so a strategy is a reproducible playthrough.
 
+import { home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 // Odd-r offset to cube coordinates, for hex distance.
@@ -28,18 +29,18 @@ export function hexDistance(a, b) {
   return Math.max(Math.abs(ax - bx), Math.abs(ay - by), Math.abs(az - bz));
 }
 
-function chooseTile(sim, move) {
-  const { state, BUILDINGS } = sim;
+function chooseTile(sim, site, move) {
+  const { BUILDINGS } = sim;
   const type = move.build;
   if (move.at) {
-    const t = sim.tileAt(move.at[0], move.at[1]);
-    return t && !sim.buildBlocker(type, t) ? t : null;
+    const t = sim.tileAt(site, move.at[0], move.at[1]);
+    return t && !sim.buildBlocker(site, type, t) ? t : null;
   }
-  const free = state.tiles.filter((t) => !sim.buildBlocker(type, t));
+  const free = site.tiles.filter((t) => !sim.buildBlocker(site, type, t));
   if (!free.length) return null;
   const bonus = BUILDINGS[type].bonus || {};
   const target = move.toward && { col: move.toward[0], row: move.toward[1] };
-  const centre = { col: Math.floor(sim.COLS / 2) - 1, row: Math.floor(sim.ROWS / 2) };
+  const centre = { col: Math.floor(site.cols / 2) - 1, row: Math.floor(site.rows / 2) };
   const score = (t) => [
     move.prefer && move.prefer.includes(t.terrain) ? 0 : 1,
     -(bonus[t.terrain] || 1),
@@ -57,25 +58,26 @@ function chooseTile(sim, move) {
 // Try the move now. Returns true once it's done.
 function tryMove(sim, move) {
   const { state } = sim;
+  const { site } = home(sim);
   if (move.after !== undefined && state.tick < move.after) return false;
   if (move.wait !== undefined) return state.tick >= move.wait;
   if (move.build) {
     if (!sim.canAfford(move.build)) return false;
-    const t = chooseTile(sim, move);
-    return !!t && sim.build(move.build, t);
+    const t = chooseTile(sim, site, move);
+    return !!t && sim.build(site, move.build, t);
   }
   if (move.clean) {
-    for (const t of state.tiles) if (t.building && t.building.type === move.clean) sim.clean(t);
+    for (const t of site.tiles) if (t.building && t.building.type === move.clean) sim.clean(site, t);
     return true;
   }
   if (move.priority) {
-    const list = state.tiles.filter((t) => t.building && t.building.type === move.priority);
-    for (const t of list) if (!sim.setPriority(t, move.to)) throw new Error(sim.priorityBlocker(t, move.to));
+    const list = site.tiles.filter((t) => t.building && t.building.type === move.priority);
+    for (const t of list) if (!sim.setPriority(site, t, move.to)) throw new Error(sim.priorityBlocker(site, t, move.to));
     return true;
   }
   if (move.reinforce) {
-    const t = state.tiles.find((t) => t.building && t.building.type === move.reinforce && !t.building.reinforced);
-    return !!t && sim.reinforce(t);
+    const t = site.tiles.find((t) => t.building && t.building.type === move.reinforce && !t.building.reinforced);
+    return !!t && sim.reinforce(site, t);
   }
   throw new Error(`unknown move ${JSON.stringify(move)}`);
 }

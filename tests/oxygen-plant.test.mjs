@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 function outpostWith(types, { power = 100, water = 100, mission = "the-outpost" } = {}) {
@@ -12,7 +12,7 @@ function outpostWith(types, { power = 100, water = 100, mission = "the-outpost" 
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e6;
   for (const type of types) {
-    const t = state.tiles.find((t) => !sim.buildBlocker(type, t));
+    const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
@@ -37,8 +37,8 @@ test("an Oxygen Plant keeps making oxygen with no water at all", () => {
   const sim = outpostWith(["nuclear", "moxie"], { water: 0 });
   sim.state.crew = 3;   // more than the stored water can be topped up for
   sim.computeFlows();
-  const plant = sim.state.tiles.find((t) => t.building && t.building.type === "moxie");
-  const habitats = sim.state.tiles.filter((t) => t.building && t.building.type === "habitat");
+  const plant = home(sim).site.tiles.find((t) => t.building && t.building.type === "moxie");
+  const habitats = home(sim).site.tiles.filter((t) => t.building && t.building.type === "habitat");
   assert.equal(plant.building.level, 1);
   for (const h of habitats) assert.equal(h.building.level, 0);
 });
@@ -52,7 +52,7 @@ test("per unit of power, a Habitat makes more oxygen than an Oxygen Plant", () =
 
 test("the Oxygen Plant is life support: critical by default", () => {
   const sim = outpostWith(["moxie"]);
-  const plant = sim.state.tiles.find((t) => t.building && t.building.type === "moxie");
+  const plant = home(sim).site.tiles.find((t) => t.building && t.building.type === "moxie");
   assert.equal(plant.building.priority, "critical");
 });
 

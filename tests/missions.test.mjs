@@ -2,6 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 function mission(id) {
@@ -16,7 +17,7 @@ function mission(id) {
 test("Thin Air's Habitats make no oxygen and draw no water, but still give beds and shielding", () => {
   const thin = mission("thin-air"), normal = mission("the-outpost");
   const flows = thin.computeFlows(), base = normal.computeFlows();
-  const habitat = thin.state.tiles.find((t) => t.building && t.building.type === "habitat");
+  const habitat = home(thin).site.tiles.find((t) => t.building && t.building.type === "habitat");
   assert.deepEqual({ ...thin.spec("habitat").produces }, {});
   assert.equal(thin.spec("habitat").consumes.water, undefined);
   assert.equal(flows.crewCapacity, base.crewCapacity);
@@ -42,7 +43,7 @@ test("Long Night's outside air is colder than the default, all sol", () => {
 
 test("Long Night's sunlight multiplier scales Solar Array output", () => {
   const cold = mission("long-night"), normal = mission("the-outpost");
-  const solar = (sim) => sim.outputMultiplier(sim.state.tiles.find((t) => t.building && t.building.type === "solar"));
+  const solar = (sim) => sim.outputMultiplier(home(sim).site.tiles.find((t) => t.building && t.building.type === "solar"));
   assert.ok(Math.abs(solar(cold) - solar(normal) * cold.missionById("long-night").sunlight) < 1e-9);
 });
 

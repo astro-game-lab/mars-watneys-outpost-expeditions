@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
@@ -14,10 +14,10 @@ function outpost({ types = [], events = null } = {}) {
   sim.createState({ ...sim.missionById("the-outpost"), events }, 1, "normal");
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e6;
-  for (const type of types) buildNow(sim, type, state.tiles.find((t) => !sim.buildBlocker(type, t)));
+  for (const type of types) buildNow(sim, type, state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t)));
   return sim;
 }
-const arrays = (sim) => sim.state.tiles.filter((t) => t.building && t.building.type === "solar");
+const arrays = (sim) => home(sim).site.tiles.filter((t) => t.building && t.building.type === "solar");
 const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
 
 test("dust settles at DUST_PER_SOL in clear weather", () => {
@@ -63,9 +63,9 @@ test("cleaning is a crew job: the array is offline while it's worked on, then it
   const a = arrays(sim)[0];
   a.building.dust = 0.4;
   sim.state.time = 0.5 * sim.SOL_SECONDS;
-  assert.ok(sim.clean(a));
+  assert.ok(sim.clean(home(sim).site, a));
   assert.ok(sim.outputMultiplier(a) > 0, "offline before anyone picked the job up");
-  assert.match(sim.cleanBlocker(a), /Already queued/);
+  assert.match(sim.cleanBlocker(home(sim).site, a), /Already queued/);
   steps(sim, 1);                                // Watney is free and takes the job
   assert.equal(sim.state.crewMembers[0].job.kind, "clean");
   assert.equal(sim.outputMultiplier(a), 0);
@@ -80,10 +80,10 @@ test("cleaning is a crew job: the array is offline while it's worked on, then it
 test("only a dusty Solar Array can be cleaned", () => {
   const sim = outpost();
   const a = arrays(sim)[0];
-  assert.match(sim.cleanBlocker(a), /Nothing to clean/);
-  const habitat = sim.state.tiles.find((t) => t.building && t.building.type === "habitat");
-  assert.match(sim.cleanBlocker(habitat), /Only Solar Arrays/);
-  assert.equal(sim.clean(habitat), false);
+  assert.match(sim.cleanBlocker(home(sim).site, a), /Nothing to clean/);
+  const habitat = home(sim).site.tiles.find((t) => t.building && t.building.type === "habitat");
+  assert.match(sim.cleanBlocker(home(sim).site, habitat), /Only Solar Arrays/);
+  assert.equal(sim.clean(home(sim).site, habitat), false);
 });
 
 test("a dust devil leaves DEVIL.keep of the dust on the arrays it hits, and is deterministic", () => {

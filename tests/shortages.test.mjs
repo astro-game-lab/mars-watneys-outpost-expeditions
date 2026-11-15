@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
@@ -16,7 +16,7 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e6;
   for (const type of types) {
-    const t = state.tiles.find((t) => !sim.buildBlocker(type, t));
+    const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
@@ -29,7 +29,7 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
 // What the buildings actually make and draw, from their operating levels.
 function actual(sim) {
   const prod = {}, draw = {};
-  for (const t of sim.state.tiles.filter((t) => t.building)) {
+  for (const t of home(sim).site.tiles.filter((t) => t.building)) {
     const b = sim.BUILDINGS[t.building.type];
     if (t.building.disabled > 0) continue;
     for (const [k, v] of Object.entries(b.produces)) {
@@ -54,10 +54,10 @@ test("with no power stored, consumers draw exactly what is generated", () => {
 test("power is resolved before water: extractors run no faster than their tier's power allows", () => {
   // Every consumer in one tier, so the extractors are throttled with the rest.
   const sim = outpostWith(["water", "water", "nuclear", "mine", "mine", "mine"]);
-  for (const t of sim.state.tiles) if (t.building && t.building.priority) t.building.priority = "normal";
+  for (const t of home(sim).site.tiles) if (t.building && t.building.priority) t.building.priority = "normal";
   const flows = sim.computeFlows();
   assert.ok(flows.shares.power.normal < 1, "expected a power shortage");
-  for (const t of sim.state.tiles.filter((t) => t.building && t.building.type === "water")) {
+  for (const t of home(sim).site.tiles.filter((t) => t.building && t.building.type === "water")) {
     assert.ok(t.building.level <= flows.shares.power.normal + EPS);
   }
 });
@@ -89,7 +89,7 @@ test("when production can't even cover the crew, buildings get no water", () => 
   sim.state.crew = 10;
   const flows = sim.computeFlows();
   assert.equal(flows.factor.water, 0);
-  for (const t of sim.state.tiles.filter((t) => t.building && sim.BUILDINGS[t.building.type].consumes.water)) {
+  for (const t of home(sim).site.tiles.filter((t) => t.building && sim.BUILDINGS[t.building.type].consumes.water)) {
     assert.equal(t.building.level, 0, `${t.building.type} still runs`);
   }
 });

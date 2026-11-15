@@ -57,11 +57,16 @@ function createState(mission, seed, difficulty = "normal") {
     stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0 }, firstEmpty: {}, lost: null, left: [] },
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
-    tiles: createTiles(rng, mission.map),
+    sites: [createSite(rng, mission.map)],   // the maps: see js/hexmap.js
   };
-  placeStartingOutpost(start.outpost);
+  placeStartingOutpost(state.sites[0], start.outpost);
   addCrewMember("Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember();
+}
+
+// A mission's one site, for now: today's fixed-size map.
+function createSite(rng, map) {
+  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS) };
 }
 
 // ---------- Crew ----------
@@ -161,7 +166,7 @@ function offline(b) {
 }
 
 // Reason a Solar Array can't be cleaned, or null if it can.
-function cleanBlocker(t) {
+function cleanBlocker(site, t) {
   if (!t || !t.building) return "No building";
   if (!BUILDINGS[t.building.type].solar) return "Only Solar Arrays collect dust";
   if (t.building.construct > 0) return "Still under construction";
@@ -172,14 +177,14 @@ function cleanBlocker(t) {
 
 // Queue a cleaning job. The array goes offline while someone works on it,
 // and its dust is gone when they finish.
-function clean(t) {
-  if (cleanBlocker(t)) return false;
+function clean(site, t) {
+  if (cleanBlocker(site, t)) return false;
   startJob(t, "clean", CLEAN_SECONDS);
   return true;
 }
 
 // Reason a building can't be given a shortage priority, or null if it can.
-function priorityBlocker(t, priority) {
+function priorityBlocker(site, t, priority) {
   if (!t || !t.building) return "No building";
   if (state.mission.priorities === false) return "Shortage priorities aren't available in this mission";
   if (!PRIORITIES[priority]) return "Unknown priority";
@@ -189,8 +194,8 @@ function priorityBlocker(t, priority) {
   return null;
 }
 
-function setPriority(t, priority) {
-  if (priorityBlocker(t, priority)) return false;
+function setPriority(site, t, priority) {
+  if (priorityBlocker(site, t, priority)) return false;
   t.building.priority = priority;
   return true;
 }
@@ -204,7 +209,7 @@ function canAffordCost(cost) {
 }
 
 // Reason a building can't be reinforced, or null if it can.
-function reinforceBlocker(t) {
+function reinforceBlocker(site, t) {
   if (!t || !t.building) return "No building";
   if (t.building.reinforced) return "Already reinforced";
   if (t.building.reinforcing > 0) return "Already being reinforced";
@@ -213,8 +218,8 @@ function reinforceBlocker(t) {
   return null;
 }
 
-function reinforce(t) {
-  if (reinforceBlocker(t)) return false;
+function reinforce(site, t) {
+  if (reinforceBlocker(site, t)) return false;
   for (const [k, v] of Object.entries(REINFORCE.cost)) state.resources[k] = Math.max(0, state.resources[k] - v);
   startJob(t, "reinforce", REINFORCE.work);   // takes effect when the job is done
   return true;
@@ -222,9 +227,9 @@ function reinforce(t) {
 
 // The starting buildings on the centre tile and its neighbours, cleared to
 // regolith. The centre gets the first type, so a Lab placed later touches it.
-function placeStartingOutpost(types) {
-  const center = tileAt(Math.floor(COLS / 2) - 1, Math.floor(ROWS / 2));
-  const cluster = [center, ...neighbors(center)].slice(0, types.length);
+function placeStartingOutpost(site, types) {
+  const center = tileAt(site, Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2));
+  const cluster = [center, ...neighbors(site, center)].slice(0, types.length);
   cluster.forEach((t, i) => {
     t.terrain = "regolith";
     t.building = makeBuilding(types[i]);
@@ -235,21 +240,21 @@ function canAfford(type) {
   return canAffordCost(BUILDINGS[type].cost);
 }
 
-function touchesHabitat(t) {
-  return neighbors(t).some((n) => n.building && n.building.type === "habitat");
+function touchesHabitat(site, t) {
+  return neighbors(site, t).some((n) => n.building && n.building.type === "habitat");
 }
 
 // Reason a building can't be placed on a tile, or null if it can.
-function buildBlocker(type, t) {
+function buildBlocker(site, type, t) {
   if (!buildingUnlocked(type)) return "Not available in this mission";
-  if (!canPlaceOn(t)) return "Must be next to the outpost";
-  if (BUILDINGS[type].needsHabitat && !touchesHabitat(t)) return "Must touch a Habitat";
+  if (!canPlaceOn(site, t)) return "Must be next to the outpost";
+  if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
   if (!canAfford(type)) return "Not enough resources";
   return null;
 }
 
-function build(type, t) {
-  if (buildBlocker(type, t)) return false;
+function build(site, type, t) {
+  if (buildBlocker(site, type, t)) return false;
   for (const [k, v] of Object.entries(BUILDINGS[type].cost)) state.resources[k] = Math.max(0, state.resources[k] - v);
   t.building = makeBuilding(type);
   startJob(t, "construct", BUILDINGS[type].work);   // a construction site until the crew finish it
@@ -257,24 +262,24 @@ function build(type, t) {
 }
 
 // Reason a construction site can't be cancelled, or null if it can.
-function cancelBlocker(t) {
+function cancelBlocker(site, t) {
   if (!t || !t.building || !(t.building.construct > 0)) return "Not under construction";
-  if (!canDemolish(t)) return "Would disconnect the outpost";
+  if (!canDemolish(site, t)) return "Would disconnect the outpost";
   return null;
 }
 
 // Cancel construction: the site goes, and the cost comes back in full.
-function cancel(t) {
-  if (cancelBlocker(t)) return false;
+function cancel(site, t) {
+  if (cancelBlocker(site, t)) return false;
   for (const [k, v] of Object.entries(BUILDINGS[t.building.type].cost)) state.resources[k] += v;
   t.building = null;
   return true;
 }
 
 // Reason a building can't be demolished, or null if it can.
-function demolishBlocker(t) {
+function demolishBlocker(site, t) {
   if (t && t.building && t.building.construct > 0) return "Still under construction: cancel it for a full refund";
-  if (!canDemolish(t)) return "Would disconnect the outpost";
+  if (!canDemolish(site, t)) return "Would disconnect the outpost";
   const b = BUILDINGS[t.building.type];
   if (b.crew && totalBeds() - b.crew < state.crew) return "The crew needs these beds";
   return null;
@@ -287,8 +292,8 @@ function totalBeds() {
     .reduce((n, t) => n + (BUILDINGS[t.building.type].crew || 0), 0);
 }
 
-function demolish(t) {
-  if (demolishBlocker(t)) return false;
+function demolish(site, t) {
+  if (demolishBlocker(site, t)) return false;
   const cost = { ...BUILDINGS[t.building.type].cost };
   // Regolith paid for counts, whether it's piled on yet or still being piled.
   if (t.building.reinforced || t.building.reinforcing > 0) cost.materials = (cost.materials || 0) + REINFORCE.cost.materials;
@@ -298,5 +303,5 @@ function demolish(t) {
 }
 
 function buildings() {
-  return state.tiles.filter((t) => t.building);
+  return state.sites[0].tiles.filter((t) => t.building);
 }

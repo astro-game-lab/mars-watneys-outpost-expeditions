@@ -39,15 +39,16 @@ function tileFromPixel(x, y) {
   else if (dr > ds) rr = -rq - rs;
 
   const col = rq + (rr - (rr & 1)) / 2;
-  return tileAt(col, rr);
+  return tileAt(focusSite(), col, rr);
 }
 
 // Fit the grid into the area left of the side panels.
 function layoutView(w, h) {
   const left = Math.min(300, w * 0.3);
   const availW = w - left - 20;
-  const gridW = SQRT3 * (COLS + 0.5);
-  const gridH = 1.5 * (ROWS - 1) + 2;
+  const site = focusSite();
+  const gridW = SQRT3 * (site.cols + 0.5);
+  const gridH = 1.5 * (site.rows - 1) + 2;
   const place = (size) => {
     view.size = size;
     view.originX = left + (availW - gridW * size) / 2 + (SQRT3 / 2) * size;
@@ -56,7 +57,7 @@ function layoutView(w, h) {
   // The clock box sits over the top-right corner of the screen, and a tile
   // under it can't be clicked. Shrink the grid, still centred, until none is.
   const clock = document.getElementById("clockbox").getBoundingClientRect();
-  const underClock = () => state.tiles.some((t) => {
+  const underClock = () => site.tiles.some((t) => {
     const { x, y } = tileCenter(t), r = view.size * 0.6;
     return x + r > clock.left && x - r < clock.right && y + r > clock.top && y - r < clock.bottom;
   });
@@ -169,7 +170,7 @@ function drawTileStatic(c, t) {
   c.stroke();
 
   // Show where the outpost can expand
-  if (!t.building && canPlaceOn(t)) {
+  if (!t.building && canPlaceOn(focusSite(), t)) {
     hexPath(x, y, size * 0.85, c);
     c.setLineDash([4, 4]);
     c.strokeStyle = "rgba(160, 255, 190, 0.45)";
@@ -207,7 +208,7 @@ const BUILDING_CODE = Object.fromEntries(BUILD_ORDER.map((k, i) => [k, i]));
 function staticSignature() {
   let sig = `${canvas.width}x${canvas.height}|${view.size}|${bg.complete && bg.naturalWidth ? 1 : 0}|`;
   for (const k of BUILD_ORDER) sig += SPRITES[k].naturalWidth ? 1 : 0;
-  for (const t of state.tiles) {
+  for (const t of focusSite().tiles) {
     const b = t.building;
     sig += `${TERRAIN_CODE[t.terrain]}:`;
     sig += b ? `${BUILDING_CODE[b.type]}${b.reinforced ? "r" : ""}${b.disabled > 0 ? "d" : ""}${b.priority === "off" ? "o" : ""}${b.construct > 0 ? "c" : ""}${b.dust !== undefined ? `u${dustStep(b)}` : ""},` : ".,";
@@ -223,7 +224,7 @@ function rebuildStaticLayer(w, h) {
   }
   sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawBackground(sctx, w, h);
-  for (const t of state.tiles) drawTileStatic(sctx, t);
+  for (const t of focusSite().tiles) drawTileStatic(sctx, t);
 }
 
 // Per-frame part of a tile: hover tint and status marker.
@@ -319,7 +320,7 @@ function updateAstronauts(dt) {
   const jobOf = new Map(state.crewMembers.map((m) => [m.arrival, m.job]));
   for (const a of astronauts) {
     const job = jobOf.get(a.arrival);
-    if (job) { a.target = state.tiles[job.tile]; a.wait = 0.5; }   // off to work
+    if (job) { a.target = tileOf(job.tile); a.wait = 0.5; }   // off to work
     else if (!a.target || !a.target.building) a.target = pick();
     const c = tileCenter(a.target);
     const tx = c.x, ty = c.y + view.size * 0.45;
@@ -373,7 +374,7 @@ function render(time) {
     staticKey = key;
   }
   ctx.drawImage(staticLayer, 0, 0, w, h);
-  for (const t of state.tiles) drawTileDynamic(t);
+  for (const t of focusSite().tiles) drawTileDynamic(t);
   drawNight(w, h);
   drawAstronauts(time);
   if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain) {

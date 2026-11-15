@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
@@ -16,7 +16,7 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e6;
   for (const type of types) {
-    const t = state.tiles.find((t) => !sim.buildBlocker(type, t));
+    const t = state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t));
     assert.ok(t, `no room for a ${type}`);
     buildNow(sim, type, t);
   }
@@ -25,7 +25,7 @@ function outpostWith(types, { power = 0, water = 0 } = {}) {
   state.resources.water = water;
   return sim;
 }
-const built = (sim, type) => sim.state.tiles.filter((t) => t.building && (!type || t.building.type === type));
+const built = (sim, type) => home(sim).site.tiles.filter((t) => t.building && (!type || t.building.type === type));
 
 test("allocate() serves the tiers in order and never hands out more than the supply", () => {
   const { allocate } = loadSim();
@@ -62,7 +62,7 @@ test("raising a building's priority moves it ahead of the others", () => {
   sim.computeFlows();
   const lab = built(sim, "lab")[0];
   const before = lab.building.level;
-  assert.ok(sim.setPriority(lab, "critical"));
+  assert.ok(sim.setPriority(home(sim).site, lab, "critical"));
   sim.computeFlows();
   assert.ok(lab.building.level > before, `Lab ran at ${before}, then ${lab.building.level}`);
 });
@@ -71,7 +71,7 @@ test("a building that's switched off draws nothing, makes nothing and shields no
   const sim = outpostWith(["nuclear", "shield", "mine"], { power: 100, water: 1000 });
   const shieldOn = sim.computeFlows().shielding;
   const mine = built(sim, "mine")[0], shield = built(sim, "shield")[0];
-  assert.ok(sim.setPriority(mine, "off") && sim.setPriority(shield, "off"));
+  assert.ok(sim.setPriority(home(sim).site, mine, "off") && sim.setPriority(home(sim).site, shield, "off"));
   const flows = sim.computeFlows();
   assert.equal(mine.building.level, 0);
   assert.equal(shield.building.level, 0);
@@ -82,9 +82,9 @@ test("a building that's switched off draws nothing, makes nothing and shields no
 test("an off building that's reinforced keeps its regolith shielding", () => {
   const sim = outpostWith(["nuclear", "mine"], { power: 100, water: 1000 });
   const mine = built(sim, "mine")[0];
-  assert.ok(sim.reinforce(mine));
+  assert.ok(sim.reinforce(home(sim).site, mine));
   const before = sim.computeFlows().shielding;
-  sim.setPriority(mine, "off");
+  sim.setPriority(home(sim).site, mine, "off");
   assert.equal(sim.computeFlows().shielding, before);
 });
 
@@ -114,18 +114,18 @@ test("buildings start at their default priority", () => {
 test("Habitats can't be switched off, and buildings that draw nothing have no priority", () => {
   const sim = outpostWith(["solar"]);
   const habitat = built(sim, "habitat")[0];
-  assert.match(sim.priorityBlocker(habitat, "off"), /life support/);
-  assert.equal(sim.setPriority(habitat, "off"), false);
-  assert.equal(sim.setPriority(habitat, "low"), true);
+  assert.match(sim.priorityBlocker(home(sim).site, habitat, "off"), /life support/);
+  assert.equal(sim.setPriority(home(sim).site, habitat, "off"), false);
+  assert.equal(sim.setPriority(home(sim).site, habitat, "low"), true);
   const solar = built(sim, "solar")[0];
-  assert.match(sim.priorityBlocker(solar, "critical"), /no priority/);
+  assert.match(sim.priorityBlocker(home(sim).site, solar, "critical"), /no priority/);
 });
 
 test("First Night doesn't allow priorities, so the Lab can't dodge the storage lesson", () => {
   const sim = loadSim();
   sim.createState(sim.missionById("first-night"), 1101, "normal");
   const lab = built(sim, "lab")[0];
-  assert.match(sim.priorityBlocker(lab, "off"), /aren't available/);
-  assert.equal(sim.setPriority(lab, "off"), false);
+  assert.match(sim.priorityBlocker(home(sim).site, lab, "off"), /aren't available/);
+  assert.equal(sim.setPriority(home(sim).site, lab, "off"), false);
   assert.equal(lab.building.priority, "low");
 });

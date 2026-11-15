@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow } from "./helpers.mjs";
+import { buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
@@ -15,13 +15,13 @@ function outpostAt(fraction, { types = [], power = 1e6 } = {}) {
   sim.createState({ ...sim.missionById("the-outpost"), events: null }, 1, "normal");
   const { state } = sim;
   state.resources.materials = state.resources.credits = 1e6;
-  for (const type of types) buildNow(sim, type, state.tiles.find((t) => !sim.buildBlocker(type, t)));
+  for (const type of types) buildNow(sim, type, state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t)));
   state.time = fraction * sim.SOL_SECONDS;
   state.resources.power = power;
   state.resources.water = state.resources.food = state.resources.oxygen = 1e6;
   return sim;
 }
-const first = (sim, type) => sim.state.tiles.find((t) => t.building && t.building.type === type);
+const first = (sim, type) => home(sim).site.tiles.find((t) => t.building && t.building.type === type);
 const step = (sim, n = 1) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
 
 test("the outside temperature runs between the Viking 1 extremes: lowest before dawn, highest in the afternoon", () => {
@@ -47,7 +47,7 @@ test("at the setpoint, heating demand equals the heat loss, so a powered buildin
   for (let i = 0; i < 2400; i++) {   // a whole sol
     step(sim);
     sim.state.resources.power = 1e6;
-    for (const t of sim.state.tiles) if (t.building && t.building.tempK !== undefined) {
+    for (const t of home(sim).site.tiles) if (t.building && t.building.tempK !== undefined) {
       assert.ok(Math.abs(t.building.tempK - SETPOINT_K) < 1e-6, `${t.building.type} at ${t.building.tempK}`);
     }
   }
@@ -69,7 +69,7 @@ test("heating demand rises as the outside cools, and is largest before dawn", ()
 test("an unpowered building cools toward the outside and never below it", () => {
   const sim = outpostAt(0.1, { types: ["greenhouse"] });
   const g = first(sim, "greenhouse");
-  sim.setPriority(g, "off");
+  sim.setPriority(home(sim).site, g, "off");
   let last = g.building.tempK;
   for (let i = 0; i < 400; i++) {
     step(sim);
@@ -111,14 +111,14 @@ test("frost damages a Greenhouse crop, and it regrows only while warm", () => {
   const g = first(sim, "greenhouse");
   const full = sim.outputMultiplier(g);
   g.building.tempK = sim.FROST_K - 5;
-  sim.setPriority(g, "off");                 // no heat: it stays frozen
+  sim.setPriority(home(sim).site, g, "off");                 // no heat: it stays frozen
   step(sim, 200);
   const damaged = g.building.crop;
   assert.ok(damaged < 1);
   assert.ok(Math.abs(sim.outputMultiplier(g) - full * damaged) < EPS);
   step(sim, 200);
   assert.ok(g.building.crop < damaged, "regrew while frozen");
-  sim.setPriority(g, "normal");
+  sim.setPriority(home(sim).site, g, "normal");
   g.building.tempK = sim.SETPOINT_K;
   const before = g.building.crop;
   step(sim, 200);
@@ -131,12 +131,12 @@ test("a cold Habitat hurts only the crew sleeping in it", () => {
   const { state } = sim;
   state.resources.water = state.resources.food = state.resources.oxygen = state.resources.power = 1e6;
   for (const m of state.crewMembers) m.health = 80;
-  const habitats = state.tiles.filter((t) => t.building && t.building.type === "habitat");
+  const habitats = state.sites[0].tiles.filter((t) => t.building && t.building.type === "habitat");
   habitats[0].building.tempK = 250;          // the colder one fills last
-  sim.setPriority(habitats[0], "low");
+  sim.setPriority(home(sim).site, habitats[0], "low");
   sim.updateGame();
-  const inCold = state.crewMembers.filter((m) => m.bed === state.tiles.indexOf(habitats[0]));
-  const inWarm = state.crewMembers.filter((m) => m.bed === state.tiles.indexOf(habitats[1]));
+  const inCold = state.crewMembers.filter((m) => m.bed?.index === state.sites[0].tiles.indexOf(habitats[0]));
+  const inWarm = state.crewMembers.filter((m) => m.bed?.index === state.sites[0].tiles.indexOf(habitats[1]));
   assert.equal(inCold.length, 2);
   assert.equal(inWarm.length, 2);
   for (const m of inCold) assert.ok(m.health < 80, `${m.name} wasn't hurt`);
@@ -158,7 +158,7 @@ test("a switched-off or damaged building draws no heating", () => {
   const g = first(sim, "greenhouse"), lab = first(sim, "lab");
   const before = sim.computeFlows();
   const saved = sim.powerDemand(lab) + sim.powerDemand(g);
-  sim.setPriority(lab, "off");
+  sim.setPriority(home(sim).site, lab, "off");
   g.building.disabled = 30;
   const after = sim.computeFlows();
   assert.ok(Math.abs((after.rates.power - before.rates.power) - saved) < EPS);

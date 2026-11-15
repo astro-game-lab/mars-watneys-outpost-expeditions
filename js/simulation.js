@@ -107,10 +107,11 @@ function assignBeds() {
 // (JOB_ORDER), then oldest first, then tile order.
 function pendingJobs() {
   const jobs = [];
-  state.tiles.forEach((t, tile) => {
+  const site = state.sites[0];
+  site.tiles.forEach((t, tile) => {
     if (!t.building) return;
     JOB_ORDER.forEach((kind, rank) => {
-      if (t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
+      if (t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: 0, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
     });
   });
   return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile);
@@ -124,11 +125,11 @@ function beingWorked(b, kind) {
 // second. Each job's progress lives on its building, so who does it can
 // change from step to step without losing anything.
 function updateWork(dt) {
-  for (const t of state.tiles) if (t.building) t.building.working = null;
+  for (const t of buildings()) t.building.working = null;
   const jobs = pendingJobs();
   state.crewMembers.forEach((m, i) => {
     const job = jobs[i];
-    m.job = job ? { tile: job.tile, kind: job.kind } : null;
+    m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
     if (!job) return;
     const b = job.t.building, field = JOB_FIELD[job.kind];
     (b.working ??= {})[job.kind] = m.name;
@@ -341,7 +342,7 @@ function updateGame() {
   for (const m of state.crewMembers) {
     m.dose += (state.radiation / 100) * dt;
     const bed = beds.get(m);
-    m.bed = bed ? state.tiles.indexOf(bed) : null;
+    m.bed = bed ? tileId(state.sites[0], bed) : null;
     const cold = bed && bed.building.tempK < COLD_K ? COLD_HARM * (COLD_K - bed.building.tempK) : 0;
     worstCold = Math.max(worstCold, cold);
     const harmed = dmg + cold;
@@ -470,6 +471,6 @@ function checkWarnings() {
   const heated = buildings().filter((t) => t.building.tempK !== undefined);
   if (heated.some((t) => t.building.type === "greenhouse" && t.building.tempK < FROST_K + 3)) emitLine("frost", 60);
   if (heated.some((t) => t.building.type === "habitat" && t.building.tempK < COLD_K &&
-      state.crewMembers.some((m) => m.bed === state.tiles.indexOf(t)))) emitLine("cold", 60);
+      state.crewMembers.some((m) => sameTile(m.bed, tileId(state.sites[0], t))))) emitLine("cold", 60);
   if (state.crewMembers.some((m) => m.dose >= DOSE_WARNING * DOSE_LIMIT)) emitLine("highDose", 120);
 }
