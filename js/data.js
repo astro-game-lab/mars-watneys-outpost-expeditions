@@ -69,11 +69,18 @@ const DEFAULT_START = {
 const EVENT_DEFAULTS = {
   first: 45,
   interval: [40, 70],
+  // A mission may add "global-dust", a rare planet-wide storm, to its weights.
   weights: { dust: 3, flare: 2, meteor: 2, failure: 2, supply: 2, devil: 1 },
   durations: { dust: 30, flare: 20, meteor: 15, failure: 25 },   // meteor: work to repair
   supply: { materials: 50, credits: 100 },
-  scripted: [],                 // [{ sol, at: fraction of the sol, kind }]
+  scripted: [],                 // [{ sol, at: fraction of the sol, kind, site? }], in home's local time
 };
+
+// A regional dust storm reaches other sites within this distance, later the
+// further away they are. Balance values: real storms vary widely.
+const STORM_REACH_KM = 1500;
+const GLOBAL_DUST_SECONDS = 90;   // a global storm lasts this long, unless a mission's durations say
+const STORM_SPREAD_S_PER_KM = 0.07;   // game seconds a kilometre: about a sol per 1 700 km
 
 // Difficulty tiers, unlocked once the campaign is finished. They scale crew
 // consumption, the starting water, food and oxygen (not the build budget),
@@ -325,7 +332,7 @@ const TIPS = [
   },
   {
     id: "flareShield",
-    when: (s, o) => hasEffect("flare") && s.radiation > 25 && buildingUnlocked("shield") && !builtOf(o, "shield").length,
+    when: (s, o) => hasEffect(siteOf(o), "flare") && s.radiation > 25 && buildingUnlocked("shield") && !builtOf(o, "shield").length,
     text: "Flares are no joke. A Radiation Shield, or regolith piled over any building, takes the edge off.",
   },
   {

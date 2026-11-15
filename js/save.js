@@ -18,8 +18,9 @@
 //
 // A save in another format is refused, not migrated. That holds until release.
 
-// 2: state.checkpoints (replays).
-const SAVE_FORMAT = 2;
+// 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
+// state.spreading (step 10).
+const SAVE_FORMAT = 3;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {
@@ -42,12 +43,10 @@ function serialize(s, ui = {}) {
   const body = {};
   for (const [k, v] of Object.entries(s)) if (!NOT_SAVED.includes(k)) body[k] = v;
   body.rng = rngState(s.rng);
-  body.sites = s.sites.map((site) => ({
-    id: site.id,
-    cols: site.cols,
-    rows: site.rows,
-    terrain: site.tiles.map((t) => TERRAIN_CHAR_OF[t.terrain]).join(""),
-    buildings: site.tiles.flatMap((t, i) => (t.building ? [[i, t.building]] : [])),
+  body.sites = s.sites.map(({ tiles, ...rest }) => ({
+    ...rest,   // id, cols, rows, and anything else a site keeps, such as its event timer
+    terrain: tiles.map((t) => TERRAIN_CHAR_OF[t.terrain]).join(""),
+    buildings: tiles.flatMap((t, i) => (t.building ? [[i, t.building]] : [])),
   }));
   return JSON.stringify({
     format: SAVE_FORMAT, game: GAME_VERSION,
@@ -77,7 +76,7 @@ function restore(json) {
     throw new SaveError(SAVE_DAMAGED);
   }
   const restoredSites = sites.map((site) => {
-    const { id, cols, rows, terrain, buildings } = site || {};
+    const { cols, rows, terrain, buildings, ...rest } = site || {};
     if (!Number.isInteger(cols) || !Number.isInteger(rows) || typeof terrain !== "string" ||
         terrain.length !== cols * rows || !Array.isArray(buildings)) throw new SaveError(SAVE_DAMAGED);
     const tiles = [...terrain].map((c, i) => {
@@ -88,7 +87,7 @@ function restore(json) {
       if (!tiles[i] || !building || !BUILDINGS[building.type]) throw new SaveError(SAVE_DAMAGED);
       tiles[i].building = building;
     }
-    return { id, cols, rows, tiles };
+    return { ...rest, cols, rows, tiles };
   });
   const { events, specs, climate } = missionConfig(mission);
   state = {

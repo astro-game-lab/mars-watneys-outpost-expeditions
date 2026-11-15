@@ -31,7 +31,7 @@ test("dust settles at DUST_PER_SOL in clear weather", () => {
 
 test("dust settles DUST_STORM_FACTOR times faster during a dust storm", () => {
   const clear = outpost(), storm = outpost();
-  storm.addEffect("dust", "storm", 1e6);
+  storm.addEffect("dust", "storm", 1e6, 0);
   steps(clear, 200); steps(storm, 200);
   const ratio = arrays(storm)[0].building.dust / arrays(clear)[0].building.dust;
   assert.ok(Math.abs(ratio - storm.DUST_STORM_FACTOR) < 1e-6, `ratio ${ratio}`);
@@ -43,7 +43,7 @@ test("dust never goes past DUST_MAX", () => {
   const sim = outpost();
   const a = arrays(sim)[0];
   a.building.dust = sim.DUST_MAX - 0.001;
-  sim.addEffect("dust", "storm", 1e9);
+  sim.addEffect("dust", "storm", 1e9, 0);
   steps(sim, 200);
   assert.equal(sim.state.over, null);
   assert.equal(a.building.dust, sim.DUST_MAX);
@@ -90,7 +90,7 @@ test("a dust devil leaves DEVIL.keep of the dust on the arrays it hits, and is d
   const run = () => {
     const sim = outpost({ types: ["solar", "solar", "solar", "solar"] });
     for (const a of arrays(sim)) a.building.dust = 0.5;
-    sim.EVENTS.devil();
+    sim.EVENTS.devil(0);
     return [...arrays(sim).map((a) => a.building.dust)];   // a local array, not the simulation's
   };
   const dust = run();

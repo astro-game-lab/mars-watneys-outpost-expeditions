@@ -21,15 +21,15 @@ export function buildNow(sim, type, t) {
   return true;
 }
 
-// A second outpost, built by hand on the home site: `cells` are
-// [col, row, type] for finished buildings, cleared to regolith, and
-// `resources` its stores (anything left out starts at zero). Nothing in the
-// game founds an outpost yet, so tests about several outposts make their own.
-export function addOutpost(sim, cells, resources = {}) {
+// A second outpost, built by hand, on the home site or on `siteIndex`:
+// `cells` are [col, row, type] for finished buildings, cleared to regolith,
+// and `resources` its stores (anything left out starts at zero). Nothing in
+// the game founds an outpost yet, so tests about several outposts make their own.
+export function addOutpost(sim, cells, resources = {}, siteIndex = sim.state.outposts[0].site) {
   const { state } = sim;
-  const { site } = home(sim);
+  const site = state.sites[siteIndex];
   const stores = { water: 0, food: 0, oxygen: 0, power: 0, materials: 0, ...resources };
-  const outpost = sim.createOutpost(state.outposts.length, 0, stores);
+  const outpost = sim.createOutpost(state.outposts.length, siteIndex, stores);
   state.outposts.push(outpost);
   for (const [col, row, type] of cells) {
     const t = sim.tileAt(site, col, row);

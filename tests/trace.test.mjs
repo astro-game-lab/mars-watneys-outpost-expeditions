@@ -39,7 +39,7 @@ const V1_KEYS = [
 ];
 // Where each moved field lives now.
 const OUTPOST_FIELDS = ["rates", "crewCapacity", "powerCapacity", "efficiency", "waterFactor", "supply", "jobsWaiting"];
-const NEW_KEYS = ["sites", "outposts", "credits", "log", "checkpoints"];   // records of the run, which don't change it
+const NEW_KEYS = ["sites", "outposts", "credits", "log", "checkpoints", "spreading"];   // records of the run, which don't change it
 
 function v1View(state) {
   const extra = Object.keys(state).filter((k) => !V1_KEYS.includes(k) && !NEW_KEYS.includes(k));
@@ -68,6 +68,9 @@ function v1View(state) {
     mission: () => state.mission.id,
     tiles: () => site.tiles,
     crewMembers: () => state.crewMembers.map(member),
+    // Effects are tagged with their site now (step 10); the timer is the site's.
+    effects: () => state.effects.map(({ site: _, ...e }) => e),
+    nextEventIn: () => site.nextEventIn,
     ...(outpost && {
       resources: () => ({ ...outpost.resources, credits: state.credits }),
       ...Object.fromEntries(OUTPOST_FIELDS.map((k) => [k, () => outpost[k]])),

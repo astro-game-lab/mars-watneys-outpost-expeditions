@@ -37,7 +37,7 @@ const cases = {
     ice.terrain = "ice";
     return ice;
   },
-  flareShield: (sim) => { sim.addEffect("flare", "flare", 20); sim.state.radiation = 60; },
+  flareShield: (sim) => { sim.addEffect("flare", "flare", 20, null); sim.state.radiation = 60; },
   dustyPanels: (sim) => { const t = first(sim, "solar"); t.building.dust = 0.4; return t; },
   noBed: (sim) => { while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember(home(sim).outpost); sim.state.nextArrivalSol = sim.state.sol + 1; },
   highDose: (sim) => { sim.state.crewMembers[0].dose = 0.6 * sim.DOSE_LIMIT; },

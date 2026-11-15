@@ -19,7 +19,7 @@ function at(mission, solFraction, setup) {
 test("the clock's solar share is what a clean array makes, as a share of its rating", () => {
   for (const [mission, fraction, setup] of [
     ["the-outpost", 0.5], ["the-outpost", 0.3], ["the-outpost", 0.9],
-    ["the-outpost", 0.5, (ui) => ui.addEffect("dust", "dust", 30)],
+    ["the-outpost", 0.5, (ui) => ui.addEffect("dust", "dust", 30, 0)],
     ["long-night", 0.5],
   ]) {
     const ui = at(mission, fraction, setup);

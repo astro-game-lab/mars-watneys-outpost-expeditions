@@ -41,10 +41,10 @@ function outputMultiplier(outpost, t) {
   const b = spec(t.building.type);
   let m = (b.bonus && b.bonus[t.terrain]) || 1;
   if (b.solar) {
-    m *= daylight(localSolTime(siteOf(outpost))) * (hasEffect("dust") ? 0.3 : 1) * (1 - t.building.dust) * (state.mission.sunlight ?? 1);
+    m *= daylight(localSolTime(siteOf(outpost))) * (hasEffect(siteOf(outpost), "dust") ? 0.3 : 1) * (1 - t.building.dust) * (state.mission.sunlight ?? 1);
     if (beingWorked(t.building, "clean")) m = 0;   // offline while someone cleans it
   }
-  if (b.key === "water" && hasEffect("failure")) m *= 0.5;
+  if (b.key === "water" && hasEffect(siteOf(outpost), "failure")) m *= 0.5;
   if (b.key === "lab") m *= 1 + CREW_SCIENCE_BONUS * (crewAt(outpost).length - 1);
   if (b.key === "lab" && t.building.tempK < COLD_K) m = 0;    // too cold to work
   if (t.building.crop !== undefined) m *= t.building.crop;    // frost-damaged crop
@@ -172,7 +172,7 @@ function finishJob(t, kind, member) {
 // Dust settles on Solar Arrays, faster in a storm. An array being cleaned
 // collects none, and comes back with none.
 function updateDust(outpost, dt) {
-  const settle = (DUST_PER_SOL / SOL_SECONDS) * (hasEffect("dust") ? DUST_STORM_FACTOR : 1) * dt;
+  const settle = (DUST_PER_SOL / SOL_SECONDS) * (hasEffect(siteOf(outpost), "dust") ? DUST_STORM_FACTOR : 1) * dt;
   for (const t of buildings(outpost)) {
     const b = t.building;
     if (!spec(b.type).solar || b.construct > 0 || beingWorked(b, "clean")) continue;
@@ -354,7 +354,7 @@ function updateGame() {
   // shielded by the home outpost, until step 10 makes it per outpost.
   const homeFlows = flowsOf[outposts.indexOf(homeOutpost())];
   state.radiation = Math.max(0, Math.min(100,
-    BASE_RADIATION + (hasEffect("flare") ? FLARE_RADIATION : 0) - homeFlows.shielding));
+    BASE_RADIATION + (hasEffect(homeSite(), "flare") ? FLARE_RADIATION : 0) - homeFlows.shielding));
 
   // Crew health, per outpost. A need hurts only when the outpost's stock is
   // empty and its production can't cover the crew there. Each cause is

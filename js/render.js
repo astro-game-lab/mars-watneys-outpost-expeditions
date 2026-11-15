@@ -451,12 +451,13 @@ function drawNight(w, h) {
   // Sun elevation: smooth curve peaking at midday (t = 0.5), at the site in view
   const t = localSolTime(focusSite());
   const elev = Math.max(0, Math.sin(((t - 0.2) / 0.65) * Math.PI));
-  const dark = (1 - elev) * 0.5 + (hasEffect("dust") ? 0.15 : 0);
+  const dusty = hasEffect(focusSite(), "dust");
+  const dark = (1 - elev) * 0.5 + (dusty ? 0.15 : 0);
   if (dark > 0.01) {
     ctx.fillStyle = `rgba(10, 12, 40, ${dark})`;
     ctx.fillRect(0, 0, w, h);
   }
-  if (hasEffect("dust")) {
+  if (dusty) {
     ctx.fillStyle = "rgba(190, 120, 60, 0.18)";
     ctx.fillRect(0, 0, w, h);
   }

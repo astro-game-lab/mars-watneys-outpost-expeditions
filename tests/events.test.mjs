@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow, home, stores } from "./helpers.mjs";
+import { buildNow, home, stores, addOutpost } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 // The Outpost with no random events, at midday.
@@ -19,20 +19,20 @@ test("a dust storm cuts solar output to 30% while it lasts, then ends on time", 
   const sim = calm();
   const solar = home(sim).site.tiles.find((t) => t.building && t.building.type === "solar");
   const clear = sim.outputMultiplier(home(sim).outpost, solar);
-  sim.EVENTS.dust();
+  sim.EVENTS.dust(0);
   assert.ok(Math.abs(sim.outputMultiplier(home(sim).outpost, solar) - 0.3 * clear) < 1e-12);
   const steps = Math.round(sim.EVENT_DEFAULTS.durations.dust / sim.SIM_STEP);
   for (let i = 0; i < steps - 1; i++) sim.updateEvents(sim.SIM_STEP);
-  assert.ok(sim.hasEffect("dust"), "still blowing a step before the end");
+  assert.ok(sim.hasEffect(home(sim).site, "dust"), "still blowing a step before the end");
   sim.updateEvents(sim.SIM_STEP);
-  assert.ok(!sim.hasEffect("dust"));
+  assert.ok(!sim.hasEffect(home(sim).site, "dust"));
 });
 
 test("a second storm during the first extends it rather than stacking", () => {
   const sim = calm();
-  sim.EVENTS.dust();
+  sim.EVENTS.dust(0);
   for (let i = 0; i < 100; i++) sim.updateEvents(sim.SIM_STEP);
-  sim.EVENTS.dust();
+  sim.EVENTS.dust(0);
   const storms = sim.state.effects.filter((e) => e.kind === "dust");
   assert.equal(storms.length, 1);
   assert.equal(storms[0].remaining, sim.EVENT_DEFAULTS.durations.dust);
@@ -52,7 +52,7 @@ test("a pump failure halves Water Extractor output", () => {
   const t = home(sim).site.tiles.find((t) => !sim.buildBlocker(home(sim).site, "water", t));
   buildNow(sim, "water", t);
   const before = sim.outputMultiplier(home(sim).outpost, t);
-  sim.EVENTS.failure();
+  sim.EVENTS.failure(0);
   assert.equal(sim.outputMultiplier(home(sim).outpost, t), before / 2);
 });
 
@@ -63,7 +63,7 @@ test("a micrometeorite hits a finished building, never a construction site", () 
   const sites = state.sites[0].tiles.filter((t) => sim.canPlaceOn(home(sim).site, t)).slice(0, 4);
   for (const t of sites) assert.ok(sim.build(home(sim).site, "battery", t));
   for (let i = 0; i < 50; i++) {
-    sim.EVENTS.meteor();
+    sim.EVENTS.meteor(0);
     assert.ok(sites.every((t) => t.building.disabled === 0), "a site was hit");
   }
   assert.ok(state.sites[0].tiles.some((t) => t.building && t.building.disabled > 0));
@@ -84,13 +84,13 @@ test("the first random event fires `first` seconds in, scaled by the difficulty'
     const due = sim.EVENT_DEFAULTS.first * sim.DIFFICULTIES[difficulty].eventGap;
     let fired = null;
     for (let i = 0; i < 4000 && fired === null; i++) {
-      const before = sim.state.nextEventIn;
+      const before = home(sim).site.nextEventIn;
       sim.updateEvents(sim.SIM_STEP);
-      if (sim.state.nextEventIn > before) fired = (i + 1) * sim.SIM_STEP;
+      if (home(sim).site.nextEventIn > before) fired = (i + 1) * sim.SIM_STEP;
     }
     assert.ok(Math.abs(fired - due) < sim.SIM_STEP, `${difficulty}: fired at ${fired}, due at ${due}`);
     const [min, max] = sim.EVENT_DEFAULTS.interval.map((s) => s * sim.DIFFICULTIES[difficulty].eventGap);
-    assert.ok(sim.state.nextEventIn >= min && sim.state.nextEventIn <= max, `next gap ${sim.state.nextEventIn}`);
+    assert.ok(home(sim).site.nextEventIn >= min && home(sim).site.nextEventIn <= max, `next gap ${home(sim).site.nextEventIn}`);
   }
 });
 
@@ -120,7 +120,75 @@ test("Flare Watch's scripted flare arrives at midday on Sol 2", () => {
   sim.createState({ ...sim.missionById("flare-watch"), events: { ...sim.missionById("flare-watch").events, weights: {} } }, 4401, "normal");
   const due = Math.round(1.5 * sim.STEPS_PER_SOL);
   while (sim.clockSteps() < due - 1) sim.updateGame();
-  assert.ok(!sim.hasEffect("flare"));
+  assert.ok(!sim.hasEffect(home(sim).site, "flare"));
   sim.updateGame();
-  assert.ok(sim.hasEffect("flare"));
+  assert.ok(sim.hasEffect(home(sim).site, "flare"));
+});
+
+// ---------- Events per site (step 10) ----------
+
+// A mission at Chryse (home), Acidalia (1 146 km away) and Utopia (5 890 km
+// from Acidalia), with a second outpost at Acidalia and an event timer there.
+function threeSites(weights) {
+  const sim = loadSim();
+  const mission = { ...sim.missionById("the-outpost"), map: null, sites: ["chryse", "acidalia", "utopia"],
+    events: { first: 5, interval: [5, 5], weights } };
+  sim.createState(mission, 9, "normal");
+  addOutpost(sim, [[48, 32, "habitat"], [49, 32, "solar"]], { water: 500, food: 500, oxygen: 500, power: 100 }, 1);
+  sim.state.sites[1].nextEventIn = 5;
+  return sim;
+}
+const run = (sim, seconds) => { for (let i = 0; i < seconds / sim.SIM_STEP; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
+
+test("each site with an outpost has its own event timer; a site without one has none", () => {
+  const sim = threeSites({ failure: 1 });
+  const [chryse, acidalia, utopia] = sim.state.sites;
+  assert.equal(utopia.nextEventIn, null);
+  run(sim, 5.2);
+  const failures = sim.state.effects.filter((e) => e.kind === "failure").map((e) => e.site).sort();
+  assert.deepEqual([...failures], [0, 1], "a pump failure at each outpost's site, from its own timer");
+  assert.ok(sim.hasEffect(chryse, "failure") && sim.hasEffect(acidalia, "failure") && !sim.hasEffect(utopia, "failure"));
+});
+
+test("only the home site's timer draws flares and supply drops", () => {
+  const sim = threeSites({ flare: 1, supply: 1 });
+  const before = sim.state.outposts[1].resources.materials;
+  for (let i = 0; i < 40; i++) run(sim, 5);
+  assert.equal(sim.state.sites[1].nextEventIn, 5, "Acidalia's timer has nothing local to draw, so it never runs");
+  assert.equal(sim.state.outposts[1].resources.materials, before, "no supply drop at Acidalia");
+});
+
+test("a dust storm spreads to sites within reach, later the further away they are", () => {
+  const sim = threeSites({});
+  sim.EVENTS.dust(0);   // a storm at Chryse
+  const [chryse, acidalia, utopia] = sim.state.sites;
+  const km = sim.siteDistanceKm(sim.SITES.chryse, sim.SITES.acidalia);
+  assert.ok(km < sim.STORM_REACH_KM && sim.siteDistanceKm(sim.SITES.chryse, sim.SITES.utopia) > sim.STORM_REACH_KM);
+  assert.ok(sim.hasEffect(chryse, "dust") && !sim.hasEffect(acidalia, "dust"));
+  const delay = km * sim.STORM_SPREAD_S_PER_KM;
+  run(sim, delay - 1);
+  assert.ok(!sim.hasEffect(acidalia, "dust"), "not there yet");
+  run(sim, 2);
+  assert.ok(sim.hasEffect(acidalia, "dust"), `there after about ${delay.toFixed(0)} s`);
+  assert.ok(!sim.hasEffect(utopia, "dust"), "Utopia is out of reach");
+});
+
+test("a flare and a global dust storm cover every site, day or night", () => {
+  const sim = threeSites({});
+  sim.EVENTS.flare();
+  sim.EVENTS["global-dust"]();
+  for (const site of sim.state.sites) {
+    assert.ok(sim.hasEffect(site, "flare"), site.id);
+    assert.ok(sim.hasEffect(site, "dust"), site.id);
+  }
+  assert.equal(sim.state.effects.filter((e) => e.site === null).length, 2);
+});
+
+test("a scripted event can name its site", () => {
+  const sim = loadSim();
+  const mission = { ...sim.missionById("the-outpost"), map: null, sites: ["chryse", "acidalia"],
+    events: { weights: {}, scripted: [{ sol: 1, at: 0.31, kind: "failure", site: "acidalia" }] } };
+  sim.createState(mission, 9, "normal");
+  run(sim, 0.02 * sim.SOL_SECONDS);
+  assert.ok(sim.hasEffect(sim.state.sites[1], "failure") && !sim.hasEffect(sim.state.sites[0], "failure"));
 });

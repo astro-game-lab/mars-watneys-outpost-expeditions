@@ -210,7 +210,7 @@ function updateHud() {
   $("phase").textContent = dayPhase(t);
   // What a clean array makes now, as a share of its rating: daylight, storms
   // and the mission's sunlight (weak winter sun on Long Night).
-  const solarShare = daylight(t) * (hasEffect("dust") ? 0.3 : 1) * (state.mission.sunlight ?? 1);
+  const solarShare = daylight(t) * (hasEffect(focusSite(), "dust") ? 0.3 : 1) * (state.mission.sunlight ?? 1);
   $("solar-pct").textContent = `Solar ${Math.round(solarShare * 100)}%`;
   $("outside-temp").textContent = `Outside ${fmtC(outsideTempK(t))}`;
   const sun = $("sun");
@@ -221,7 +221,8 @@ function updateHud() {
   sun.style.opacity = up ? 1 : 0.15;
   $("speed").textContent = ui.paused ? "⏸ Paused" : `▶ ×${ui.speed}`;
 
-  $("effects").innerHTML = state.effects
+  const inView = state.sites.indexOf(focusSite());   // the site in view's effects, and the planet's
+  $("effects").innerHTML = state.effects.filter((e) => e.site === null || e.site === inView)
     .map((e) => `<div class="effect">${e.label} · ${Math.ceil(e.remaining)}s</div>`).join("");
 
   if (ui.selected) updatePanelLive();

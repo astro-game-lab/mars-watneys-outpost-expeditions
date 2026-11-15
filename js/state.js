@@ -42,8 +42,8 @@ function createState(mission, seed, difficulty = "normal") {
     crewMembers: [],           // { name, arrival, health, dose, landedAt, location }; member 0 is Watney
     arrivals: 0,               // crew landed so far, which names the next one
     nextArrivalSol: 1 + (mission.crewArrivalSols || CREW_ARRIVAL_SOLS),
-    effects: [],               // active events: { kind, label, remaining }
-    nextEventIn: events.first * diff.eventGap,
+    effects: [],               // active events: { kind, label, remaining, site }, site null for planet-wide
+    spreading: [],             // dust storms on their way to other sites: { site, in, duration }
     nextScripted: 0,           // index into events.scripted
     // For the debrief: health lost to each cause, and when each need first ran out.
     jobSeq: 0,                 // order jobs were queued in, for who does what first
@@ -59,6 +59,8 @@ function createState(mission, seed, difficulty = "normal") {
   };
   const at = mission.sites ? start.at || SITES[mission.sites[startSite]].start : undefined;   // undefined: the map's centre
   placeStartingOutpost(state.sites[startSite], state.outposts[0], start.outpost, at);
+  // Each site with an outpost has its own event timer (js/events.js).
+  state.sites.forEach((site, i) => { site.nextEventIn = i === startSite ? events.first * diff.eventGap : null; });
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
