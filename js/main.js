@@ -24,7 +24,6 @@ function newGame(missionId, seed) {
   resetTips();
   hideScreen("end");
   selectTile(null);
-  for (const o of state.outposts) refreshFlows(o);
   say(WATNEY_LINES.start, "good");
   updateHud();
 }

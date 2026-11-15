@@ -465,29 +465,38 @@ function updatePanelLive() {
   }
 }
 
+// Panel buttons. Anything that changes the game is a command through act()
+// (js/commands.js); the panel only words the result.
 $("panel").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
   const t = ui.selected;
-  const act = btn.dataset.act;
-  if (act === "close") selectTile(null);
-  else if (act === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; renderPanel(); }
-  else if (act === "build" && build(focusSite(), btn.dataset.key, t)) {
+  const action = btn.dataset.act;
+  if (action === "close") return selectTile(null);
+  if (action === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; return renderPanel(); }
+  if (!t) return;
+  const site = focusSite();
+  const where = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
+  const command =
+    action === "build" ? { kind: "build", ...where, type: btn.dataset.key }
+    : action === "priority" ? { kind: "priority", ...where, to: btn.dataset.key }
+    : { kind: action, ...where };
+  const name = t.building && BUILDINGS[t.building.type].name;   // before a demolish or cancel clears it
+  const refused = act(command);
+  if (refused) {
+    say(refused, "bad");
+    return renderPanel();
+  }
+  if (action === "build") {
     say(`Construction started on the ${BUILDINGS[btn.dataset.key].name}. ${BUILDINGS[btn.dataset.key].work}s of work.`, "good");
-    renderPanel();
-  } else if (act === "reinforce" && reinforce(focusSite(), t)) {
-    say(`Regolith shielding queued for the ${BUILDINGS[t.building.type].name}.`, "good");
-    renderPanel();
-  } else if (act === "clean" && clean(focusSite(), t)) {
+  } else if (action === "reinforce") {
+    say(`Regolith shielding queued for the ${name}.`, "good");
+  } else if (action === "clean") {
     say("Panel cleaning queued. The array goes offline while someone's on it.", "good");
-    renderPanel();
-  } else if (act === "cancel" && cancel(focusSite(), t)) {
+  } else if (action === "cancel") {
     say("Construction cancelled. Everything went back into storage.", "good");
-    refreshFlows(focusOutpost());
-    selectTile(null);
-  } else if (act === "priority" && setPriority(focusSite(), t, btn.dataset.key)) {
-    refreshFlows(focusOutpost());   // show the effect straight away, even while paused
-    renderPanel();
-    updateHud();
-  } else if (act === "demolish" && demolish(focusSite(), t)) renderPanel();
+  }
+  if (action === "cancel") selectTile(null);
+  else renderPanel();
+  updateHud();   // act() has recomputed the flows: show them, even while paused
 });

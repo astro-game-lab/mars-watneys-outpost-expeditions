@@ -52,12 +52,14 @@ function createState(mission, seed, difficulty = "normal") {
     stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0 }, firstEmpty: {}, lost: null, left: [] },
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
+    log: [],                   // every accepted player command, in order: see js/commands.js
     sites: [createSite(rng, mission.map)],   // the maps: see js/hexmap.js
     outposts: [createOutpost(0, 0, stores)],
   };
   placeStartingOutpost(state.sites[0], state.outposts[0], start.outpost);
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
+  for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
 }
 
 // A mission's one site, for now: today's fixed-size map.

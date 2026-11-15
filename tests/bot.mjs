@@ -12,6 +12,8 @@
 //   { wait: 1200 }                           do nothing until this tick
 //
 // A move may also carry `after: tick` to hold it back until that tick.
+// Moves are a script; each one turns into commands through act(), exactly as
+// the UI's clicks do, so a bot's run is in state.log.
 // Tile choice is deterministic: the same strategy on the same seed makes the
 // same moves, so a strategy is a reproducible playthrough.
 
@@ -59,25 +61,29 @@ function chooseTile(sim, site, move) {
 function tryMove(sim, move) {
   const { state } = sim;
   const { site } = home(sim);
+  const at = (t) => ({ site: state.sites.indexOf(site), tile: sim.tileIndex(site, t) });
   if (move.after !== undefined && state.tick < move.after) return false;
   if (move.wait !== undefined) return state.tick >= move.wait;
   if (move.build) {
     if (!sim.canAfford(home(sim).outpost, move.build)) return false;
     const t = chooseTile(sim, site, move);
-    return !!t && sim.build(site, move.build, t);
+    return !!t && sim.act({ kind: "build", ...at(t), type: move.build }) === null;
   }
   if (move.clean) {
-    for (const t of site.tiles) if (t.building && t.building.type === move.clean) sim.clean(site, t);
+    for (const t of site.tiles) if (t.building && t.building.type === move.clean) sim.act({ kind: "clean", ...at(t) });
     return true;
   }
   if (move.priority) {
     const list = site.tiles.filter((t) => t.building && t.building.type === move.priority);
-    for (const t of list) if (!sim.setPriority(site, t, move.to)) throw new Error(sim.priorityBlocker(site, t, move.to));
+    for (const t of list) {
+      const refused = sim.act({ kind: "priority", ...at(t), to: move.to });
+      if (refused) throw new Error(refused);
+    }
     return true;
   }
   if (move.reinforce) {
     const t = site.tiles.find((t) => t.building && t.building.type === move.reinforce && !t.building.reinforced);
-    return !!t && sim.reinforce(site, t);
+    return !!t && sim.act({ kind: "reinforce", ...at(t) }) === null;
   }
   throw new Error(`unknown move ${JSON.stringify(move)}`);
 }
