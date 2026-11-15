@@ -230,7 +230,7 @@ function rebuildStaticLayer(w, h) {
 function drawTileDynamic(t) {
   const { x, y } = tileCenter(t);
   const size = view.size;
-  if (t === state.hovered) {
+  if (t === ui.hovered) {
     hexPath(x, y, size);
     ctx.globalAlpha = 0.2;
     ctx.fillStyle = TERRAIN[t.terrain].color;
@@ -380,6 +380,6 @@ function render(time) {
     const a = 0.45 + 0.45 * Math.sin(time * 6);
     drawHighlight(tipPulse.tile, `rgba(255, 210, 122, ${a.toFixed(2)})`, 4, 20);
   }
-  if (state.selected) drawHighlight(state.selected, "#ffd27a", 3, 14);
-  if (state.hovered && state.hovered !== state.selected) drawHighlight(state.hovered, "#ffffff", 2, 12);
+  if (ui.selected) drawHighlight(ui.selected, "#ffd27a", 3, 14);
+  if (ui.hovered && ui.hovered !== ui.selected) drawHighlight(ui.hovered, "#ffffff", 2, 12);
 }

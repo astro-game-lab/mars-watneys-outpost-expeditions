@@ -34,8 +34,6 @@ function createState(mission, seed, difficulty = "normal") {
     startTime,
     time: startTime,           // game seconds since the start of Sol 1
     sol: 1,
-    speed: 1,
-    paused: false,
     over: null,                // null | "win" | "lose"
     endCause: null,            // why it ended: "objectives" | "health" | "blackout" | "deadline"
     resources,
@@ -60,8 +58,6 @@ function createState(mission, seed, difficulty = "normal") {
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     tiles: createTiles(rng, mission.map),
-    selected: null,
-    hovered: null,
   };
   placeStartingOutpost(start.outpost);
   addCrewMember("Watney");

@@ -15,6 +15,9 @@ function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
   createState(mission, seed, chosenDifficulty());
+  ui.speed = 1;
+  ui.paused = false;
+  ui.hovered = null;     // a tile of the last mission's map
   astronauts.length = 0;
   $("messages").innerHTML = "";
   endShown = false;
@@ -42,13 +45,13 @@ function frame(now) {
   lastFrame = now;
 
   // Fixed timestep: bank this frame's game time, then run whole steps.
-  if (!state.paused && !state.over && !screenOpen()) {
-    simAccumulator += realDt * state.speed;
+  if (!ui.paused && !state.over && !screenOpen()) {
+    simAccumulator += realDt * ui.speed;
     while (simAccumulator >= SIM_STEP && !state.over) {
       updateGame();
       simAccumulator -= SIM_STEP;
     }
-    updateAstronauts(realDt * state.speed);
+    updateAstronauts(realDt * ui.speed);
   } else {
     simAccumulator = 0;
   }
@@ -68,10 +71,10 @@ function frame(now) {
 }
 
 canvas.addEventListener("mousemove", (e) => {
-  state.hovered = tileFromPixel(e.clientX, e.clientY);
-  canvas.style.cursor = state.hovered && (state.hovered.building || canPlaceOn(state.hovered)) ? "pointer" : "default";
+  ui.hovered = tileFromPixel(e.clientX, e.clientY);
+  canvas.style.cursor = ui.hovered && (ui.hovered.building || canPlaceOn(ui.hovered)) ? "pointer" : "default";
 });
-canvas.addEventListener("mouseleave", () => { state.hovered = null; });
+canvas.addEventListener("mouseleave", () => { ui.hovered = null; });
 canvas.addEventListener("click", (e) => {
   if (state.over) return;
   selectTile(tileFromPixel(e.clientX, e.clientY));
@@ -83,10 +86,10 @@ canvas.addEventListener("contextmenu", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (screenOpen()) return screenKey(e);
-  if (e.code === "Space") { state.paused = !state.paused; e.preventDefault(); }
-  else if (e.key === "1") state.speed = 1;
-  else if (e.key === "2") state.speed = 2;
-  else if (e.key === "3") state.speed = 4;
+  if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
+  else if (e.key === "1") ui.speed = 1;
+  else if (e.key === "2") ui.speed = 2;
+  else if (e.key === "3") ui.speed = 4;
   else if (e.key === "Escape") selectTile(null);
   else if (e.key === "h" || e.key === "H" || e.key === "?") showIntro();
   else if (e.key === "m" || e.key === "M") showMissions(state.mission.id);

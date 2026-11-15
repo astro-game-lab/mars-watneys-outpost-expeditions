@@ -2,6 +2,16 @@
 // The full-screen overlays (intro, missions, end screen) are in js/screens.js.
 
 const $ = (id) => document.getElementById(id);
+
+// The UI's own state: what the player is looking at and how fast time runs.
+// It lives outside the simulation's `state`, because none of it changes what
+// the simulation does. newGame() resets it for each mission.
+const ui = {
+  selected: null,     // the tile the side panel shows
+  hovered: null,      // the tile under the pointer
+  speed: 1,           // game seconds per real second
+  paused: false,      // the frame loop doesn't step the simulation while paused
+};
 const fmt = (n) => Math.floor(n).toLocaleString();
 // Temperatures are kelvin in the simulation; shown as °C with a true minus sign.
 const fmtC = (k) => { const c = Math.round(k - 273.15); return `${c < 0 ? "−" : ""}${Math.abs(c)} °C`; };
@@ -195,12 +205,12 @@ function updateHud() {
   sun.style.left = `${day * 100}%`;
   sun.style.bottom = `${up ? Math.sin(day * Math.PI) * 70 : -10}%`;
   sun.style.opacity = up ? 1 : 0.15;
-  $("speed").textContent = state.paused ? "⏸ Paused" : `▶ ×${state.speed}`;
+  $("speed").textContent = ui.paused ? "⏸ Paused" : `▶ ×${ui.speed}`;
 
   $("effects").innerHTML = state.effects
     .map((e) => `<div class="effect">${e.label} · ${Math.ceil(e.remaining)}s</div>`).join("");
 
-  if (state.selected) updatePanelLive();
+  if (ui.selected) updatePanelLive();
   checkTips();
 }
 
@@ -254,14 +264,14 @@ function panelKindOf(t) {
 }
 
 function selectTile(t) {
-  state.selected = t;
+  ui.selected = t;
   openWhy = null;
   renderPanel();
 }
 
 function renderPanel() {
   const panel = $("panel");
-  const t = state.selected;
+  const t = ui.selected;
   panelKind = panelKindOf(t);
   if (!t) { panel.hidden = true; return; }
   panel.hidden = false;
@@ -359,7 +369,7 @@ function buildOption(key, t) {
 
 // Refresh parts of the panel that change every tick.
 function updatePanelLive() {
-  const t = state.selected;
+  const t = ui.selected;
   if (panelKindOf(t) !== panelKind) return renderPanel();
   if (t.building) {
     const live = $("live");
@@ -436,7 +446,7 @@ function updatePanelLive() {
 $("panel").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
-  const t = state.selected;
+  const t = ui.selected;
   const act = btn.dataset.act;
   if (act === "close") selectTile(null);
   else if (act === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; renderPanel(); }

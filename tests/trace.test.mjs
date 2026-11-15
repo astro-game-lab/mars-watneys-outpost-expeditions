@@ -23,14 +23,8 @@ const MAX_TICKS = 12000;
 const DIFFICULTIES = ["normal", "martian"];
 
 // The simulation's state, as canonical JSON. The mission object is static
-// data, so it's named by id. The UI's own fields are left out, should any
-// still be there: what the player is looking at never changes the simulation.
-const UI_FIELDS = ["selected", "hovered", "speed", "paused"];
-function canonical(state) {
-  const view = { ...state, mission: state.mission.id };
-  for (const k of UI_FIELDS) delete view[k];
-  return snapshot(view);
-}
+// data, so it's named by id. The UI's own state lives in `ui`, not here.
+const canonical = (state) => snapshot({ ...state, mission: state.mission.id });
 
 // FNV-1a, 32-bit, over the string's UTF-16 code units.
 function fnv1a(text) {

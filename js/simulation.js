@@ -285,7 +285,7 @@ function refreshFlows() {
 // One fixed simulation step. The clock moves on by one whole step rather than
 // summing a float, so sol boundaries land on the same step every run.
 function updateGame() {
-  if (state.over || state.paused) return;
+  if (state.over) return;
   const dt = SIM_STEP;
 
   const prevPhase = dayPhase(solTime());

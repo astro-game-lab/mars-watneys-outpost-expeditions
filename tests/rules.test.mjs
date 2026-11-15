@@ -182,13 +182,6 @@ test("an ended mission doesn't step any further", () => {
   assert.equal(sim.state.tick, tick);
 });
 
-test("pausing stops the simulation", () => {
-  const sim = outpost();
-  sim.state.paused = true;
-  sim.updateGame();
-  assert.equal(sim.state.tick, 0);
-});
-
 // ---------- Difficulty ----------
 
 test("a difficulty scales starting water, food and oxygen, and the crew's needs, but not the build budget", () => {
