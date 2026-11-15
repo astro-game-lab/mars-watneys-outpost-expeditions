@@ -43,7 +43,7 @@ function outsideTempK(t) {
   const warming = maxAt - minAt;                       // fraction of the sol spent warming
   const since = (t - minAt + 1) % 1;                   // time since the low
   const rise = since < warming ? since / warming : 1 - (since - warming) / (1 - warming);
-  return min + (max - min) * (1 - Math.cos(Math.PI * rise)) / 2;
+  return min + (max - min) * (1 - detCos(Math.PI * rise)) / 2;
 }
 
 // A heated building's heat loss per kelvin of difference from outside.

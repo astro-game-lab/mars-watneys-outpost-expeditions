@@ -18,6 +18,12 @@ const FORBIDDEN = [
   [/(?<![\w.$])(document|window|localStorage|crypto|navigator|location)\s*[.[]/, "browser APIs belong in the UI"],
   [/\bnew\s+(Image|Audio|Worker)\b/, "browser APIs belong in the UI"],
   [/\b(say|sayOnce|endGame|selectTile|updateHud)\s*\(/, "UI calls: queue a message with emit() or set state.over"],
+  // Engines may round these differently, so a seed would play out differently
+  // from one browser to another. + − × ÷, Math.sqrt and the rounding functions
+  // are exact everywhere, and stay allowed.
+  [/\bMath\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|pow|cbrt|hypot)\b/,
+    "transcendentals differ between engines: use js/detmath.js"],
+  [/\*\*/, "** is Math.pow, which differs between engines: multiply, or use js/detmath.js"],
 ];
 
 // Comments may mention any of these, so strip them first.
