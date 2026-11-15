@@ -37,7 +37,7 @@ they relied on has moved.
   pans: drag it, or use the arrow keys or WASD, and `Home` comes back to the outpost. A
   minimap shows the whole site. Today's missions still fit the screen, so nothing pans
   yet, but their tiles are now the same size on every screen: smaller than before on a
-  large one. `?debugsite=big` tries it on a generated 96 × 64 site.
+  large one. `?debugsite=big` tries it at Acidalia, a 96 × 64 site.
 - Replays: watch a finished mission again from the end screen, at up to 16× speed, with a
   timeline to jump around. Save it as a small file, and load it in any browser from the
   mission screen, or from a `?replay=<url>` link. A replay that comes out differently,
