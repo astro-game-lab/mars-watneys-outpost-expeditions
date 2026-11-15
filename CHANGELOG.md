@@ -27,6 +27,10 @@ they relied on has moved.
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
   still has one site and one outpost, and plays exactly as before: the trace test
   proves it. This is the groundwork for bigger maps and more than one outpost.
+- Fog of war at the sites: only discovered ground shows and can be built on. A mission
+  starts with an irregular patch discovered round its outpost, about 10 tiles across, and
+  the rest of the site, and every other site, under fog. A site's landing zone is marked
+  through it. Today's missions, on their own maps, have no fog.
 - Each site keeps its own time, by its longitude, its own climate and its own radiation, from
   the Mars Climate Database and a published model of how the air above a site shields it.
   Events happen at a site: a dust storm can blow on to nearby sites, while solar flares and

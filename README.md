@@ -97,6 +97,7 @@ js/sites.js       the real sites: where they are, their terrain, their backgroun
 js/rng.js         the seeded random number generator
 js/detmath.js     sine and cosine from basic arithmetic, the same in every browser
 js/hexmap.js      odd-r hex grid, neighbours, connectivity
+js/fog.js         fog of war: what's been discovered, and the starting area
 js/state.js       game state, build / reinforce / demolish rules
 js/events.js      random events and timed effects
 js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
