@@ -53,9 +53,12 @@ function createState(mission, seed, difficulty = "normal") {
     vehicles: [],              // rovers, by id = index: see js/vehicles.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
-      ? mission.sites.map((key, i) => generateSite(key, seed, "all", null, i === startSite ? mission : null))
+      ? mission.sites.map((key, i) => {
+          const features = [];   // where each feature was laid, for outposts' names and discoveries
+          return { ...generateSite(key, seed, "all", features, i === startSite ? mission : null), features };
+        })
       : [createSite(rng, mission.map)],
-    outposts: [createOutpost(0, startSite, stores)],
+    outposts: [createOutpost(0, startSite, stores, "Home")],
   };
   const at = mission.sites ? start.at || SITES[mission.sites[startSite]].start : undefined;   // undefined: the map's centre
   placeStartingOutpost(state.sites[startSite], state.outposts[0], start.outpost, at);
@@ -93,16 +96,19 @@ function missionConfig(mission) {
 // The one site of a mission without `sites`: its handmade map, or one drawn
 // from the mission's own generator, COLS × ROWS.
 function createSite(rng, map) {
-  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS) };
+  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS), features: [] };
 }
 
 // An outpost: a connected group of buildings on one site, with its own stores
 // and flows. `tiles` lists its buildings' tile indices, sorted, so every loop
 // over its buildings runs in tile order, as a scan of the site would.
-function createOutpost(id, site, resources) {
+function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
   return {
     id,
+    name,                      // the player can rename it
     site,                      // index into state.sites
+    mergedInto: null,          // the outpost it became part of: see mergeOutposts()
+    baseCapacity: POWER_CAPACITY,   // its built-in battery: merged outposts' add up
     tiles: [],                 // its buildings' tile indices, kept sorted
     resources,                 // its stores; credits are global (state.credits)
     rates: {},                 // net rate of each resource, per second
@@ -125,19 +131,100 @@ function homeOutpost() {
 const siteOf = (outpost) => state.sites[outpost.site];
 const outpostById = (id) => state.outposts.find((o) => o.id === id);
 
+// The outposts still standing on their own: a merged outpost is kept, so
+// indices stay stable for saves, logs and replays, but never acts again.
+const liveOutposts = () => state.outposts.filter((o) => o.mergedInto === null);
+
 // The outpost a building's tile belongs to, or null.
 function outpostOf(site, t) {
   const s = state.sites.indexOf(site), i = tileIndex(site, t);
   return state.outposts.find((o) => o.site === s && o.tiles.includes(i)) || null;
 }
 
-// The outpost a building on an empty tile would join: the one it touches.
-function outpostNear(site, t) {
+// The outposts a building on an empty tile would touch, lowest index first.
+// A Rover under construction doesn't count: it drives off when it's done.
+function outpostsNear(site, t) {
+  const near = [];
   for (const n of neighbors(site, t)) {
-    const o = n.building && outpostOf(site, n);
-    if (o) return o;
+    const o = n.building && !BUILDINGS[n.building.type].vehicle && outpostOf(site, n);
+    if (o && !near.includes(o)) near.push(o);
   }
+  return near.sort((a, b) => a.id - b.id);
+}
+
+// The outpost a building on an empty tile would join: the lowest-indexed it touches.
+function outpostNear(site, t) {
+  return outpostsNear(site, t)[0] || null;
+}
+
+// ---------- Founding, merging, naming (D11) ----------
+
+// Names for an outpost by the feature nearest its first building.
+const FEATURE_NAMES = { "ice-field": "Ice Field", boulders: "Boulder Field", deposit: "Mineral Deposit", ridge: "Ridge" };
+
+// A new outpost's name: after a feature within a few tiles of its first
+// building, or else numbered. Never one that's taken.
+function outpostName(site, t, id) {
+  let best = null;
+  for (const f of site.features || []) {
+    const c = tileAt(site, f.centre[0], f.centre[1]);
+    if (!c || !Object.hasOwn(FEATURE_NAMES, f.kind)) continue;
+    const d = hexDistance(c, t);
+    if (d <= f.radius + 4 && (!best || d < best.d)) best = { d, f };
+  }
+  const taken = (n) => state.outposts.some((o) => o.name === n);
+  if (best) {
+    const base = `${FEATURE_NAMES[best.f.kind]} Outpost`;
+    for (let k = 1; ; k++) if (!taken(k === 1 ? base : `${base} ${k}`)) return k === 1 ? base : `${base} ${k}`;
+  }
+  for (let k = id + 1; ; k++) if (!taken(`Outpost ${k}`)) return `Outpost ${k}`;
+}
+
+// Found an outpost with its first building on tile t, paid for from the
+// founding rover's cargo (credits come from Earth, as ever). It starts with
+// empty stores and its own built-in battery.
+function foundOutpost(site, t, type, rover) {
+  const cost = BUILDINGS[type].cost;
+  for (const [k, v] of Object.entries(cost)) {
+    if (k === "credits") state.credits = Math.max(0, state.credits - v);
+    else rover.cargo[k] = Math.max(0, (rover.cargo[k] || 0) - v);
+  }
+  const s = state.sites.indexOf(site), id = state.outposts.length;
+  const outpost = createOutpost(id, s, { water: 0, food: 0, oxygen: 0, power: 0, materials: 0 }, outpostName(site, t, id));
+  state.outposts.push(outpost);
+  if (site.nextEventIn === null) scheduleEvent(s, state.events.first * difficulty().eventGap);   // a new site's first outpost
+  emit(`${outpost.name} is founded: a new outpost, with its own stores. They're empty, so unload what it needs from the rover.`, "good");
+  return outpost;
+}
+
+// One outpost absorbs another that a new building has joined it to: stores,
+// built-in batteries, buildings and crew all move over. The absorbed one is
+// kept, marked, and never acts again.
+function mergeOutposts(target, other) {
+  for (const [k, v] of Object.entries(other.resources)) target.resources[k] = (target.resources[k] || 0) + v;
+  for (const k of Object.keys(other.resources)) other.resources[k] = 0;
+  for (const i of other.tiles) addOutpostTile(target, i);
+  other.tiles = [];
+  target.baseCapacity += other.baseCapacity;
+  for (const m of state.crewMembers) if (m.location.kind === "outpost" && m.location.outpost === other.id) m.location.outpost = target.id;
+  other.mergedInto = target.id;
+  other.rates = {};
+  other.jobsWaiting = 0;
+  emit(`${other.name} and ${target.name} are now one outpost: ${target.name}. Their stores are shared now.`, "good");
+}
+
+function renameBlocker(outpost, name) {
+  if (!outpost || outpost.mergedInto !== null) return "No such outpost";
+  if (typeof name !== "string" || !name.trim()) return "A name needs at least one letter";
+  if (name.trim().length > 24) return "Keep it to 24 characters";
+  if (state.outposts.some((o) => o !== outpost && o.name === name.trim())) return "Another outpost has that name";
   return null;
+}
+
+function renameOutpost(outpost, name) {
+  if (renameBlocker(outpost, name)) return false;
+  outpost.name = name.trim();
+  return true;
 }
 
 // Keep an outpost's tile list in step with its buildings, sorted by index.
@@ -358,18 +445,28 @@ function buildBlocker(site, type, t) {
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
   if (t && vehicleOn(site, t)) return "A rover is parked there";
-  if (!canPlaceOn(site, t)) return "Must be next to the outpost";
+  if (!canPlaceOn(site, t)) return "Must be next to an outpost, or next to a crewed rover";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
-  if (!canAfford(outpostNear(site, t), type)) return "Not enough resources";
+  const joins = outpostNear(site, t);
+  if (joins) return canAfford(joins, type) ? null : "Not enough resources";
+  // A new outpost, founded beside a crewed rover: paid from its cargo.
+  if (BUILDINGS[type].vehicle) return "A Rover has to be built at an outpost";
+  const rover = foundingRover(site, t), cost = BUILDINGS[type].cost;
+  if ((cost.credits || 0) > state.credits * (1 + AFFORD_TOLERANCE)) return "Not enough credits";
+  const short = Object.entries(cost).filter(([k, v]) => k !== "credits" && (rover.cargo[k] || 0) < v * (1 - AFFORD_TOLERANCE));
+  if (short.length) return `A new outpost is built from the rover's cargo: it needs ${short.map(([k, v]) => `${v} ${k}`).join(" and ")} aboard`;
   return null;
 }
 
 function build(site, type, t) {
   if (buildBlocker(site, type, t)) return false;
-  const outpost = outpostNear(site, t);
-  spend(outpost, BUILDINGS[type].cost);
+  const near = outpostsNear(site, t);
+  let outpost = near[0];
+  if (outpost) spend(outpost, BUILDINGS[type].cost);
+  else outpost = foundOutpost(site, t, type, foundingRover(site, t));
   t.building = makeBuilding(type);
   addOutpostTile(outpost, tileIndex(site, t));
+  for (const other of near.slice(1)) mergeOutposts(outpost, other);   // it joins them into one
   startJob(t, "construct", BUILDINGS[type].work);   // a construction site until the crew finish it
   return true;
 }

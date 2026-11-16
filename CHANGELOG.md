@@ -13,6 +13,12 @@ they relied on has moved.
 
 ### Added
 
+- Outposts out in the field. A building beside a rover with crew aboard founds a new
+  outpost there, paid for from the rover's cargo, with stores of its own that start empty,
+  so the rover unloads what it needs. It's named after the nearest feature (an *Ice Field
+  Outpost*), or numbered, and can be renamed from any of its buildings' panels. A building
+  that touches two outposts joins them into one, with their stores added up. Selecting a
+  building shows its outpost's stores in the HUD. Saves from before can't be continued.
 - Exploring. Up to two crew can board a rover at the outpost, and with crew aboard it
   drives into the fog: the ground within 5 tiles opens up around every tile it enters,
   and when that shows its way blocked it finds another, or gets as close as it can and

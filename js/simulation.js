@@ -275,7 +275,7 @@ function computeFlows(outpost) {
   };
 
   // Final flows.
-  let crewCapacity = 0, shielding = 0, powerCapacity = POWER_CAPACITY;
+  let crewCapacity = 0, shielding = 0, powerCapacity = outpost.baseCapacity;
   for (const t of list) {
     const b = spec(t.building.type);
     const lv = level(t);
@@ -360,7 +360,7 @@ function updateGame() {
   updateEvents(dt);
 
   // Each outpost, phase by phase, in index order.
-  const { outposts } = state;
+  const outposts = liveOutposts();   // a merged outpost never acts again
   for (const o of outposts) updateDust(o, dt);   // before work, so an array cleaned this step ends it clean
   for (const o of outposts) updateWork(o, dt);
   const flowsOf = outposts.map((o) => refreshFlows(o));
@@ -579,15 +579,17 @@ function resourceStatus(outpost, key) {
 // Watney's warnings, for every outpost in index order. Each line has its own
 // cooldown, so two outposts short of the same thing raise it once.
 function checkWarnings() {
-  for (const o of state.outposts) {
+  // An outpost with nobody there, such as one just founded, raises nothing.
+  const outposts = liveOutposts().filter((o) => crewAt(o).length);
+  for (const o of outposts) {
     if (resourceStatus(o, "power") !== "good") emitLine(o.resources.power <= 0.01 ? "noPower" : "lowPower");
     if (resourceStatus(o, "water") !== "good") emitLine("lowWater");
     if (resourceStatus(o, "food") !== "good") emitLine("lowFood");
     if (resourceStatus(o, "oxygen") !== "good") emitLine("lowOxygen");
   }
-  if (state.outposts.some((o) => o.radiation > 50 && crewAt(o).length)) emitLine("highRadiation");
+  if (outposts.some((o) => o.radiation > 50)) emitLine("highRadiation");
   if (lowestHealth() < 40) emitLine("lowHealth");
-  for (const o of state.outposts) {
+  for (const o of outposts) {
     const heated = buildings(o).filter((t) => t.building.tempK !== undefined);
     if (heated.some((t) => t.building.type === "greenhouse" && t.building.tempK < FROST_K + 3)) emitLine("frost", 60);
     if (heated.some((t) => t.building.type === "habitat" && t.building.tempK < COLD_K &&

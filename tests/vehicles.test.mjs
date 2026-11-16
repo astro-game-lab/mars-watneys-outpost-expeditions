@@ -83,7 +83,7 @@ test("nothing connects to the outpost through a Rover under construction", () =>
     sim.neighbors(site, x).some((n) => !n.building && sim.isDiscovered(site, n) && sim.neighbors(site, n).every((m) => !m.building)));
   assert.ok(sim.build(site, "rover", t));
   const beyond = sim.neighbors(site, t).find((n) => !n.building && sim.neighbors(site, n).every((m) => !m.building || m === t));
-  assert.equal(sim.buildBlocker(site, "solar", beyond), "Must be next to the outpost");
+  assert.equal(sim.buildBlocker(site, "solar", beyond), "Must be next to an outpost, or next to a crewed rover");
 });
 
 test("driving spends exactly ROVER.energyPerTile on each tile, and takes about the planned time", () => {

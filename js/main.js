@@ -47,6 +47,7 @@ function resetView() {
   ui.paused = false;
   ui.hovered = null;     // a tile of the last mission's map
   ui.follow = null;      // a rover of the last mission
+  ui.outpost = 0;        // its home
   astronauts.length = 0;
   $("messages").innerHTML = "";
   endShown = false;

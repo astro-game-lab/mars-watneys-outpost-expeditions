@@ -71,6 +71,20 @@ function spawnVehicle(site, t) {
   return v;
 }
 
+// The rover that could found an outpost on tile t: parked on a neighbouring
+// tile with crew aboard, the lowest id if there are several, or null.
+function foundingRover(site, t) {
+  if (!state.vehicles.length) return null;
+  const s = state.sites.indexOf(site);
+  let found = null;
+  for (const n of neighbors(site, t)) {
+    const i = tileIndex(site, n);
+    const v = state.vehicles.find((x) => x.site === s && x.tile === i && !x.route && crewIn(x).length);
+    if (v && (!found || v.id < found.id)) found = v;
+  }
+  return found;
+}
+
 // ---------- The hold ----------
 
 const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);

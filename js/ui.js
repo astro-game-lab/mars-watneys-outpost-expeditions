@@ -13,6 +13,7 @@ const ui = {
   target: null,       // the tile picked, waiting for "Drive here"
   override: false,    // "Drive anyway": its supplies warning was seen
   follow: null,       // the rover the view keeps centred, by id
+  outpost: 0,         // the outpost in focus, by id: the HUD shows its stores
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused
@@ -21,7 +22,13 @@ const ui = {
 // The site and outpost the player is looking at. There's one of each for now;
 // which one is in focus is the UI's business, never the simulation's.
 const focusSite = () => state.sites[0];
-const focusOutpost = () => state.outposts[0];
+// The outpost in focus: the one whose building was last selected (or the
+// dock of the rover selected), followed through any merge.
+function focusOutpost() {
+  let o = state.outposts[ui.outpost] || state.outposts[0];
+  while (o.mergedInto !== null) o = state.outposts[o.mergedInto];
+  return o;
+}
 const fmt = (n) => Math.floor(n).toLocaleString();
 // Temperatures are kelvin in the simulation; shown as °C with a true minus sign.
 const fmtC = (k) => { const c = Math.round(k - 273.15); return `${c < 0 ? "−" : ""}${Math.abs(c)} °C`; };
@@ -163,7 +170,7 @@ function buildHud() {
 // A resource's net rate as the HUD shows it: the outpost's own, except credits,
 // which are one purse earned by every outpost.
 function hudRate(outpost, key) {
-  if (key === "credits") return state.outposts.reduce((sum, o) => sum + (o.rates.credits || 0), 0);
+  if (key === "credits") return liveOutposts().reduce((sum, o) => sum + (o.rates.credits || 0), 0);
   return outpost.rates[key] || 0;
 }
 
@@ -171,7 +178,8 @@ function updateHud() {
   const o = focusOutpost();
   // The title names the site on screen; a mission's own map is just Mars.
   const site = focusSite();
-  $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase();
+  $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase() +
+    (liveOutposts().length > 1 ? ` · ${o.name}` : "");
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
     const rate = hudRate(o, r.key);
@@ -250,8 +258,8 @@ const ROSTER_MAX = 8;
 // one place to be.
 function locationText(m) {
   if (m.location.kind === "vehicle") return `🚙 In rover ${m.location.vehicle + 1}`;
-  if (state.outposts.length < 2) return "";
-  return m.location.kind === "outpost" ? `Outpost ${m.location.outpost + 1}` : "";
+  if (liveOutposts().length < 2) return "";
+  return m.location.kind === "outpost" ? `🏠 ${outpostById(m.location.outpost).name}` : "";
 }
 
 function renderRoster() {
@@ -302,6 +310,8 @@ function panelKindOf(t) {
 }
 
 function selectTile(t) {
+  const o = t && t.building && outpostOf(focusSite(), t);
+  if (o) ui.outpost = o.id;   // a building brings its outpost into focus
   ui.selected = t;
   ui.vehicle = null;
   ui.driving = false;
@@ -311,6 +321,8 @@ function selectTile(t) {
 }
 
 function selectVehicle(id) {
+  const dock = dockOf(state.vehicles[id]);
+  if (dock) ui.outpost = dock.id;
   ui.selected = null;
   ui.vehicle = id;
   ui.driving = false;
@@ -341,12 +353,14 @@ function renderPanel() {
     return;
   }
   const terrain = TERRAIN[t.terrain].name;
+  const o = t.building && outpostOf(focusSite(), t);
+  const outpostLine = o ? ` · 🏠 ${o.name} <button class="linkbtn" data-act="rename" data-key="${o.id}" title="Rename this outpost">✏️</button>` : "";
 
   if (t.building && t.building.construct > 0) {
     const b = spec(t.building.type);
     panel.innerHTML = `
       <div class="ptitle">🔨 ${b.name}<button class="close" data-act="close">✕</button></div>
-      <div class="sub">${terrain} · under construction</div>
+      <div class="sub">${terrain} · under construction${outpostLine}</div>
       <div id="live"></div>
       <div class="kv"><span>When finished</span><span>${makesText(b)}</span></div>
       ${priorityControl(t)}
@@ -360,7 +374,7 @@ function renderPanel() {
     const b = spec(t.building.type);
     panel.innerHTML = `
       <div class="ptitle">${b.icon} ${b.name}<button class="close" data-act="close">✕</button></div>
-      <div class="sub">${terrain}</div>
+      <div class="sub">${terrain}${outpostLine}</div>
       <div id="live"></div>
       <div class="kv"><span>Consumes</span><span>${fmtList(b.consumes, true)}</span></div>
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
@@ -390,14 +404,23 @@ function renderPanel() {
     panel.innerHTML = `
       <div class="ptitle">🏗️ Build<button class="close" data-act="close">✕</button></div>
       <div class="sub">${terrain}</div>
+      ${buildNote(t)}
       ${BUILD_ORDER.filter(buildingUnlocked).map((k) => buildOption(k, t)).join("")}`;
   } else {
     const reason = t.terrain === "impassable" ? "Impassable terrain — nothing can be built here."
-      : "Too far from the outpost. Build next to an existing structure.";
+      : "Too far from an outpost. Build next to an existing structure, or beside a crewed rover to found a new outpost.";
     panel.innerHTML = `
       <div class="ptitle">${terrain}<button class="close" data-act="close">✕</button></div>
       <p>${reason}</p>`;
   }
+}
+
+// What building here would do to the outposts: found one, or join two.
+function buildNote(t) {
+  const near = outpostsNear(focusSite(), t);
+  if (!near.length) return `<div class="ocost">🚩 Founds a new outpost here, beside the rover, paid for from its cargo.</div>`;
+  if (near.length > 1) return `<div class="ocost">🔗 Joins ${near.map((o) => o.name).join(" and ")} into one outpost, with shared stores.</div>`;
+  return "";
 }
 
 // The shortage-priority buttons for a building, if it has a priority and the
@@ -525,7 +548,7 @@ function updateRoverLive() {
   const live = $("live");
   if (!v || !live) return;
   const dock = dockOf(v);
-  $("rover-where").textContent = v.route ? "On the move" : dock ? "Docked at the outpost" : "Parked out on its own";
+  $("rover-where").textContent = v.route ? "On the move" : dock ? `Docked at ${dock.name}` : "Parked out on its own";
   const full = v.charge >= ROVER.battery - 1e-9;
   const status = v.route
     ? `🚙 Driving · ${v.route.path.length} tile${v.route.path.length > 1 ? "s" : ""} to go`
@@ -673,6 +696,7 @@ $("panel").addEventListener("click", (e) => {
   const action = btn.dataset.act;
   if (action === "close") return selectTile(null);
   if (action === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; return renderPanel(); }
+  if (action === "rename") return renameFocus(Number(btn.dataset.key));
   if (ui.vehicle !== null) return roverAction(action, btn);
   if (!t) return;
   const site = focusSite();
@@ -700,6 +724,17 @@ $("panel").addEventListener("click", (e) => {
   else renderPanel();
   updateHud();   // act() has recomputed the flows: show them, even while paused
 });
+
+// Ask for an outpost's new name.
+function renameFocus(id) {
+  const o = state.outposts[id];
+  const name = window.prompt("Name this outpost:", o.name);
+  if (name === null) return;
+  const refused = act({ kind: "rename", outpost: id, name });
+  if (refused) say(refused, "bad");
+  renderPanel();
+  updateHud();
+}
 
 // The rover panel's buttons: drive mode is the UI's own; the rest are commands.
 function roverAction(action, btn) {

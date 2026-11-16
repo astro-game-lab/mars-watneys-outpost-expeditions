@@ -69,7 +69,7 @@ function atSite(site) {
 
 // Every building at a site: its outposts' in index order, each in tile order.
 function siteBuildings(site) {
-  return state.outposts.filter((o) => o.site === site).flatMap((o) => buildings(o));
+  return liveOutposts().filter((o) => o.site === site).flatMap((o) => buildings(o));
 }
 
 // An effect at a site (an index into state.sites), or over the whole planet

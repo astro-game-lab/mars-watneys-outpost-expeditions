@@ -8,6 +8,7 @@
 //   act({ kind: "stop", vehicle: 0 })
 //   act({ kind: "board", vehicle: 0, member: 0 })            // crew, by arrival number
 //   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
+//   act({ kind: "rename", outpost: 1, name: "Ice Field" })   // an outpost, by id
 //
 // A command is plain data. It names its tile by identity, a site index and a
 // tile index, never by object. act() runs the action's *Blocker(), applies
@@ -80,6 +81,11 @@ const COMMANDS = {
     blocker: (c, site, t, v) => cargoBlocker(v, "unload", c.resource, c.amount),
     apply: (c, site, t, v) => queueCargo(v, "unload", c.resource, c.amount),
   },
+  rename: {
+    tile: false,
+    blocker: (c) => renameBlocker(Number.isInteger(c.outpost) ? state.outposts[c.outpost] : null, c.name),
+    apply: (c) => renameOutpost(state.outposts[c.outpost], c.name),
+  },
   "cancel-cargo": {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => cancelCargoBlocker(v),
@@ -143,7 +149,7 @@ function applyCommand(c) {
   // The outpost whose flows change: the tile's, or the rover's dock, before
   // the command (a demolish takes the tile out of it, a drive leaves the
   // dock), or after (a build adds it, a stop may dock).
-  const where = () => (v ? dockOf(v) : outpostOf(site, t));
+  const where = () => (v ? dockOf(v) : t ? outpostOf(site, t) : null);
   const touched = where();
   if (!command.apply(c, site, t, v)) return "Refused";   // the rule disagreed with its own blocker
   const outpost = touched || where();

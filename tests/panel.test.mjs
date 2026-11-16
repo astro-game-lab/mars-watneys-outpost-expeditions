@@ -42,7 +42,7 @@ test("an empty tile's panel stops offering to build once nothing connects it", (
   assert.match(ui.$el("panel").innerHTML, /Build/);
   assert.ok(ui.cancel(home(ui).site, site));
   ui.updatePanelLive();
-  assert.match(ui.$el("panel").innerHTML, /Too far from the outpost/);
+  assert.match(ui.$el("panel").innerHTML, /Too far from an outpost/);
 });
 
 test("a construction site's priority can be set before it's finished, and it holds", () => {

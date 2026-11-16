@@ -24,7 +24,7 @@ const building = (sim, type) => home(sim).site.tiles.find((t) => t.building && t
 test("every kind of command has a blocker and an action", () => {
   const { COMMANDS } = loadSim();
   const kinds = Object.keys(COMMANDS);
-  assert.deepEqual([...kinds].sort(), ["board", "build", "cancel", "cancel-cargo", "clean", "demolish", "drive", "leave", "load", "priority", "reinforce", "stop", "unload", "vehicle-priority"]);
+  assert.deepEqual([...kinds].sort(), ["board", "build", "cancel", "cancel-cargo", "clean", "demolish", "drive", "leave", "load", "priority", "reinforce", "rename", "stop", "unload", "vehicle-priority"]);
   for (const k of kinds) {
     assert.equal(typeof COMMANDS[k].blocker, "function", `${k} blocker`);
     assert.equal(typeof COMMANDS[k].apply, "function", `${k} apply`);

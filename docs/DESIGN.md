@@ -101,6 +101,10 @@ Selecting a rover replaces the building panel with the rover's. Its states:
 - **Short of supplies.** When the supplies aboard won't cover a planned drive, the plan says how much is needed, and the first *Drive here* turns into *Drive anyway*. Over fog the plan is marked as an estimate, and the path is drawn dashed where it crosses fog.
 - **A crewed rover** carries a badge with the number aboard. The fog fades as it lifts.
 
+### Outposts
+
+Each outpost has its own stores, so the HUD shows one at a time: the outpost of the building last selected, or the dock of the rover selected, and the title names it once there's more than one. A building's panel names its outpost, with ✏️ to rename it. The build menu says when a building would found a new outpost (beside a crewed rover, paid for from its cargo) or join two into one. The crew roster says where each member is once there's more than one place to be.
+
 A click on a rover selects it, in or out of drive mode; a click elsewhere outside drive mode selects that tile, as before.
 
 ## Scope
