@@ -86,6 +86,11 @@ const COMMANDS = {
     blocker: (c) => renameBlocker(Number.isInteger(c.outpost) ? state.outposts[c.outpost] : null, c.name),
     apply: (c) => renameOutpost(state.outposts[c.outpost], c.name),
   },
+  survey: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => surveyBlocker(v),
+    apply: (c, site, t, v) => survey(v),
+  },
   "cancel-cargo": {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => cancelCargoBlocker(v),

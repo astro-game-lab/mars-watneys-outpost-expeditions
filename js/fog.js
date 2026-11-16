@@ -18,8 +18,21 @@ function createFog(site, value) {
   site.fog = new Array(site.tiles.length).fill(value);
 }
 
+// Discovered: 1, or 2 once a rover's radar has surveyed it (step 18).
 function isDiscovered(site, t) {
   return site.fog[tileIndex(site, t)] > 0;
+}
+
+// The tiles of a site within hex distance `radius` of a tile.
+function tilesWithin(site, centre, radius) {
+  const out = [];
+  for (let row = Math.max(0, centre.row - radius); row <= Math.min(site.rows - 1, centre.row + radius); row++) {
+    for (let col = Math.max(0, centre.col - radius - 1); col <= Math.min(site.cols - 1, centre.col + radius + 1); col++) {
+      const t = site.tiles[row * site.cols + col];
+      if (hexDistance(t, centre) <= radius) out.push(t);
+    }
+  }
+  return out;
 }
 
 // Discover every tile within `radius` steps of `centre`. Returns the tiles

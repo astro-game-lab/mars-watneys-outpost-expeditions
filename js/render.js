@@ -668,6 +668,7 @@ function render(time) {
   drawBackground(w, h);
   drawChunks(site, w, h);
   drawFog(site);
+  drawOrbitalIce(site);
   const vt = visibleTiles(view.size, view, w, h, site.cols, site.rows);
   for (let row = vt.row0; row < vt.row1; row++) {
     for (let col = vt.col0; col < vt.col1; col++) drawTileDynamic(site.tiles[row * site.cols + col]);
@@ -787,6 +788,25 @@ function drawSiteThumb(site, canvas) {
     c.stroke();
     c.fillStyle = "#ffd27a";
     for (const poi of sitePois(site)) if (site.found.includes(`poi:${poi.id}`)) { const [px2, py2] = at(tileAt(site, ...poi.at)); c.fillRect(px2 - 1, py2 - 1, px + 2, px + 2); }
+  }
+}
+
+// Where orbital radar has mapped buried ice (SITES[…].orbitalIce): each of
+// the site's ice zones, a faint blue glow over the map and the fog alike.
+function drawOrbitalIce(site) {
+  if (!Object.hasOwn(SITES, site.id) || !SITES[site.id].orbitalIce) return;
+  for (const z of site.iceZones) {
+    const c = tileMapCenter(tileAt(site, z.centre[0], z.centre[1]));
+    const x = c.x - view.x, y = c.y - view.y, r = (z.radius + 1) * view.size * 1.75;
+    if (x < -r || y < -r || x > window.innerWidth + r || y > window.innerHeight + r) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(120, 190, 255, 0.22)");
+    g.addColorStop(0.7, "rgba(120, 190, 255, 0.12)");
+    g.addColorStop(1, "rgba(120, 190, 255, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 

@@ -13,6 +13,11 @@ they relied on has moved.
 
 ### Added
 
+- Surveying for buried ice. Some regolith hides ice: round every ice field, and across
+  Arcadia's plains, where radar from orbit has mapped it and it glows faintly through the
+  fog. A parked rover with crew aboard can run a radar survey, which finds the ice within
+  3 tiles; a Water Extractor on it then works at the ice rate. Saves from before can't be
+  continued.
 - The sites panel (`Tab`): every site the mission knows, with a thumbnail of what's been
   explored, its local time, crew, share explored, its outposts and what's wrong at each.
   Click a site or an outpost to look at it; each site remembers where you left the view.

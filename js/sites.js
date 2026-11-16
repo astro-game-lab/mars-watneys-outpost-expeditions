@@ -25,6 +25,11 @@
 //                (resource), ridge (an impassable line)
 //   start        where a mission's outpost starts, unless the mission says
 //   landingZone  where a pioneer landing sets down (step 22)
+//   buriedIce    zones of ice under the regolith: { count, radius: [min, max] },
+//                scattered by the seed. Ice is also buried round every ice
+//                field. A rover's radar survey finds it (js/vehicles.js).
+//   orbitalIce   true where orbital radar has mapped the buried ice: its zones
+//                show faintly through the fog
 //   pois         points of interest: { id, name, at: [col, row], science,
 //                text }. A crewed rover that reaches one earns its science
 //                credits once, and the crew say its `text` (js/fog.js).
@@ -201,6 +206,11 @@ const SITES = {
     features: [
       { kind: "ice-field", count: 4, radius: [4, 9] },
     ],
+    // Ice buried under the plain, mapped from orbit by SHARAD radar and
+    // terraced craters: Bramson et al. (2015), GRL 42, 6566-6574. The site
+    // lies inside the area they mapped. The zones show faintly through the fog.
+    buriedIce: [{ count: 3, radius: [5, 9] }],
+    orbitalIce: true,
     background: "assets/sites/arcadia.webp",
     start: [30, 20],
     landingZone: [34, 18],
@@ -299,7 +309,38 @@ function generateSite(key, missionSeed, layers = "all", placed = null, shape = n
   clearArea(site, def.start);
   clearArea(site, def.landingZone);
   for (const poi of def.pois || []) clearArea(site, poi.at);
+  buryIce(site, def, missionSeed, placed);
   return site;
+}
+
+// The hidden layer (step 18): site.buried, 1 where ice lies under regolith.
+// Some regolith round each ice field, and much of each of the site's buried
+// ice zones (site.iceZones). It has a generator of its own, so it never moves
+// the terrain's draws, and like the terrain it's fixed when the mission starts.
+const BURIED_NEAR_FIELD = 0.35;   // share of the regolith in the ring round an ice field
+const BURIED_IN_ZONE = 0.6;       // share of the regolith in a buried ice zone
+function buryIce(site, def, missionSeed, placed) {
+  const rng = createRng(siteSeed(missionSeed, `${site.id}:buried`));
+  site.buried = new Array(site.tiles.length).fill(0);
+  site.iceZones = [];
+  for (const z of def.buriedIce || []) {
+    const radii = Array.isArray(z.radius) ? z.radius : [z.radius, z.radius];
+    for (let k = 0; k < z.count; k++) {
+      const centre = [Math.floor(rngNext(rng) * site.cols), Math.floor(rngNext(rng) * site.rows)];
+      site.iceZones.push({ centre, radius: radii[0] + Math.floor(rngNext(rng) * (radii[1] - radii[0] + 1)) });
+    }
+  }
+  const fields = (placed || []).filter((f) => f.kind === "ice-field");
+  site.tiles.forEach((t, i) => {
+    if (t.terrain !== "regolith") return;
+    const draw = rngNext(rng);   // one draw a regolith tile, whether or not it's near anything
+    const inZone = site.iceZones.some((z) => hexDistance(t, tileAt(site, z.centre[0], z.centre[1])) <= z.radius);
+    const nearField = fields.some((f) => {
+      const d = hexDistance(t, tileAt(site, f.centre[0], f.centre[1]));
+      return d > f.radius && d <= f.radius + 3;
+    });
+    if ((inZone && draw < BURIED_IN_ZONE) || (nearField && draw < BURIED_NEAR_FIELD)) site.buried[i] = 1;
+  });
 }
 
 // A site's daily temperature curve: its own, or a mission's home map's

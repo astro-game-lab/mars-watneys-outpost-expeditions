@@ -15,6 +15,7 @@
 //                              //   { kind: "load" | "unload", resource, amount, work, total, seq, working }
 //     tempK,                   // the cabin's temperature
 //     radiation,               // exposure aboard, % (js/simulation.js)
+//     survey,                  // null, or { work, total }: a radar survey under way
 //   }
 //
 // Vehicles are never removed, so a vehicle's id is its index. A driving rover
@@ -65,7 +66,7 @@ function spawnVehicle(site, t) {
     id: state.vehicles.length, type: "rover",
     site: state.sites.indexOf(site), tile: tileIndex(site, t),
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
-    cargo: {}, jobs: [], tempK: SETPOINT_K, radiation: 0,
+    cargo: {}, jobs: [], tempK: SETPOINT_K, radiation: 0, survey: null,
   };
   state.vehicles.push(v);
   return v;
@@ -224,6 +225,7 @@ function planRoute(v, site, t) {
   if (state.sites.indexOf(site) !== v.site) return fail("The rover is at another site");
   if (v.route) return fail("On the move: stop it first");
   if (v.jobs.length) return fail("Still loading or unloading: wait, or cancel it");
+  if (v.survey) return fail("Surveying: wait until it's done");
   if (tileIndex(site, t) === v.tile) return fail("Already there");
   const opts = routeOpts(v);
   if (!isDiscovered(site, t) && opts.fog === "block") return fail("A robotic rover can't drive into unexplored ground");
@@ -293,6 +295,58 @@ function setVehiclePriority(v, priority) {
   return true;
 }
 
+// ---------- Surveying (step 18) ----------
+// A parked rover's crew run its ground-penetrating radar: SURVEY.work seconds
+// of one crew member's time, and SURVEY.energy charge up front. It maps every
+// discovered tile within SURVEY.radius (site.fog 2), and ice buried under
+// regolith there shows as ice from then on, so an extractor there gets the
+// ice bonus. It never lifts fog. The work waits while nobody's aboard.
+
+function surveyBlocker(v) {
+  if (!v) return "No such rover";
+  if (!crewIn(v).length) return "Needs crew aboard to run the radar";
+  if (v.route) return "The rover has to be parked";
+  if (v.survey) return "Already surveying";
+  if (v.charge < SURVEY.energy - 1e-9) return "Not enough charge";
+  const site = vehicleSite(v);
+  if (!tilesWithin(site, vehicleTile(v), SURVEY.radius).some((t) => site.fog[tileIndex(site, t)] === 1)) return "Everything in range is already surveyed";
+  return null;
+}
+
+function survey(v) {
+  if (surveyBlocker(v)) return false;
+  v.charge -= SURVEY.energy;
+  v.survey = { work: SURVEY.work, total: SURVEY.work };
+  return true;
+}
+
+function surveyStep(v, site, dt) {
+  const crew = crewIn(v);
+  for (const m of crew) m.job = null;
+  if (!v.survey || !crew.length) return;
+  crew[0].job = { vehicle: v.id, kind: "survey" };
+  v.survey.work = Math.max(0, v.survey.work - dt);
+  if (v.survey.work < TIME_EPS) finishSurvey(v, site);
+}
+
+function finishSurvey(v, site) {
+  v.survey = null;
+  let found = 0, first = null;
+  for (const t of tilesWithin(site, vehicleTile(v), SURVEY.radius)) {
+    const i = tileIndex(site, t);
+    if (site.fog[i] === 0) continue;   // radar doesn't lift fog
+    site.fog[i] = 2;
+    if (site.buried[i] && t.terrain === "regolith") {
+      t.terrain = "ice";
+      found++;
+      first ??= t;
+    }
+  }
+  const where = { site: v.site, tile: first ? tileIndex(site, first) : v.tile, pulse: !!first };
+  if (found) emit(`The radar shows ice under ${found} tile${found > 1 ? "s" : ""} here. A Water Extractor on it would pull out twice as much.`, "good", where);
+  else emit("The radar shows nothing but rock and dust down there.", "", where);
+}
+
 // ---------- Each step ----------
 
 // The rovers charging from an outpost's power: parked there, switched on,
@@ -316,6 +370,7 @@ function updateVehicles(dt) {
       v.charge = Math.min(ROVER.battery, v.charge + gain * dt);
     }
     const crew = crewIn(v).length;
+    surveyStep(v, site, dt);
     if (crew) {
       for (const k of ["water", "food", "oxygen"]) {
         v.cargo[k] = Math.max(0, (v.cargo[k] || 0) - CREW_NEEDS[k] * crew * difficulty().needs * dt);

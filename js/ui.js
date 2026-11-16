@@ -301,7 +301,8 @@ function renderRoster() {
     const where = locationText(m);
     const tip = `${m.name}${where ? ` (${where})` : ""}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
       (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
-      (m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
+      (m.job && m.job.kind === "survey" ? " · running the rover's radar"
+        : m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
         : m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" data-member="${m.arrival}" title="${tip} · click to see where">
@@ -379,7 +380,7 @@ function drawPanel() {
   if (panelKind === "fog") {   // nothing about fogged ground shows, its terrain least of all
     panel.innerHTML = `
       <div class="ptitle">🌫️ Unexplored ground<button class="close" data-act="close">✕</button></div>
-      <p>Nobody has been out here yet. Send a crewed rover to survey it.</p>`;
+      <p>Nobody has been out here yet. Send a crewed rover to survey it.</p>${orbitalIceNote(t)}`;
     return;
   }
   const terrain = TERRAIN[t.terrain].name;
@@ -434,15 +435,33 @@ function drawPanel() {
     panel.innerHTML = `
       <div class="ptitle">🏗️ Build<button class="close" data-act="close">✕</button></div>
       <div class="sub">${terrain}</div>
-      ${buildNote(t)}
+      ${buildNote(t)}${surveyNote(t)}
       ${BUILD_ORDER.filter(buildingUnlocked).map((k) => buildOption(k, t)).join("")}`;
   } else {
     const reason = t.terrain === "impassable" ? "Impassable terrain — nothing can be built here."
       : "Too far from an outpost. Build next to an existing structure, or beside a crewed rover to found a new outpost.";
     panel.innerHTML = `
       <div class="ptitle">${terrain}<button class="close" data-act="close">✕</button></div>
-      <p>${reason}</p>`;
+      <p>${reason}</p>${surveyNote(t)}`;
   }
+}
+
+// What's known about the ground under discovered regolith, where a rover's
+// radar could tell (step 18).
+function surveyNote(t) {
+  const site = focusSite();
+  if (t.terrain !== "regolith" || !buildingUnlocked("rover") || !Object.hasOwn(SITES, site.id)) return "";
+  return site.fog[tileIndex(site, t)] === 2
+    ? `<div class="ocost">📡 Surveyed: no ice down here.</div>`
+    : `<div class="ocost">📡 Unsurveyed: there may be ice down there. A crewed rover's radar can tell.</div>`;
+}
+
+// Fogged ground in a site's buried ice zone, where it's mapped from orbit.
+function orbitalIceNote(t) {
+  const site = focusSite();
+  if (!Object.hasOwn(SITES, site.id) || !SITES[site.id].orbitalIce) return "";
+  if (!site.iceZones.some((z) => hexDistance(t, tileAt(site, z.centre[0], z.centre[1])) <= z.radius)) return "";
+  return `<p>🛰️ Radar from orbit has mapped ice buried under these plains: the faint blue. Only a crewed rover's own radar can find exactly where.</p>`;
 }
 
 // What building here would do to the outposts: found one, or join two.
@@ -508,6 +527,7 @@ function renderRoverPanel(panel) {
         ? `<button data-act="drive-cancel">Cancel</button>`
         : `<button data-act="drive-mode">🧭 Drive…</button>`}
       <button data-act="stop">⏹ Stop</button>
+      <button data-act="survey">📡 Survey</button>
       <label class="follow"><input type="checkbox" data-act="follow" ${ui.follow === v.id ? "checked" : ""}> Follow</label>
     </div>
     <div id="drive-plan"></div>
@@ -580,7 +600,9 @@ function updateRoverLive() {
   const dock = dockOf(v);
   $("rover-where").textContent = v.route ? "On the move" : dock ? `Docked at ${dock.name}` : "Parked out on its own";
   const full = v.charge >= ROVER.battery - 1e-9;
-  const status = v.route
+  const status = v.survey
+    ? `📡 Surveying · ${Math.floor(100 * (1 - v.survey.work / v.survey.total))}%${crewIn(v).length ? "" : " · waiting for crew aboard"}`
+    : v.route
     ? `🚙 Driving · ${v.route.path.length} tile${v.route.path.length > 1 ? "s" : ""} to go`
     : full ? "✅ Parked · fully charged"
     : dock ? (v.priority === "off" ? "💤 Parked · charging switched off"
@@ -593,6 +615,12 @@ function updateRoverLive() {
     `<div class="bar"><div class="fill ${pct < 20 ? "crit" : pct < 50 ? "warn" : ""}" style="width:${pct}%"></div></div>`;
   const drive = document.querySelector('#panel button[data-act="drive-mode"]');
   if (drive) { drive.disabled = !!v.route; drive.title = v.route ? "On the move: stop it first" : "Pick a destination on the map"; }
+  const surveyBtn = document.querySelector('#panel button[data-act="survey"]');
+  if (surveyBtn) {
+    const blocker = surveyBlocker(v);
+    surveyBtn.disabled = !!blocker;
+    surveyBtn.title = blocker || `Map the ground within ${SURVEY.radius} tiles for buried ice: ${SURVEY.work}s of crew time, ${chargePct(SURVEY.energy)}% of the charge`;
+  }
   const stopBtn = document.querySelector('#panel button[data-act="stop"]');
   if (stopBtn) { stopBtn.disabled = !!stopBlocker(v); stopBtn.title = stopBlocker(v) || "Stops at the next tile"; }
   if (ui.driving && v.route) ui.driving = false;   // it set off: nothing left to plan
@@ -814,6 +842,7 @@ function roverAction(action, btn) {
   const command =
     action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
     : action === "stop" ? { kind: "stop", vehicle: v.id }
+    : action === "survey" ? { kind: "survey", vehicle: v.id }
     : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
     : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }
     : action === "cargo" ? { kind: btn.dataset.kind, vehicle: v.id, resource: btn.dataset.key, amount: amount(btn.dataset.key) }

@@ -171,7 +171,7 @@ const SUPPLY_TIERS = ["critical", "normal", "low"];   // served in this order
 // rather than a building: they have no JOB_FIELD.
 const JOB_ORDER = ["repair", "construct", "cargo", "clean", "reinforce"];
 const JOB_FIELD = { repair: "disabled", construct: "construct", clean: "cleaning", reinforce: "reinforcing" };
-const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", load: "loading", unload: "unloading" };
+const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", load: "loading", unload: "unloading", survey: "surveying" };
 
 // Buildings. produces/consumes are per second at 100% efficiency. `priority`
 // is the default shortage priority; `alwaysOn` buildings can't be switched off.
@@ -326,6 +326,13 @@ const ROVER = {
   tau: 120,             // game seconds: the cabin's thermal time constant
   minHealth: 30,        // crew below this health stay home
 };
+
+// A crewed rover's radar survey (js/vehicles.js): parked, it takes `work`
+// seconds of its crew's time and `energy` charge, and maps every discovered
+// tile within `radius` (site.fog 2). Ice buried there shows as ice from then
+// on. Balance values: real ground-penetrating radar profiles beneath a rover
+// as it drives.
+const SURVEY = { radius: 3, work: 8, energy: 6 };
 
 // Mass per unit of what a rover can carry (D1). Cargo is counted in resource
 // units and weighed in game mass. Water, food and oxygen weigh in proportion

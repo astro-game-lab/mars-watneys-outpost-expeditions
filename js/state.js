@@ -99,7 +99,8 @@ function missionConfig(mission) {
 // The one site of a mission without `sites`: its handmade map, or one drawn
 // from the mission's own generator, COLS × ROWS.
 function createSite(rng, map) {
-  return { id: "home", cols: COLS, rows: ROWS, tiles: createTiles(rng, map, COLS, ROWS), features: [] };
+  const tiles = createTiles(rng, map, COLS, ROWS);
+  return { id: "home", cols: COLS, rows: ROWS, tiles, features: [], buried: new Array(tiles.length).fill(0), iceZones: [] };
 }
 
 // An outpost: a connected group of buildings on one site, with its own stores
