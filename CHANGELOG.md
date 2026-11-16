@@ -78,8 +78,8 @@ they relied on has moved.
   stores. Out on their own, they still can't.
 - The rover panel says how long the supplies aboard last one crew member, in minutes and
   seconds, and which runs out first, and each water, food and oxygen row shows its own
-  time. The *Board*, *Leave* and *+25*/*−25* buttons are right-aligned, with 1 px between
-  rows and between *+25* and *−25*. The cargo rows show only what's in the hold, no longer
+  time. The *Board*, *Leave* and *+25*/*−25* buttons are right-aligned, with 2 px between
+  rows and 1 px between *+25* and *−25*. The cargo rows show only what's in the hold, no longer
   the outpost's stock beside it.
 - The Missions dialog no longer scrolls as a whole: the list of missions scrolls on its
   own, with the difficulty settings and the buttons below it kept in place at the bottom

@@ -239,9 +239,9 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .follow { display: flex; align-items: center; gap: 4px; font-size: 12px; }
 .cargo-btns { display: flex; gap: 1px; flex: none; }
 /* The rover panel's crew and cargo rows: the name or resource on the left,
-   its buttons right-aligned, 1 px between rows. */
+   its buttons right-aligned, 2 px between rows. */
 .rover-row { justify-content: space-between; }
-.rover-row + .rover-row { margin-top: 1px; }
+.rover-row + .rover-row { margin-top: 2px; }
 .rover-row > button { flex: none; }
 .linkbtn { background: none; border: none; padding: 0 2px; cursor: pointer; font-size: 11px; }
 .cargo-btns button { padding: 1px 6px; min-width: 34px; }
