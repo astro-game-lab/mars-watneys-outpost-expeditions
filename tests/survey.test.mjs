@@ -52,8 +52,8 @@ function surveyor() {
   const spot = site.tiles.find((t) => !sim.buildBlocker(site, "water", t) && sim.hexDistance(t, here) <= sim.SURVEY.radius && sim.hexDistance(t, here) > 0);
   spot.terrain = "regolith";
   site.buried[sim.tileIndex(site, spot)] = 1;
-  assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
   v.cargo = { water: 20, food: 20, oxygen: 20 };
+  assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
   return { sim, v, site, spot };
 }
 

@@ -56,6 +56,7 @@ const cases = {
   },
   packSupplies: (sim) => {
     const v = withRover(sim);
+    v.cargo = { water: 6, food: 5, oxygen: 10 };   // the least it may board with: 20 s, under the tip's 40
     assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
     return sim.vehicleTile(v);
   },

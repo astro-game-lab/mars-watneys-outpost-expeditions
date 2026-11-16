@@ -154,8 +154,12 @@ export const STRATEGIES = {
     win: [{ build: "rover" }, { load: { water: 30, food: 25, oxygen: 60 } }, { board: 1 },
       { drive: [53, 30] }, { drive: "home" }, { leave: "all" }],
     warned: {
-      why: "setting out with nothing packed",
-      moves: [{ build: "rover" }, { board: 1 }, { drive: [53, 30] }, { drive: "home" }, { leave: "all" }],
+      // The game won't let anyone board with nothing packed: this packs the
+      // least it allows, ROVER.minSupply seconds of each.
+      why: "packing only the least the rover lets you board with",
+      moves: [{ build: "rover" },
+        { fill: (sim) => Object.fromEntries(["water", "food", "oxygen"].map((k) => [k, sim.CREW_NEEDS[k] * sim.difficulty().needs * sim.ROVER.minSupply])) },
+        { board: 1 }, { drive: [53, 30] }, { drive: "home" }, { leave: "all" }],
     },
   },
 
@@ -164,19 +168,21 @@ export const STRATEGIES = {
     // Habitat (air from the camp's own water), power and a battery from the
     // camp's stores. The driver lives there, boards only to haul water home,
     // and brings food back each trip.
-    // The driver's supplies are the tight part: on Martian they finish with
-    // about 15 health. More food per trip upsets the timing and loses.
     const camp = { outpost: 1 };
     // A function, so each trip's moves are objects of their own: the bot
     // remembers which moves it has issued.
+    // The rover keeps the driver's food and air for the way back aboard
+    // between trips, and carries their drinking water on top of the haul:
+    // boarding needs supplies aboard, and a rover whose water runs out at a
+    // dock puts its crew out there.
     const haul = () => [
       { until: (sim) => sim.state.outposts[1].resources.water >= 120 },
       { load: { water: 120 } }, { board: 1 }, { drive: "home" },
-      { unload: { water: 1000 } }, { load: { food: 35, oxygen: 30, water: 12 } }, { drive: camp }, { leave: 1 },   // all of it, then some to drink
-      { unload: { food: 25, oxygen: 15 } },   // less than was loaded: the driver eats and breathes on the way
+      { unload: { water: 120 } }, { fill: { food: 40, oxygen: 40, water: 15 } }, { drive: camp }, { leave: 1 },
+      { unload: { food: 25, oxygen: 15 } },   // less than was loaded: the rest is for the trips
     ];
     return {
-      win: [{ build: "rover" }, { load: { materials: 140, water: 35, food: 40, oxygen: 80 } }, { board: 1 },
+      win: [{ build: "rover" }, { load: { materials: 140, water: 35, food: 50, oxygen: 100 } }, { board: 1 },
         { drive: [45, 30] }, { drive: { beside: "ice" } }, { build: "water", near: "rover", prefer: ["ice"] }, { leave: 1 },
         { unload: { materials: 120, food: 30, oxygen: 50, water: 20 } },
         { build: "solar", ...camp }, { build: "solar", ...camp }, { build: "battery", ...camp }, { build: "habitat", ...camp },
@@ -212,7 +218,9 @@ export const STRATEGIES = {
     // rover runs the route: home loads it, the camp unloads it.
     const camp = { outpost: 1 };
     const robotic = () => [{ load: { water: 120 } }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }];
-    const crewed = () => [{ load: { water: 120, oxygen: 30, food: 10 } }, { board: 1 }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }, { leave: 1 }];
+    // The crewed trip keeps its driver's drinking water aboard: a rover whose
+    // water runs out at a dock puts its crew out there.
+    const crewed = () => [{ load: { water: 135, oxygen: 30, food: 10 } }, { board: 1 }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }, { leave: 1 }];
     return {
       win: [{ build: "rover" }, ...crewed(), ...Array.from({ length: 3 }, robotic).flat()],
       warned: {

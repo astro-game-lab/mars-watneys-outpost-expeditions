@@ -326,6 +326,7 @@ const ROVER = {
   heat: 0.3,            // most charge a second the cabin heater draws
   tau: 120,             // game seconds: the cabin's thermal time constant
   minHealth: 30,        // crew below this health stay home
+  minSupply: 20,        // game seconds of water, food and oxygen, for everyone aboard, before anyone may board
 };
 
 // A crewed rover's radar survey (js/vehicles.js): parked, it takes `work`

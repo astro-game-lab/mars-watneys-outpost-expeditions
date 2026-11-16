@@ -563,14 +563,17 @@ function roverCrewHtml(v) {
   const btn = (act, m, label, blocker) =>
     `<button data-act="${act}" data-key="${m.arrival}" ${blocker ? "disabled" : ""} title="${blocker || label}">${label}</button>`;
   const aboard = crewIn(v);
-  const rows = aboard.map((m) => `<div class="orow"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${btn("leave", m, "Leave", leaveBlocker(v, m))}</div>`);
-  if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow"><span>${m.name} · at the outpost</span>${btn("board", m, "Board", boardBlocker(v, m))}</div>`);
-  const supplies = aboard.length
-    ? (() => {
-        const lasts = Math.min(...["water", "food", "oxygen"].map((k) => (v.cargo[k] || 0) / (CREW_NEEDS[k] * aboard.length * difficulty().needs)));
-        return `<div class="ocost ${lasts < 30 ? "warn-text" : ""}">Supplies aboard last about ${Math.floor(lasts)} s for ${aboard.length} crew</div>`;
-      })()
-    : `<div class="ocost">Nobody aboard: it can drive only over explored ground.</div>`;
+  const rows = aboard.map((m) => `<div class="orow rover-row"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${btn("leave", m, "Leave", leaveBlocker(v, m))}</div>`);
+  if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow rover-row"><span>${m.name} · at the outpost</span>${btn("board", m, "Board", boardBlocker(v, m))}</div>`);
+  // How long the supplies last one crew member, the same whoever's aboard,
+  // and with two aboard, half that.
+  const one = suppliesLast(v, 1);
+  const lastLine = one.lasts <= 0
+    ? `<div class="ocost warn-text">No ${one.first} aboard: load water, food and oxygen before anyone boards.</div>`
+    : `<div class="ocost ${aboard.length && one.lasts / aboard.length < 30 ? "warn-text" : ""}">Supplies aboard last ${fmtMinSec(one.lasts)} for one crew member` +
+      `${aboard.length > 1 ? `, ${fmtMinSec(one.lasts / aboard.length)} for the ${aboard.length} aboard` : ""} (${one.first} runs out first)</div>`;
+  const supplies = aboard.length ? lastLine
+    : `${lastLine}<div class="ocost">Nobody aboard: it can drive only over explored ground.</div>`;
   return `<div class="opt"><div class="kv"><span>Crew aboard (${aboard.length}/${ROVER.seats})</span></div>${rows.join("")}${supplies}</div>`;
 }
 
@@ -582,7 +585,8 @@ function roverCargoHtml(v) {
   const rows = Object.keys(MASS).map((k) => {
     const n = v.cargo[k] || 0;
     const load = cargoBlocker(v, "load", k, CARGO_STEP), unload = cargoBlocker(v, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
-    return `<div class="orow"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}${dock ? ` <span class="prog">(outpost ${fmt(dock.resources[k])})</span>` : ""}</span>
+    const lasts = Object.hasOwn(CREW_NEEDS, k) && n > 0 ? ` <span class="prog" title="How long it lasts one crew member">· ${fmtMinSec(supplyLasts(v, k))}</span>` : "";
+    return `<div class="orow rover-row"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}${lasts}</span>
       <span class="cargo-btns">
         <button data-act="cargo" data-kind="load" data-key="${k}" ${load ? "disabled" : ""} title="${load || `Load ${CARGO_STEP}`}">+${CARGO_STEP}</button>
         <button data-act="cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
@@ -599,6 +603,11 @@ function roverCargoHtml(v) {
 
 // "about 12 s" for game seconds.
 const fmtSeconds = (s) => `about ${Math.max(1, Math.round(s))} s`;
+// "2 min 05 s" (or "45 s") for game seconds, rounded down.
+function fmtMinSec(s) {
+  const t = Math.max(0, Math.floor(s + 1e-9)), m = Math.floor(t / 60), r = t % 60;
+  return m ? `${m} min ${String(r).padStart(2, "0")} s` : `${r} s`;
+}
 const chargePct = (x) => Math.round((100 * x) / ROVER.battery);
 
 function updateRoverLive() {

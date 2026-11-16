@@ -85,3 +85,18 @@ test("a view-only panel is redrawn without its banner once crew are back", () =>
   assert.ok(!ui.$el("panel").innerHTML.includes('class="view-only"'), "the banner is gone");
   assert.match(ui.$el("panel").innerHTML, /data-act="drive-mode"/, "the panel is drawn afresh");
 });
+
+test("the rover panel says how long the supplies aboard last one crew member, and two", () => {
+  const ui = twoSites();
+  const v = addRover(ui);
+  ui.selectVehicle(0);
+  assert.match(ui.roverCrewHtml(v), /No water aboard: load water, food and oxygen before anyone boards/);
+  // Oxygen goes first: 30 lasts one crew member 60 s at 0.5 a second.
+  v.cargo = { water: 90, food: 75, oxygen: 30 };
+  assert.match(ui.roverCrewHtml(v), /last 1 min 00 s for one crew member \(oxygen runs out first\)/);
+  assert.match(ui.roverCargoHtml(v), /Water 90 <span class="prog"[^>]*>· 5 min 00 s/);
+  ui.state.crewMembers[0].location = { kind: "vehicle", vehicle: 0 };
+  ui.addCrewMember(ui.state.outposts[0]).location = { kind: "vehicle", vehicle: 0 };
+  assert.match(ui.roverCrewHtml(v), /1 min 00 s for one crew member, 30 s for the 2 aboard/);
+  assert.equal(ui.fmtMinSec(125.9), "2 min 05 s");
+});

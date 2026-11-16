@@ -25,6 +25,8 @@
 //   { leave: 1 } / { leave: "all" }          crew out, into the dock
 //   { load: { water: 50 } } / { unload: { water: 50 } } / { unload: "all" }
 //                                            (an unload takes what's aboard, up to that)
+//   { fill: { food: 40 } }                   load what it takes to have that much aboard
+//                                            (or a function of the sim giving that)
 //                                            queue the work, and wait till it's done
 //   { survey: true }                         run the radar, and wait till it's done
 //
@@ -151,7 +153,7 @@ function once(sim, move, issue) {
   return true;
 }
 
-const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "survey"];
+const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "fill", "survey"];
 function roverMove(sim, move) {
   if (!ROVER_MOVES.some((k) => move[k] !== undefined)) return null;   // not a rover move
   const v = rover(sim, move);
@@ -179,13 +181,14 @@ function roverMove(sim, move) {
     }
     return true;
   }
-  if (move.load || move.unload) {
-    const kind = move.load ? "load" : "unload";
+  if (move.load || move.unload || move.fill) {
+    const kind = move.unload ? "unload" : "load";
     // Unloading takes up to the amount asked: crew aboard may have drunk or
     // eaten some on the way.
     const what = move.unload === "all"
       ? Object.fromEntries(Object.entries(v.cargo).filter(([, n]) => n > 1e-9))
       : kind === "unload" ? Object.fromEntries(Object.entries(move.unload).map(([r, n]) => [r, Math.min(n, v.cargo[r] || 0)]).filter(([, n]) => n > 1e-9))
+      : move.fill ? Object.fromEntries(Object.entries(typeof move.fill === "function" ? move.fill(sim) : move.fill).map(([r, n]) => [r, n - (v.cargo[r] || 0)]).filter(([, n]) => n > 1e-9))
       : move[kind];
     const sent = once(sim, move, () => {
       for (const [r, n] of Object.entries(what)) if (sim.act({ kind, vehicle: v.id, resource: r, amount: n })) return false;

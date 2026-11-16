@@ -110,7 +110,50 @@ function boardBlocker(v, m) {
   if (crewIn(v).length >= ROVER.seats) return "Seats full";
   if (m.health < ROVER.minHealth) return "Their health is too low to go out";
   if (holdFree(v) < ROVER.seatHold - 1e-9) return "Hold too full for another seat";
+  const short = suppliesShort(v, crewIn(v).length + 1);
+  if (short.length) return `Load supplies first: at least ${short.map(([k, n]) => `${Math.ceil(n)} ${k}`).join(", ")} more`;
   return null;
+}
+
+// How long one of water, food or oxygen aboard lasts `crew` crew members,
+// in game seconds, and the store that runs out first of the three.
+function supplyLasts(v, k, crew = 1) {
+  return (v.cargo[k] || 0) / (CREW_NEEDS[k] * crew * difficulty().needs);
+}
+function suppliesLast(v, crew = 1) {
+  let first = null, lasts = Infinity;
+  for (const k of ["water", "food", "oxygen"]) {
+    const s = supplyLasts(v, k, crew);
+    if (s < lasts) { lasts = s; first = k; }
+  }
+  return { lasts, first };
+}
+
+// What the cargo lacks of ROVER.minSupply seconds of water, food and oxygen
+// for `crew` aboard, as [resource, amount short] pairs; empty when it's enough.
+function suppliesShort(v, crew) {
+  const short = [];
+  for (const k of ["water", "food", "oxygen"]) {
+    const need = CREW_NEEDS[k] * crew * difficulty().needs * ROVER.minSupply;
+    const have = v.cargo[k] || 0;
+    if (have < need - 1e-9) short.push([k, need - have]);
+  }
+  return short;
+}
+
+// Crew aboard a parked rover whose water, food or oxygen has run out step out
+// at its dock, onto the outpost's stores. Away from every outpost they can't:
+// the rover is their shelter, and an empty store harms them.
+function disembarkIfOut(v) {
+  const crew = crewIn(v);
+  if (!crew.length) return;
+  const out = ["water", "food", "oxygen"].filter((k) => (v.cargo[k] || 0) <= 0);
+  if (!out.length) return;
+  const dock = dockOf(v);
+  if (!dock) return;
+  for (const m of crew) m.location = { kind: "outpost", outpost: dock.id };
+  const names = crew.map((m) => m.name).join(" and ");
+  emit(`The rover ran out of ${out.join(" and ")}, so ${names} stepped out at ${dock.name}.`, "bad", { site: v.site, tile: v.tile });
 }
 
 function board(v, m) {
@@ -377,6 +420,7 @@ function updateVehicles(dt) {
       for (const k of ["water", "food", "oxygen"]) {
         v.cargo[k] = Math.max(0, (v.cargo[k] || 0) - CREW_NEEDS[k] * crew * difficulty().needs * dt);
       }
+      disembarkIfOut(v);
     }
     updateCabin(v, site, dt);
   }
