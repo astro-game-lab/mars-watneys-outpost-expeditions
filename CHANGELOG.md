@@ -20,8 +20,7 @@ they relied on has moved.
 ### Changed
 
 - Each site is 60 × 40 tiles, about 3.0 × 1.75 km (was 96 × 64): still several screens to
-  pan, and small enough for a single HiRISE image to cover. Acidalia and Oxia Planum moved
-  a few kilometres to sit inside one.
+  pan, without being a slog to cross.
 - Chapter 1: the eight missions moved to real places on Mars, each played inside its
   starting area with the fog all around. *First Night*, *Ice Line*, *Crew Rotation* and
   *The Outpost* are at Acidalia Planitia, *Thin Air* at Oxia Planum, *Dust Season* at

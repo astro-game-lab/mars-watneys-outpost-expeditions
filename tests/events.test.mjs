@@ -128,7 +128,7 @@ test("Flare Watch's scripted flare arrives at midday on Sol 2", () => {
 
 // ---------- Events per site (step 10) ----------
 
-// A mission at Chryse (home), Acidalia (1 149 km away) and Utopia (5 889 km
+// A mission at Chryse (home), Acidalia (1 146 km away) and Utopia (5 890 km
 // from Acidalia), with a second outpost at Acidalia and an event timer there.
 function threeSites(weights) {
   const sim = loadSim();
