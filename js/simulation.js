@@ -494,7 +494,25 @@ const OBJECTIVE_TYPES = {
   crew:      { value: () => state.crew,                        met: (o, v) => v >= o.value },
   stock:     { value: (o) => stock(homeOutpost(), o.resource), met: (o, v) => v >= o.value },
   radiation: { value: () => homeOutpost().radiation,           met: (o, v) => v <= o.value },
+  // Chapter 2. `discover`: a feature found ({ at: its centre }) or a point of
+  // interest reached ({ poi: id }), on the home site or `site`.
+  discover:  { value: (o) => (discovered(o) ? 1 : 0),          met: (o, v) => v >= 1 },
+  // Every crew member back at the home outpost.
+  crewHome:  { value: () => crewAt(homeOutpost()).length,       met: (o, v) => state.crew > 0 && v >= state.crew },
+  // Outposts standing, with crew in them if `crewed`.
+  outposts:  { value: (o) => liveOutposts().filter((x) => !o.crewed || crewAt(x).length).length, met: (o, v) => v >= o.value },
+  // Units unloaded from rovers that drove there with nobody aboard.
+  delivered: { value: () => state.stats.delivered,             met: (o, v) => v >= o.value },
 };
+
+// Whether a `discover` objective's feature or point of interest has been found.
+function discovered(o) {
+  const site = o.site ? state.sites.find((s) => s.id === o.site) : homeSite();
+  if (!site) return false;
+  if (o.poi) return site.visited.includes(o.poi);
+  const i = site.features.findIndex((f) => f.centre[0] === o.at[0] && f.centre[1] === o.at[1]);
+  return i >= 0 && site.found.includes(`feature:${i}`);
+}
 
 function objectiveValue(o) {
   return OBJECTIVE_TYPES[o.type].value(o);
@@ -521,6 +539,7 @@ function checkEnd() {
   for (const f of state.mission.failures) {
     if (f.type === "blackout" && homeOutpost().resources.power <= 0.01) return finish("lose", "blackout");
     if (f.type === "deadline" && state.sol >= f.sol) return finish("lose", "deadline");
+    if (f.type === "stockBelow" && stock(homeOutpost(), f.resource) < f.value) return finish("lose", "stockBelow");
     if (f.type === "dose") {
       const over = state.crewMembers.find((m) => m.dose > f.value * DOSE_LIMIT);
       if (over) {

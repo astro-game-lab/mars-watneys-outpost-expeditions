@@ -35,10 +35,18 @@
 //                  { type: "crew", value }       crew size
 //                  { type: "stock", resource, value }  amount in storage
 //                  { type: "radiation", value }  exposure at or below this %
+//                  { type: "discover", at: [c, r] }  the feature laid there found
+//                  { type: "discover", poi: id } a point of interest reached
+//                  { type: "crewHome" }          every crew member back at home
+//                  { type: "outposts", value, crewed }  outposts standing (with crew)
+//                  { type: "delivered", value }  units robotic rovers have unloaded
 //   failures     extra ways to lose, besides crew health reaching zero:
 //                  { type: "blackout" }          stored power reaches zero
 //                  { type: "deadline", sol }     this sol starts, objectives unmet
 //                  { type: "dose", value }       anyone's dose passes this share of DOSE_LIMIT
+//                  { type: "stockBelow", resource, value }  the home store falls below this
+//   chapter      the campaign chapter (1 if left out): its difficulty tiers
+//                unlock when its last mission is won
 
 const STORY = [
   "Mark Watney here: botanist, mechanical engineer, and as of this morning the person in charge of a small outpost on Mars. NASA has given me a couple of Habitats, a Science Lab, one Solar Array, and a planet that is not on my side.",

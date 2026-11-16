@@ -186,6 +186,7 @@ function finishCargo(v, j, member) {
     moved = Math.max(0, Math.min(j.amount, v.cargo[r] || 0));
     v.cargo[r] -= moved;
     dock.resources[r] += moved;
+    if (v.robotic) state.stats.delivered += moved;   // a robotic rover's delivery
   }
   const [verb, where] = j.kind === "load" ? ["loaded", "into"] : ["unloaded", "from"];
   const at = { site: v.site, tile: v.tile };
@@ -264,6 +265,7 @@ function drive(v, site, t) {
   const plan = planRoute(v, site, t);
   if (plan.blocker) return false;
   v.route = { target: tileIndex(site, t), path: plan.path, progress: 0 };
+  v.robotic = !crewIn(v).length;   // whether this drive had nobody aboard, for `delivered`
   if (crewIn(v).length) checkDiscoveries(site, reveal(site, vehicleTile(v), ROVER.reveal), vehicleTile(v));
   return true;
 }
@@ -343,7 +345,7 @@ function finishSurvey(v, site) {
     }
   }
   const where = { site: v.site, tile: first ? tileIndex(site, first) : v.tile, pulse: !!first };
-  if (found) emit(`The radar shows ice under ${found} tile${found > 1 ? "s" : ""} here. A Water Extractor on it would pull out twice as much.`, "good", where);
+  if (found) emit(`The radar shows ice under ${found} tile${found > 1 ? "s" : ""} here. A Water Extractor on it would pull out ${iceFactorText()}.`, "good", where);
   else emit("The radar shows nothing but rock and dust down there.", "", where);
 }
 

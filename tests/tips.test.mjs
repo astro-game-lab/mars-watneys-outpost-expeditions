@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow, home } from "./helpers.mjs";
+import { buildNow, home, addRover, addOutpost, moveTo } from "./helpers.mjs";
 import { loadSim, snapshot } from "./load-sim.mjs";
 import { play } from "./bot.mjs";
 import { STRATEGIES } from "./strategies.mjs";
@@ -30,7 +30,47 @@ test("every tip has an id, a check and a text, and the ids are unique", () => {
   for (const t of TIPS) assert.ok(t.id && typeof t.when === "function" && t.text, t.id);
 });
 
+// A rover at the outpost's edge: the mission is let have one.
+function withRover(sim) {
+  sim.state.mission = { ...sim.state.mission, rovers: true };
+  return addRover(sim);
+}
+// The rover moved, as if driven, to a discovered tile `steps` or more from every building.
+function parkAway(sim, v, steps) {
+  const { site } = home(sim);
+  const t = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building &&
+    sim.buildings(home(sim).outpost).every((b) => sim.hexDistance(b, x) >= steps));
+  t.terrain = "regolith";
+  v.tile = sim.tileIndex(site, t);
+  return t;
+}
+
 const cases = {
+  roverLowCharge: (sim) => {
+    const v = withRover(sim);
+    v.cargo = { water: 50, food: 50, oxygen: 50 };
+    assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
+    const t = parkAway(sim, v, 4);
+    v.charge = 1;
+    return t;
+  },
+  packSupplies: (sim) => {
+    const v = withRover(sim);
+    assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
+    return sim.vehicleTile(v);
+  },
+  cargoWaiting: (sim) => {
+    const v = withRover(sim);
+    v.cargo = { water: 30 };
+    moveTo(sim.state.crewMembers[0], addOutpost(sim, [[2, 2, "solar"]]));   // nobody left at home
+    return sim.vehicleTile(v);
+  },
+  roverBoxedIn: (sim) => {
+    const v = withRover(sim);
+    const { site } = home(sim);
+    for (const n of sim.neighbors(site, sim.vehicleTile(v))) if (!n.building) n.terrain = "rocky";
+    return sim.vehicleTile(v);
+  },
   nightPower: (sim) => { sim.state.time = 0.1 * sim.SOL_SECONDS; home(sim).outpost.resources.power = 30; sim.refreshFlows(home(sim).outpost); },
   iceNearby: (sim) => {
     const [ice] = sim.tilesNearOutpost(home(sim).outpost, 2).filter((t) => t.terrain !== "ice");

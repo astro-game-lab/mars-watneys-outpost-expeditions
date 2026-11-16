@@ -59,6 +59,10 @@ function objectiveLabel(o) {
     case "crew": return `Grow the crew to ${o.value} 👨‍🚀`;
     case "stock": return `Store ${fmt(o.value)} ${ICON[o.resource]} ${resourceName(o.resource)}`;
     case "radiation": return `Bring exposure down to ${o.value}% ☢️`;
+    case "discover": return o.label || "Find what's out there";
+    case "crewHome": return "Bring everyone home 🏠";
+    case "outposts": return `Run ${o.value} ${o.crewed ? "crewed " : ""}outposts 🏠`;
+    case "delivered": return `Robotic rovers deliver ${fmt(o.value)} units 🚙`;
   }
 }
 
@@ -66,6 +70,8 @@ function objectiveProgress(o) {
   const v = objectiveValue(o);
   if (o.type === "sol") return `now ${v}`;
   if (o.type === "radiation") return `now ${Math.round(v)}%`;
+  if (o.type === "discover") return v ? "found" : "not yet";
+  if (o.type === "crewHome") return `${v} of ${state.crew} home`;
   return fmt(v);
 }
 
@@ -75,12 +81,14 @@ function failureLabel(f) {
   if (f.type === "dose") return `Anyone's radiation dose passes ${Math.round(f.value * 100)}% of the career limit`;
   if (f.type === "blackout") return "The batteries go flat (a blackout)";
   if (f.type === "deadline") return `Sol ${f.sol} starts before you've finished`;
+  if (f.type === "stockBelow") return `${RESOURCES.find((r) => r.key === f.resource).name} at home falls below ${fmt(f.value)}`;
 }
 
 function failureHud(f) {
   if (f.type === "dose") return `Keep everyone's dose under ${Math.round(f.value * 100)}% (highest ${Math.round(highestDose() * 100)}%)`;
   if (f.type === "blackout") return "Don't let the batteries go flat";
   if (f.type === "deadline") return `Deadline: start of Sol ${f.sol}`;
+  if (f.type === "stockBelow") return `Keep ${ICON[f.resource]} ${resourceName(f.resource)} at home above ${fmt(f.value)}`;
 }
 
 // "⚠ Power shortage: critical 100% · normal 60% · low 0%", listing only the

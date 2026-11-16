@@ -12,6 +12,19 @@
 //   { priority: "lab", to: "off" }           every building of a type, as built so far
 //   { clean: "solar" }                       clean every array that can be cleaned now
 //   { wait: 1200 }                           do nothing until this tick
+//   { until: (sim) => … }                    do nothing until this holds
+//
+// Rovers (chapter 2), rover 0 unless the move says `rover: id`:
+//   { build: "solar", near: "rover" }        beside the rover: founds an outpost if
+//                                            it touches none, paid from the cargo
+//   { build: "water", outpost: 1 }           next to that outpost, from its stores
+//   { drive: [col, row] }                    drive there, and wait to arrive (or stop)
+//   { drive: "home" } / { drive: { outpost: 1 } }  to a free tile beside that outpost
+//   { board: 1 }                             that many crew from the dock, newest first
+//   { leave: 1 } / { leave: "all" }          crew out, into the dock
+//   { load: { water: 50 } } / { unload: { water: 50 } } / { unload: "all" }
+//                                            queue the work, and wait till it's done
+//   { survey: true }                         run the radar, and wait till it's done
 //
 // A move may also carry `after: tick` to hold it back until that tick.
 // Moves are a script; each one turns into commands through act(), exactly as
@@ -58,14 +71,19 @@ function chooseTile(sim, site, move) {
     const t = sim.tileAt(site, move.at[0], move.at[1]);
     return t && !sim.buildBlocker(site, type, t) ? t : null;
   }
-  // Only a tile next to the outpost can be built on, so look only there, in
-  // tile order (ties keep the earlier tile).
+  // Only a tile next to the outpost (or the rover) can be built on, so look
+  // only there, in tile order (ties keep the earlier tile).
   const near = new Set();
-  for (const b of sim.buildings(home(sim).outpost)) for (const n of sim.neighbors(site, b)) near.add(sim.tileIndex(site, n));
+  if (move.near === "rover") {
+    for (const n of sim.neighbors(site, sim.vehicleTile(rover(sim, move)))) near.add(sim.tileIndex(site, n));
+  } else {
+    for (const b of sim.buildings(outpostFor(sim, move))) for (const n of sim.neighbors(site, b)) near.add(sim.tileIndex(site, n));
+  }
   const free = [...near].sort((a, b) => a - b).map((i) => site.tiles[i]).filter((t) => !sim.buildBlocker(site, type, t));
   if (!free.length) return null;
   const bonus = BUILDINGS[type].bonus || {};
-  const centre = startOf(sim, site);
+  const centre = move.near === "rover" ? sim.vehicleTile(rover(sim, move))
+    : move.outpost !== undefined ? sim.buildings(outpostFor(sim, move))[0] : startOf(sim, site);
   const target = typeof move.toward === "string" ? nearestOf(sim, site, move.toward, centre)
     : move.toward && { col: move.toward[0], row: move.toward[1] };
   const score = (t) => [
@@ -82,6 +100,87 @@ function chooseTile(sim, site, move) {
   return free.reduce((best, t) => (better(t, best) ? t : best));
 }
 
+// The rover a move is about, and the outpost it builds at.
+const rover = (sim, move) => sim.state.vehicles[move.rover ?? 0];
+// An outpost by id, followed through any merge.
+function outpostById(sim, id) {
+  let o = sim.state.outposts[id];
+  while (o && o.mergedInto !== null) o = sim.state.outposts[o.mergedInto];
+  return o;
+}
+const outpostFor = (sim, move) => (move.outpost !== undefined ? outpostById(sim, move.outpost) : home(sim).outpost);
+
+// A free tile beside an outpost a rover can drive to, nearest the rover.
+function dockSpot(sim, v, outpost) {
+  const site = sim.state.sites[outpost.site], here = sim.vehicleTile(v);
+  let best = null;
+  for (const b of sim.buildings(outpost)) {
+    for (const n of sim.neighbors(site, b)) {
+      if (n === here) return n;   // already there
+      if (!sim.isDiscovered(site, n) || !sim.passable(site, n, sim.routeOpts(v))) continue;
+      if (!best || hexDistance(n, here) < hexDistance(best, here)) best = n;
+    }
+  }
+  return best;
+}
+
+// Rover moves that take a while: the commands are issued once, then the move
+// waits. What's been issued is kept per simulation.
+const issued = new WeakMap();
+function once(sim, move, issue) {
+  if (!issued.has(sim)) issued.set(sim, new Set());
+  const done = issued.get(sim);
+  if (done.has(move)) return true;
+  if (!issue()) return false;
+  done.add(move);
+  return true;
+}
+
+const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "survey"];
+function roverMove(sim, move) {
+  if (!ROVER_MOVES.some((k) => move[k] !== undefined)) return null;   // not a rover move
+  const v = rover(sim, move);
+  if (!v) return false;   // no rover yet: wait for one
+  const site = sim.state.sites[v.site];
+  if (move.drive) {
+    const sent = once(sim, move, () => {
+      const t = Array.isArray(move.drive) ? sim.tileAt(site, move.drive[0], move.drive[1])
+        : dockSpot(sim, v, move.drive === "home" ? home(sim).outpost : outpostById(sim, move.drive.outpost));
+      if (!t) return false;
+      if (t === sim.vehicleTile(v)) return true;
+      return sim.act({ kind: "drive", vehicle: v.id, site: v.site, tile: sim.tileIndex(site, t) }) === null;
+    });
+    return sent && !v.route;
+  }
+  if (move.board !== undefined || move.leave !== undefined) {
+    const dock = sim.dockOf(v);
+    if (!dock) return false;
+    const leaving = move.leave !== undefined;
+    const pool = leaving ? [...sim.crewIn(v)] : [...sim.crewAt(dock)].reverse();
+    const n = (leaving ? move.leave : move.board) === "all" ? pool.length : Math.min(pool.length, leaving ? move.leave : move.board);
+    for (const m of pool.slice(0, n)) {
+      if (sim.act({ kind: leaving ? "leave" : "board", vehicle: v.id, member: m.arrival })) return false;
+    }
+    return true;
+  }
+  if (move.load || move.unload) {
+    const kind = move.load ? "load" : "unload";
+    const what = move.unload === "all"
+      ? Object.fromEntries(Object.entries(v.cargo).filter(([, n]) => n > 1e-9))
+      : move[kind];
+    const sent = once(sim, move, () => {
+      for (const [r, n] of Object.entries(what)) if (sim.act({ kind, vehicle: v.id, resource: r, amount: n })) return false;
+      return true;
+    });
+    return sent && !v.jobs.length;
+  }
+  if (move.survey) {
+    const sent = once(sim, move, () => sim.act({ kind: "survey", vehicle: v.id }) === null);
+    return sent && !v.survey;
+  }
+  return null;   // not a rover move
+}
+
 // Try the move now. Returns true once it's done.
 function tryMove(sim, move) {
   const { state } = sim;
@@ -89,8 +188,11 @@ function tryMove(sim, move) {
   const at = (t) => ({ site: state.sites.indexOf(site), tile: sim.tileIndex(site, t) });
   if (move.after !== undefined && state.tick < move.after) return false;
   if (move.wait !== undefined) return state.tick >= move.wait;
+  if (move.until) return !!move.until(sim);
+  const r = roverMove(sim, move);
+  if (r !== null) return r;
   if (move.build) {
-    if (!sim.canAfford(home(sim).outpost, move.build)) return false;
+    if (move.near !== "rover" && !sim.canAfford(outpostFor(sim, move), move.build)) return false;
     const t = chooseTile(sim, site, move);
     return !!t && sim.act({ kind: "build", ...at(t), type: move.build }) === null;
   }

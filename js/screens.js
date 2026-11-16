@@ -31,13 +31,17 @@ function missionUnlocked(i) {
   return i === 0 || isWon(MISSIONS[i - 1].id) || MISSIONS.slice(i).some((m) => isWon(m.id));
 }
 
-// Difficulty tiers unlock once the last mission of the campaign is won.
-function campaignComplete() {
-  return isWon(MISSIONS[MISSIONS.length - 1].id);
+// The campaign comes in chapters. A chapter's difficulty tiers unlock once
+// its last mission is won.
+const chapterOf = (m) => m.chapter || 1;
+const chapterLast = (ch) => MISSIONS.filter((m) => chapterOf(m) === ch).at(-1);
+function chapterComplete(ch) {
+  return isWon(chapterLast(ch).id);
 }
 
-function chosenDifficulty() {
-  return campaignComplete() ? progress.difficulty : "normal";
+// The difficulty a mission is played at: the one chosen, once its chapter is complete.
+function chosenDifficulty(id = shownMission) {
+  return chapterComplete(chapterOf(missionById(id))) ? progress.difficulty : "normal";
 }
 
 function recordWin(id, diff) {
@@ -145,12 +149,13 @@ function renderMissions() {
       <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`;
   }).join("");
 
-  $("difficulty").innerHTML = campaignComplete()
+  const ch = chapterOf(missionById(shownMission));
+  $("difficulty").innerHTML = chapterComplete(ch)
     ? `<h4>Difficulty</h4><div class="diff-row">${DIFFICULTY_ORDER.map((k) =>
         `<button class="diff-btn ${k === progress.difficulty ? "selected" : ""}" data-difficulty="${k}"
           aria-pressed="${k === progress.difficulty}">${DIFFICULTIES[k].name}</button>`).join("")}</div>
        <p class="sub">${DIFFICULTIES[progress.difficulty].blurb}</p>`
-    : `<p class="sub">🔒 Difficulty settings unlock when you finish ${MISSIONS[MISSIONS.length - 1].name}.</p>`;
+    : `<p class="sub">🔒 Difficulty settings for chapter ${ch} unlock when you finish ${chapterLast(ch).name}.</p>`;
   $("difficulty").innerHTML += `<div class="tips-row"><button class="diff-btn ${progress.tips ? "selected" : ""}" data-tips="toggle"
       aria-pressed="${progress.tips}" title="Watney points things out the first time they matter">💡 Watney's tips: ${progress.tips ? "on" : "off"}</button></div>`;
 
@@ -275,7 +280,7 @@ const NEED_HINTS = {
   water: () => {
     const drinkers = ["habitat", "greenhouse"].filter((k) => buildingUnlocked(k) && spec(k).consumes.water)
       .map((k) => `${spec(k).name}s`);
-    return "Water Extractors need power, and on ice they yield twice as much." +
+    return `Water Extractors need power, and on ice they yield ${iceFactorText()}.` +
       (drinkers.length ? ` ${drinkers.join(" and ")} drink too.` : "");
   },
   food: "Only Greenhouses make food, and they need water and power. Build one early.",
@@ -292,6 +297,15 @@ function lossDebrief(cause) {
     return {
       text: `The batteries went flat on ${whenText(state.time)}, and the outpost went dark.`,
       hints: ["Solar Arrays stop at night and in dust storms. Bank power during the day with Battery Banks, or add generation."],
+    };
+  }
+  if (cause === "stockBelow") {
+    const f = state.mission.failures.find((x) => x.type === "stockBelow");
+    const name = RESOURCES.find((r) => r.key === f.resource).name;
+    return {
+      text: `${name} at home fell below ${fmt(f.value)} on ${whenText(state.time)}.`,
+      hints: [`If home can't make enough ${name.toLowerCase()} itself, bring it from an outpost that can: load a rover there, drive it home, and unload it.`,
+        "A trip takes crew time at both ends, for loading and unloading. Start the first one early."],
     };
   }
   if (cause === "deadline") {
@@ -328,6 +342,11 @@ function lossDebrief(cause) {
   const hint = NEED_HINTS[worst];
   const hints = [typeof hint === "function" ? hint() : hint,"A big stockpile means nothing if it's falling fast. Watch the rates."];
   const dosed = state.crewMembers.find((m) => lost && m.name === lost.name);
+  if (dosed && dosed.location.kind === "vehicle") {   // lost out on the road
+    hints.unshift(worst === "cold"
+      ? `${lost.name} was out in a rover whose battery went flat, and the cabin froze. Keep charge for the heater and the way home: parked away from the outpost, a rover only charges in daylight.`
+      : `${lost.name} was out in a rover. Pack supplies for the whole trip, there and back, with a margin: the rover panel says how long they'll last.`);
+  }
   if (dosed && dosed.dose > 0.25 * DOSE_LIMIT) {
     hints.push(`${lost.name}'s radiation dose had already cut their maximum health to ${Math.round(maxHealth(dosed))}. The most exposed crew are the most fragile.`);
   }
@@ -347,7 +366,7 @@ function endGame(result, cause) {
   const m = state.mission;
   const i = missionIndex(m.id);
   const win = result === "win";
-  const wasComplete = campaignComplete();
+  const wasComplete = chapterComplete(chapterOf(m));
   if (win) recordWin(m.id, state.difficulty);
 
   $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : "💀 MISSION FAILED"}: ${m.name}`;
@@ -357,8 +376,8 @@ function endGame(result, cause) {
       ? `Watney's outpost survived until Sol ${state.sol}, and its science earned ${fmt(state.creditsEarned)} credits. NASA is sending a ride home!`
       : `Mission complete on Sol ${state.sol}.`;
     debrief = `<div class="lesson">🔬 ${m.lesson}</div>` +
-      (!wasComplete && campaignComplete()
-        ? `<p class="unlock">🏆 Campaign complete! Difficulty settings are now unlocked in the mission screen.</p>` : "");
+      (!wasComplete && chapterComplete(chapterOf(m))
+        ? `<p class="unlock">🏆 Chapter ${chapterOf(m)} complete! Its difficulty settings are now unlocked in the mission screen.</p>` : "");
   } else {
     const d = lossDebrief(cause);
     $("end-text").textContent = d.text;

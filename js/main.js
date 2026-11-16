@@ -25,7 +25,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true } : mission, seed, chosenDifficulty());
+  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true } : mission, seed, chosenDifficulty(mission.id));
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();

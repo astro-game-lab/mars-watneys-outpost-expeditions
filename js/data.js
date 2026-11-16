@@ -391,6 +391,20 @@ function tilesNearOutpost(outpost, range) {
   }
   return [...seen].filter((t) => !t.building && t.terrain !== "impassable" && isDiscovered(site, t));
 }
+// How much more an extractor pulls out of ice than regolith, in words: in
+// this mission's buildings, so it stays true where a mission changes it.
+function iceFactorText() {
+  const n = (spec("water").bonus || {}).ice || 1;
+  return n === 2 ? "twice as much" : `${Math.round(n * 10) / 10} times as much`;
+}
+
+// Steps from a rover to the nearest building of any outpost on its site, as the crow flies.
+function nearestOutpostSteps(v) {
+  const here = vehicleTile(v);
+  let best = Infinity;
+  for (const o of liveOutposts()) if (o.site === v.site) for (const t of buildings(o)) best = Math.min(best, hexDistance(t, here));
+  return best === Infinity ? 0 : best;
+}
 const builtOf = (outpost, type) => buildings(outpost).filter((t) => t.building.type === type && !(t.building.construct > 0));
 const priorityHint = (s, advice) => (s.mission.priorities === false ? "" : ` ${advice}`);
 
@@ -413,7 +427,7 @@ const TIPS = [
       if (!buildingUnlocked("water") || builtOf(o, "water").some((t) => t.terrain === "ice")) return false;
       return tilesNearOutpost(o, 2).find((t) => t.terrain === "ice") || false;
     },
-    text: "There's ice right there. A Water Extractor on ice pulls out twice as much as on regolith.",
+    text: () => `There's ice right there. A Water Extractor on ice pulls out ${iceFactorText()} as on regolith.`,
   },
   {
     id: "flareShield",
@@ -424,6 +438,46 @@ const TIPS = [
     id: "stormForecast",
     when: (s, o) => forecast(siteOf(o)) !== null && o.resources.power < 0.9 * o.powerCapacity,
     text: "The weather station says a dust storm's coming. Top up the batteries while the Sun's still getting through: in the storm, solar won't make much.",
+  },
+  // Rovers (chapter 2). A tip's tile here is the rover's.
+  {
+    id: "roverLowCharge",
+    // Out with crew, and charge for less than 1.5 times the straight line back to an outpost.
+    when: (s) => {
+      const v = s.vehicles.find((x) => crewIn(x).length && !dockOf(x) && x.charge < 1.5 * ROVER.energyPerTile * nearestOutpostSteps(x));
+      return v ? vehicleTile(v) : false;
+    },
+    text: "The rover's charge won't get us back to an outpost by much. Parked away from one, it only charges in daylight: plan for the way home.",
+  },
+  {
+    id: "packSupplies",
+    when: (s) => {
+      const v = s.vehicles.find((x) => {
+        const n = crewIn(x).length;
+        return n && ["water", "food", "oxygen"].some((k) => (x.cargo[k] || 0) < CREW_NEEDS[k] * n * DIFFICULTIES[s.difficulty].needs * 40);
+      });
+      return v ? vehicleTile(v) : false;
+    },
+    text: "We're short of supplies aboard. Out here we live on what's in the hold: load water, food and oxygen for the whole trip, with some to spare.",
+  },
+  {
+    id: "cargoWaiting",
+    when: (s) => {
+      const v = s.vehicles.find((x) => {
+        const dock = dockOf(x);
+        return dock && !crewPresent(dock) && (x.jobs.length || Object.values(x.cargo).some((n) => n > 0.5));
+      });
+      return v ? vehicleTile(v) : false;
+    },
+    text: "There's cargo sitting in the rover, and nobody at that outpost to unload it. Loading and unloading take crew, at both ends.",
+  },
+  {
+    id: "roverBoxedIn",
+    when: (s) => {
+      const v = s.vehicles.find((x) => !x.route && neighbors(vehicleSite(x), vehicleTile(x)).every((n) => !passable(vehicleSite(x), n, routeOpts(x))));
+      return v ? vehicleTile(v) : false;
+    },
+    text: "The outpost has boxed the rover in: it can't drive over buildings or rock. Keep a lane open, or demolish something to let it out.",
   },
   {
     id: "dustyPanels",

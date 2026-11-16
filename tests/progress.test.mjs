@@ -48,11 +48,13 @@ test("a win is recorded at the hardest difficulty it was won on", () => {
   assert.equal(ui.progress.won[id], "martian");
 });
 
-test("difficulty tiers apply only once the campaign is complete", () => {
+test("difficulty tiers apply to a chapter only once its last mission is won", () => {
   const before = loadUi({ storage: saved({ difficulty: "martian" }) });
-  assert.equal(before.campaignComplete(), false);
-  assert.equal(before.chosenDifficulty(), "normal");
+  assert.equal(before.chapterComplete(1), false);
+  assert.equal(before.chosenDifficulty("first-night"), "normal");
   const after = loadUi({ storage: saved({ difficulty: "martian", won: { "the-outpost": "normal" } }) });
-  assert.equal(after.campaignComplete(), true);
-  assert.equal(after.chosenDifficulty(), "martian");
+  assert.equal(after.chapterComplete(1), true);
+  assert.equal(after.chosenDifficulty("first-night"), "martian");
+  const ch2 = after.MISSIONS.find((m) => m.chapter === 2);
+  if (ch2) assert.equal(after.chosenDifficulty(ch2.id), "normal", "chapter 2 isn't complete");
 });
