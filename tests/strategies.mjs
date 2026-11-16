@@ -41,12 +41,13 @@ export const STRATEGIES = {
   })(),
 
   "thin-air": {
-    // The Habitats make no oxygen here, so Oxygen Plants do, with nuclear power
-    // to run them through the night, and a second Greenhouse so supplies stay
-    // healthy enough for NASA to land the crew on time.
-    win: [{ build: "greenhouse" }, { build: "moxie" }, { build: "solar" }, { build: "battery" }, water, mine,
-      { priority: "mine", to: "normal" }, { build: "nuclear" }, { build: "moxie" }, { build: "greenhouse" },
-      { build: "moxie" }, { build: "battery" }, water],
+    // The Habitats make no oxygen here, so an Oxygen Plant comes first, with two
+    // Solar Arrays and a Mine to pay for the rest: a bank for the nights, a
+    // Greenhouse and water, then more Oxygen Plants and nuclear power, so
+    // supplies stay healthy enough for NASA to land the crew on time.
+    win: [{ build: "moxie" }, { build: "solar" }, { build: "solar" }, mine, { priority: "mine", to: "normal" },
+      { build: "battery" }, { build: "greenhouse" }, water, { build: "solar" }, { build: "battery" },
+      { build: "moxie" }, { build: "greenhouse" }, { build: "nuclear" }, { build: "moxie" }],
     // Greenhouses add a little oxygen, but nowhere near enough for a crew.
     warned: {
       why: "no Oxygen Plant, only Greenhouses for air",

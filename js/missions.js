@@ -108,7 +108,7 @@ const MISSIONS = [
     name: "Thin Air",
     lesson: "Mars' air is a resource too. An Oxygen Plant pulls oxygen out of carbon dioxide with power alone, no water needed.",
     briefing: [
-      "Bad landing. The outpost came down in one piece, but the Habitats' oxygen generators didn't. The Habitats still keep us warm and pressurised. They just can't make air any more, and the spares are on a lander that hasn't launched yet.",
+      "Bad landing at Oxia Planum. The outpost came down in one piece, but the Habitats' oxygen generators didn't. The Habitats still keep us warm and pressurised. They just can't make air any more, and the spares are on a lander that hasn't launched yet.",
       "Luckily the air outside is about 95% carbon dioxide, and NASA packed an Oxygen Plant, a grown-up version of the MOXIE experiment that made oxygen on the Perseverance rover. It splits carbon dioxide and keeps the oxygen. All it wants is power, and plenty of it.",
       "Two more crew are due before Sol 6, and NASA won't land them unless the oxygen is in good shape. Get the crew up to three.",
     ],
@@ -118,7 +118,11 @@ const MISSIONS = [
       "Greenhouses add a little oxygen too, but not enough on their own.",
     ],
     seed: 2601,
-    start: { resources: { oxygen: 250 } },
+    sites: ["oxia-planum"],
+    terrain: { ice: 0 },      // no ice to mine: the air is the resource
+    // Some spares came down with the outpost: one supply drop's worth, so the
+    // build doesn't depend on a lucky drop.
+    start: { resources: { oxygen: 250, materials: 150, credits: 600 } },
     buildings: null,
     overrides: {
       habitat: {
