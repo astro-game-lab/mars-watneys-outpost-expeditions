@@ -140,9 +140,9 @@ const MISSIONS = [
     name: "Dust Season",
     lesson: "Solar power is at the mercy of the weather. Nuclear power runs through storms and nights alike.",
     briefing: [
-      "It's dust storm season. On Mars a storm can keep growing until it wraps the whole planet. In 2018 one blotted out the Sun for months and ended the Opportunity rover's mission.",
+      "It's dust storm season at Chryse Planitia. On Mars a storm can keep growing until it wraps the whole planet. In 2018 one blotted out the Sun for months and ended the Opportunity rover's mission.",
       "Ours will be shorter, but there will be a lot of them, and each one cuts solar output by 70%. They also coat the panels in dust, which stays until someone cleans it off. Batteries buy time. What I really need is power that doesn't care about the weather.",
-      "NASA has approved a Nuclear Generator. It's expensive, but it runs day and night, storm or no storm. Earn 3,000 credits for the science program before Sol 6.",
+      "NASA has approved a Nuclear Generator. It's expensive, but it runs day and night, storm or no storm. Viking 1 landed here in 1976 on radioisotope power, and kept working for six years, through several storms that covered the planet. Earn 3,000 credits for the science program before Sol 6.",
     ],
     tips: [
       "Save up for a Nuclear Generator: 80 materials and 300 credits.",
@@ -151,6 +151,7 @@ const MISSIONS = [
       "Storms coat Solar Arrays in dust five times faster than clear skies. Clean them, or wait for a dust devil to do it.",
     ],
     seed: 3301,
+    sites: ["chryse"],
     start: { resources: { materials: 120 } },
     buildings: null,
     events: { first: 25, interval: [30, 45], weights: { dust: 6, meteor: 1, supply: 1, devil: 2 }, durations: { dust: 90 } },
