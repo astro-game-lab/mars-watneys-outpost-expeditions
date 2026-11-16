@@ -152,18 +152,21 @@ function updateWork(outpost, dt) {
     const b = job.t.building, field = JOB_FIELD[job.kind];
     (b.working ??= {})[job.kind] = m.name;
     b[field] = Math.max(0, b[field] - dt);
-    if (b[field] < TIME_EPS) finishJob(job.t, job.kind, m);
+    if (b[field] < TIME_EPS) finishJob(job.t, job.kind, m, siteOf(outpost));
   });
   outpost.jobsWaiting = Math.max(0, jobs.length - crew.length);
 }
 
-function finishJob(t, kind, member) {
+function finishJob(t, kind, member, site) {
   const b = t.building, name = spec(b.type).name;
   b[JOB_FIELD[kind]] = 0;
   delete b.queued[kind];
   delete b.jobTotal[kind];
   if (b.working) delete b.working[kind];
-  if (kind === "construct") emit(`The ${name} is finished${member.arrival ? `, thanks to ${member.name}` : ""}. Up and running.`, "good");
+  if (kind === "construct" && BUILDINGS[b.type].vehicle) {
+    spawnVehicle(site, t);
+    emit(`The ${name} is ready${member.arrival ? `, thanks to ${member.name}` : ""}. Click it to take it for a drive.`, "good");
+  } else if (kind === "construct") emit(`The ${name} is finished${member.arrival ? `, thanks to ${member.name}` : ""}. Up and running.`, "good");
   else if (kind === "repair") emit(`${member.name} has the ${name} working again.`, "good");
   else if (kind === "clean") { b.dust = 0; emit("Solar Array's clean and back online. Shiny.", "good"); }
   else if (kind === "reinforce") { b.reinforced = true; emit(`Regolith's piled over the ${name}. Mars dirt: now with radiation protection.`, "good"); }
@@ -228,6 +231,9 @@ function computeFlows(outpost) {
     const demand = demandOf(t);
     if (running(t) && demand > 0) add(pDemand, t.building.priority, demand);
   }
+  // Rovers docked here and charging draw power by their own priority.
+  const rovers = chargingAt(outpost);
+  for (const v of rovers) add(pDemand, v.priority, ROVER.chargeRate);
   const pTotal = sumValues(pDemand);
   const powerShare = outpost.resources.power <= 0.01 && pTotal > pProd ? allocate(pProd, pDemand) : fullShare();
   const powerLevelOf = new Map(list.map((t) => [t,
@@ -272,6 +278,11 @@ function computeFlows(outpost) {
     crewCapacity += b.crew || 0;
     powerCapacity += b.storage || 0;
     shielding += (b.radiation || 0) * lv;
+  }
+  for (const v of state.vehicles) if (dockOf(v) === outpost) v.level = 0;
+  for (const v of rovers) {
+    v.level = powerShare[v.priority];
+    add(cons, "power", ROVER.chargeRate * v.level);
   }
   for (const k of Object.keys(CREW_NEEDS)) add(cons, k, crewNeed(outpost, k));
 
@@ -340,6 +351,7 @@ function updateGame() {
   const flowsOf = outposts.map((o) => refreshFlows(o));
   for (const o of outposts) updateTemperatures(o, dt);
   for (const o of outposts) integrateStores(o, dt);
+  updateVehicles(dt);   // after the flows, which set each docked rover's share of power
 
   // Credits: one purse, fed by every outpost's Labs.
   let creditRate = 0, creditsMade = 0;

@@ -24,7 +24,7 @@ const building = (sim, type) => home(sim).site.tiles.find((t) => t.building && t
 test("every kind of command has a blocker and an action", () => {
   const { COMMANDS } = loadSim();
   const kinds = Object.keys(COMMANDS);
-  assert.deepEqual([...kinds].sort(), ["build", "cancel", "clean", "demolish", "priority", "reinforce"]);
+  assert.deepEqual([...kinds].sort(), ["build", "cancel", "clean", "demolish", "drive", "priority", "reinforce", "stop", "vehicle-priority"]);
   for (const k of kinds) {
     assert.equal(typeof COMMANDS[k].blocker, "function", `${k} blocker`);
     assert.equal(typeof COMMANDS[k].apply, "function", `${k} apply`);
@@ -132,6 +132,7 @@ test("the UI changes the simulation only through act()", () => {
     "startJob", "addWork", "spend", "addStock", "setStock", "addCrewMember", "removeCrewMember",
     "updateWork", "updateTemperatures", "updateDust", "updateEvents", "finish", "tryCrewArrival",
     "addOutpostTile", "removeOutpostTile", "placeStartingOutpost",
+    "drive", "stop", "setVehiclePriority", "spawnVehicle", "updateVehicles",
   ];
   const call = new RegExp(`(?<![\\w.$])(${MUTATORS.join("|")})\\s*\\(`);
   const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

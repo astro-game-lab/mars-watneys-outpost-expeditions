@@ -89,6 +89,17 @@ Each departure here also appears in [`PHYSICS.md`](PHYSICS.md#gameplay-departure
 - **Audio:** none yet.
 - **Accessibility:** **not yet addressed.** Resource status is shown mainly by colour. Play needs a mouse. The canvas has no text alternative.
 
+### The rover panel
+
+Selecting a rover replaces the building panel with the rover's. Its states:
+
+- **Parked or driving.** Status (driving and the tiles to go, or parked and how it's charging: from the outpost, in the sun, waiting for sunlight, switched off, or full), the charge as a bar and in tiles, its charging priority, *Drive…*, *Stop* (only while driving) and *Follow*.
+- **Drive mode** (after *Drive…*, only while parked). The cursor is a crosshair. The map draws the path to the tile under the pointer in green, or rings the tile in red if it can't go there, and the panel says why or gives the tiles, time and charge.
+- **A destination picked** (a click on the map in drive mode). The path stays drawn to that tile, and *Drive here* sets off. Another click picks another tile. *Cancel* or `Esc` leaves drive mode with the rover still selected.
+- **On the move.** The remaining route is drawn dashed. *Follow* keeps the view on the rover until the player pans.
+
+A click on a rover selects it, in or out of drive mode; a click elsewhere outside drive mode selects that tile, as before.
+
 ## Scope
 
 - **In the prototype:** an eight-mission campaign, three difficulty tiers, one map size, eleven buildings, six events and dust-storm forecasts, and progress saved in the browser.

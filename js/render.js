@@ -527,10 +527,104 @@ function drawNight(w, h) {
   }
 }
 
+// ---------- Rovers ----------
+// A rover is drawn where the simulation says it is: on its tile, or part of
+// the way into the next one. The view can follow it (ui.follow).
+
+// A rover's position in map pixels.
+function vehicleMapPos(v) {
+  const site = state.sites[v.site];
+  const a = tileMapCenter(site.tiles[v.tile]);
+  if (!v.route || !(v.route.progress > 0)) return a;
+  const b = tileMapCenter(site.tiles[v.route.path[0]]);
+  const k = v.route.progress;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
+
+// Which way each rover faces: its sprite's cab is on the left, so it's
+// mirrored while it heads right, and keeps facing that way once it stops.
+const roverFacesRight = new Map();
+
+function drawVehicles() {
+  const site = focusSite(), s = state.sites.indexOf(site);
+  const sp = spriteBitmap("rover");
+  for (const v of state.vehicles) {
+    if (v.site !== s) continue;
+    const p = vehicleMapPos(v), x = p.x - view.x, y = p.y - view.y;
+    if (x < -view.size * 2 || y < -view.size * 2 || x > window.innerWidth + view.size * 2 || y > window.innerHeight + view.size * 2) continue;
+    if (v.route) {
+      const from = site.tiles[v.tile], to = site.tiles[v.route.path[0]];
+      if (to.col !== from.col || to.row !== from.row) roverFacesRight.set(v.id, tileMapCenter(to).x > tileMapCenter(from).x);
+    }
+    if (ui.vehicle === v.id) {
+      ctx.save();
+      ctx.shadowColor = "#ffd27a";
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffd27a";
+      ctx.beginPath();
+      ctx.ellipse(x, y + view.size * 0.25, view.size * 0.75, view.size * 0.4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (!sp) continue;
+    const k = 0.85, w = sp.w * k, h = sp.h * k;
+    ctx.save();
+    ctx.translate(x, y);
+    if (roverFacesRight.get(v.id)) ctx.scale(-1, 1);
+    ctx.drawImage(sp.canvas, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+}
+
+// A line along the centres of a run of tiles, starting at a map point.
+function drawTrack(site, start, path, color, dash) {
+  ctx.save();
+  ctx.setLineDash(dash);
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(start.x - view.x, start.y - view.y);
+    for (const i of path) {
+      const c = tileMapCenter(site.tiles[i]);
+      ctx.lineTo(c.x - view.x, c.y - view.y);
+    }
+  };
+  ctx.lineWidth = 5;
+  trace();
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = color;
+  trace();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// The selected rover's route, and in drive mode the drive being planned.
+function drawRoutes() {
+  const v = selectedVehicle();
+  if (!v || v.site !== state.sites.indexOf(focusSite())) return;
+  const site = focusSite();
+  if (v.route) drawTrack(site, vehicleMapPos(v), v.route.path, "rgba(255, 210, 122, 0.8)", [6, 6]);
+  if (!ui.driving) return;
+  const t = ui.target || ui.hovered;
+  const plan = t && previewPlan(v, t);
+  if (!plan) return;
+  if (plan.blocker) return drawHighlight(t, "#ff6b5a", 3, 12);
+  drawTrack(site, tileMapCenter(site.tiles[v.tile]), plan.path, "rgba(160, 255, 190, 0.95)", []);
+  drawHighlight(t, "#a0ffbe", 3, 12);
+}
+
 function render(time) {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const site = focusSite();
+  if (ui.follow !== null && state.vehicles[ui.follow]) {
+    const p = vehicleMapPos(state.vehicles[ui.follow]);
+    panTo(p.x, p.y, 0);
+  }
   stepCamera(performance.now());
   drawBackground(w, h);
   drawChunks(site, w, h);
@@ -540,6 +634,8 @@ function render(time) {
     for (let col = vt.col0; col < vt.col1; col++) drawTileDynamic(site.tiles[row * site.cols + col]);
   }
   drawLandingZone(site);
+  drawRoutes();
+  drawVehicles();
   drawNight(w, h);
   drawAstronauts(time);
   if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain) {
@@ -608,6 +704,16 @@ function drawMinimap(now) {
   mctx.strokeStyle = "#ffd27a";
   mctx.lineWidth = 1.5;
   mctx.strokeRect(...rect);
+  // Rovers, drawn every frame since they move.
+  const here = state.sites.indexOf(site);
+  for (const v of state.vehicles) {
+    if (v.site !== here) continue;
+    const t = site.tiles[v.tile];
+    mctx.fillStyle = "#000";
+    mctx.fillRect(t.col * MINI_PX + (t.row & 1) * (MINI_PX / 2) - 2, t.row * MINI_PX - 2, MINI_PX + 4, MINI_PX + 4);
+    mctx.fillStyle = "#ff9f1c";
+    mctx.fillRect(t.col * MINI_PX + (t.row & 1) * (MINI_PX / 2) - 1, t.row * MINI_PX - 1, MINI_PX + 2, MINI_PX + 2);
+  }
 }
 
 // Centre the view on the map point under a spot on the minimap.

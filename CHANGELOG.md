@@ -13,6 +13,14 @@ they relied on has moved.
 
 ### Added
 
+- Rovers. A Rover is built like any building and, once finished, drives: select it, choose
+  *Drive…*, and the map previews the shortest path to wherever the pointer is, with its
+  tiles, time and charge. Click to pick a destination, then *Drive here*. It goes round
+  rock, buildings and other rovers, spends charge on every tile, and recharges from the
+  outpost's power when parked beside it (with a shortage priority, like a building) or
+  from its own solar panels anywhere else. *Follow* keeps it in view, and the minimap
+  shows it. No mission has one yet: chapter 2 brings them, and `?debugsite=acidalia`
+  lets you try one. Saves from before can't be continued.
 - The Weather Station, a cheap building that warns of dust storms. A working one shows a
   forecast in the HUD shortly before a storm reaches its site, and stations at other sites
   within storm reach add to the warning. Watney suggests topping up the batteries. The

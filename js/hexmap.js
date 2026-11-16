@@ -63,10 +63,12 @@ function staysConnected(site, removed) {
   return seen.size === occupied.length;
 }
 
-// Empty, passable, discovered tile adjacent to the outpost network.
+// Empty, passable, discovered tile adjacent to the outpost network. A Rover
+// under construction doesn't count: it drives off its tile when it's done,
+// so nothing may depend on it to connect.
 function canPlaceOn(site, t) {
   if (!t || t.building || t.terrain === "impassable" || !isDiscovered(site, t)) return false;
-  return neighbors(site, t).some((n) => n.building);
+  return neighbors(site, t).some((n) => n.building && !BUILDINGS[n.building.type].vehicle);
 }
 
 function canDemolish(site, t) {

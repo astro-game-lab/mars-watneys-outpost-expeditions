@@ -7,8 +7,8 @@ const URL_SEED = (() => {
 })();
 
 // `?debugsite=<site>[,<site>…]` plays every mission at real sites from
-// js/sites.js, the first one home ("big" means Acidalia), until step 12 gives
-// the missions sites of their own. A debug game's replay won't play back:
+// js/sites.js, the first one home ("big" means Acidalia), with rovers allowed
+// so they can be tried before chapter 2 has them. A debug game's replay won't play back:
 // playback rebuilds the mission as it really is.
 const DEBUG_SITES = (() => {
   const v = new URLSearchParams(location.search).get("debugsite");
@@ -25,7 +25,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES } : mission, seed, chosenDifficulty());
+  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true } : mission, seed, chosenDifficulty());
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();
@@ -46,6 +46,7 @@ function resetView() {
   ui.speed = 1;
   ui.paused = false;
   ui.hovered = null;     // a tile of the last mission's map
+  ui.follow = null;      // a rover of the last mission
   astronauts.length = 0;
   $("messages").innerHTML = "";
   endShown = false;
@@ -115,8 +116,21 @@ let press = null;   // { id, x, y, camX, camY, dragging } while a button is down
 
 function updateCursor(t) {
   canvas.style.cursor = press && press.dragging ? "grabbing"
-    : t && !playback && (t.building || canPlaceOn(focusSite(), t)) ? "pointer"
+    : ui.driving && !playback ? "crosshair"
+    : t && !playback && (t.building || vehicleOn(focusSite(), t) || canPlaceOn(focusSite(), t)) ? "pointer"
     : pannable() ? "grab" : "default";
+}
+
+// A click on the map: in drive mode it picks the destination; on a rover it
+// selects the rover; anywhere else it selects the tile.
+function clickMap(t) {
+  const v = t && vehicleOn(focusSite(), t);
+  if (ui.driving && t && !v) {
+    ui.target = t;
+    return renderPanel();
+  }
+  if (v) return selectVehicle(v.id);
+  selectTile(t);
 }
 
 canvas.addEventListener("pointerdown", (e) => {
@@ -130,6 +144,8 @@ canvas.addEventListener("pointermove", (e) => {
     if (!press.dragging && pannable() && Math.abs(dx) + Math.abs(dy) > DRAG_PX) press.dragging = true;
     if (press.dragging) {
       view.anim = null;
+      ui.follow = null;   // the player has taken the view
+
       setCamera(press.camX - dx, press.camY - dy);
       ui.hovered = null;
       return updateCursor(null);
@@ -142,7 +158,7 @@ canvas.addEventListener("pointerup", (e) => {
   if (!press || e.pointerId !== press.id) return;
   const dragged = press.dragging;
   press = null;
-  if (!dragged && !state.over && !playback) selectTile(tileFromPixel(e.clientX, e.clientY));   // a replay is for watching
+  if (!dragged && !state.over && !playback) clickMap(tileFromPixel(e.clientX, e.clientY));   // a replay is for watching
   ui.hovered = tileFromPixel(e.clientX, e.clientY);
   updateCursor(ui.hovered);
 });
@@ -194,6 +210,7 @@ window.addEventListener("keydown", (e) => {
   if (dir) {
     e.preventDefault();
     if (!e.repeat && pannable()) {
+      ui.follow = null;
       const step = window.innerWidth / 5;
       panTo(view.x + (view.area.left + view.area.right) / 2 + dir[0] * step,
         view.y + (view.area.top + view.area.bottom) / 2 + dir[1] * step, 200);
@@ -201,13 +218,13 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (e.key === "Home") { recentre(); e.preventDefault(); return; }
+  if (e.key === "Home") { ui.follow = null; recentre(); e.preventDefault(); return; }
   if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;
   else if (e.key === "3") ui.speed = 4;
   else if (e.key === "4" && playback) ui.speed = 16;
-  else if (e.key === "Escape") selectTile(null);
+  else if (e.key === "Escape") { if (ui.driving) cancelDriveMode(); else selectTile(null); }
   else if (e.key === "h" || e.key === "H" || e.key === "?") showIntro();
   else if (e.key === "m" || e.key === "M") showMissions(state.mission.id);
   updateHud();

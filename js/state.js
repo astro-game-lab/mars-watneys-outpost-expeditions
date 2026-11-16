@@ -50,6 +50,7 @@ function createState(mission, seed, difficulty = "normal") {
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
+    vehicles: [],              // rovers, by id = index: see js/vehicles.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
       ? mission.sites.map((key, i) => generateSite(key, seed, "all", null, i === startSite ? mission : null))
@@ -226,8 +227,11 @@ function difficulty() {
   return DIFFICULTIES[state.difficulty];
 }
 
+// A mission's buildings: the ones it lists, or every one. A Rover comes only
+// with a mission that lists it or sets `rovers` (chapter 1 has none).
 function buildingUnlocked(type) {
-  return !state.mission.buildings || state.mission.buildings.includes(type);
+  if (state.mission.buildings) return state.mission.buildings.includes(type);
+  return !BUILDINGS[type].vehicle || state.mission.rovers === true;
 }
 
 function makeBuilding(type) {
@@ -353,6 +357,7 @@ function buildBlocker(site, type, t) {
   if (!Object.hasOwn(BUILDINGS, type)) return "Unknown building";   // a replay's commands are outside data
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
+  if (t && vehicleOn(site, t)) return "A rover is parked there";
   if (!canPlaceOn(site, t)) return "Must be next to the outpost";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
   if (!canAfford(outpostNear(site, t), type)) return "Not enough resources";

@@ -35,6 +35,7 @@ The eight existing missions move to real sites across Mars, keeping what each te
 | **The crew** | They drink, eat and breathe. NASA lands one more astronaut every two sols, but only if there's a free bed and supplies are healthy. Each extra crew member adds 25% to Science Lab output. Each has their own health, shown in the HUD's crew roster, and their own radiation dose, which never heals: it lowers their maximum health (the hatched end of their bar), and at the career limit they go home. |
 | **The environment** | A 120-second sol with night, morning, midday and evening. Solar output follows it, less whatever dust has settled on each array: dust builds up every sol, faster in storms, until you clean the array or a dust devil does. Habitats, Greenhouses and Labs have a temperature. Their heaters work hardest in the cold before dawn, and anything that loses power cools toward the outside air: a frozen Greenhouse loses its crop for a while, a cold Lab stops working, and crew sleeping in a cold Habitat get hurt. Background radiation sits at 35% and shielding brings it down. Crew health falls when water, food or oxygen runs out or radiation tops 50%, and recovers otherwise. |
 | **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. A Weather Station warns of a dust storm heading for its site a little before it hits, and stations at nearby sites add to the warning. |
+| **Rovers** | A Rover is built like any building, then drives tile to tile on a battery along the shortest path over explored ground, avoiding rock, buildings and other rovers. It charges from the outpost's power when parked beside it, and from its own solar panels anywhere else. No mission has one yet: chapter 2 brings them. Try one at any site with `?debugsite=acidalia`. |
 | **Winning** | Each mission has its own objectives: reach a sol, earn credits, grow the crew, store water, or bring radiation down. Every mission is lost if any crew member dies or Watney reaches the career dose limit, and some also end on a blackout or a deadline. |
 
 What isn't here yet: settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
@@ -58,6 +59,7 @@ The numbers are a game economy, not a life-support model. [`docs/PHYSICS.md`](do
 | `1` / `2` / `3` | Speed 1× / 2× / 4× (and `4`: 16×, while watching a replay) |
 | Drag the map, arrow keys or `W` `A` `S` `D` | Pan a map bigger than the screen; the minimap in the corner shows where you are, and a click on it jumps there |
 | `Home` | Back to the outpost |
+| Click a rover, then **Drive…** | Plan a drive: the map previews the path to the tile under the pointer, a click picks it, and **Drive here** sets off. `Esc` leaves drive mode. **Follow** keeps the rover in view |
 | `H` | How to play |
 | `M` | Missions |
 
@@ -99,6 +101,8 @@ js/detmath.js     sine and cosine from basic arithmetic, the same in every brows
 js/hexmap.js      odd-r hex grid, neighbours, connectivity
 js/fog.js         fog of war: what's been discovered, and the starting area
 js/state.js       game state, build / reinforce / demolish rules
+js/paths.js       pathfinding for rovers (A* over the hex grid)
+js/vehicles.js    rovers: driving, docking and charging
 js/events.js      random events and timed effects
 js/weather.js     Weather Stations and dust-storm forecasts
 js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose

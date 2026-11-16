@@ -284,7 +284,32 @@ const BUILDINGS = {
     priority: "low",
     why: "A weather station measures the air around it: pressure, temperature, wind and dust. NASA's Perseverance rover carries one, called MEDA. Watching from orbit matters as much: the Mars Reconnaissance Orbiter's colour camera maps the whole planet every day, and mission teams use those maps to watch for dust storms that could affect their landers and rovers. In 2022 one regional storm, mapped from orbit about 3,500 km from the InSight lander, still lofted enough dust to cut its solar power. Here, a station warns of storms heading for its site, and stations at nearby sites add to the warning.",
   },
+  rover: {
+    name: "Rover", icon: "🚙", sprite: "rover",
+    cost: { materials: 60, credits: 150 },
+    work: 15,
+    consumes: {},
+    produces: {},
+    vehicle: true,              // becomes a vehicle when it's finished: js/vehicles.js
+    why: "A pressurised rover is a small cabin on wheels. Inside it, the crew can drive out on long trips in ordinary clothes instead of spacesuits, and step outside through suitports when they need to. NASA's Space Exploration Vehicle concept carries a crew of two at about 10 km/h on batteries, and charges like an electric car. Apollo astronauts could only drive as far as they could walk back if their rover broke down.",
+  },
 };
+// Rovers (js/vehicles.js, js/paths.js). A finished Rover is a vehicle, not a
+// building: it drives tile to tile at `speed` tiles a game second, spending
+// `energyPerTile` of its charge on each tile it enters. Parked next to an
+// outpost's building it's docked there, and charges from the outpost's power
+// at `chargeRate` (a consumer, with a shortage priority). Parked anywhere
+// else it opens its own solar panels: `solarCharge` a second in full
+// daylight, less in a dust storm. Balance values: charge is in the same
+// units as power.
+const ROVER = {
+  battery: 80,          // the charge a full battery holds
+  energyPerTile: 1,
+  speed: 1.5,           // tiles a game second
+  chargeRate: 2,        // power drawn while charging at an outpost, a second
+  solarCharge: 0.4,     // charge a second from its own panels, in full daylight
+};
+
 // Upgrade: pile regolith over an existing structure for extra shielding.
 // Passive (no power needed), one per building.
 const REINFORCE = {
@@ -294,7 +319,7 @@ const REINFORCE = {
   why: "Martian soil (regolith) is free shielding. Piling a couple of metres of it over a structure blocks a large share of cosmic rays and solar particles. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
 };
 
-const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather"];
+const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover"];
 
 for (const key of BUILD_ORDER) BUILDINGS[key].key = key;
 

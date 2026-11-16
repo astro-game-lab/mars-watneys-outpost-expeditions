@@ -17,7 +17,8 @@
 //                of SITES' features, such as { kind: "ridge", at, radius }
 //   startArea    the starting area's shape, merged over START_AREA (js/fog.js)
 //   start        overrides for DEFAULT_START (resources merge key by key)
-//   buildings    the buildings the player may build, or null for all
+//   buildings    the buildings the player may build, or null for all but the Rover
+//   rovers       true to allow the Rover when `buildings` is null (chapter 1 has none)
 //   overrides    per-building changes to BUILDINGS for this mission, merged
 //                over the defaults, such as { habitat: { produces: {} } }
 //   climate      overrides for the outside temperature curve: OUTSIDE_K, or

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost sprite: pressurised rover -->
+<defs>
+<radialGradient id="v-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".55"></stop><stop offset=".6" stop-color="#000000" stop-opacity=".3"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="v-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FD3FF"></stop><stop offset="1" stop-color="#2E5A7A"></stop></linearGradient>
+<linearGradient id="v-panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D6FB8"></stop><stop offset="1" stop-color="#1E3A66"></stop></linearGradient>
+</defs>
+<g transform="translate(0,-4)">
+<ellipse cx="60" cy="92" rx="52" ry="15" fill="url(#v-shadow)"></ellipse>
+<!-- far wheels -->
+<ellipse cx="78" cy="68" rx="6" ry="7" fill="#3A424D"></ellipse>
+<ellipse cx="96" cy="77" rx="6" ry="7" fill="#3A424D"></ellipse>
+<!-- chassis -->
+<polygon points="22,72 62,92 100,73 60,53" fill="#9FA9B6"></polygon>
+<polygon points="22,72 62,92 62,96 22,76" fill="#5C6673"></polygon>
+<polygon points="100,73 62,92 62,96 100,77" fill="#3A424D"></polygon>
+<!-- cabin -->
+<polygon points="30,62 62,78 92,63 60,47" fill="#F4F6F9"></polygon>
+<polygon points="30,62 62,78 62,88 30,72" fill="#D9DEE5"></polygon>
+<polygon points="92,63 62,78 62,88 92,73" fill="#9FA9B6"></polygon>
+<!-- cab windows, at the front (left) -->
+<polygon points="31,64 44,70.5 44,76 31,69.5" fill="url(#v-glass)"></polygon>
+<polygon points="46,71.5 56,76.5 56,82 46,77" fill="url(#v-glass)"></polygon>
+<!-- orange stripe -->
+<polygon points="92,69 62,84 62,86 92,71" fill="#F28C28"></polygon>
+<!-- solar panel on the roof -->
+<polygon points="44,58 66,69 84,60 62,49" fill="url(#v-panel)" stroke="#3A424D" stroke-width=".6"></polygon>
+<path d="M53,53.5 L75,64.5 M48,56 L70,67" stroke="#8FB4E8" stroke-width=".5" opacity=".7"></path>
+<!-- suitports at the back -->
+<rect x="82" y="66" width="4" height="7" rx="1.5" fill="#F2C94C" stroke="#3A424D" stroke-width=".5"></rect>
+<rect x="87" y="63.5" width="4" height="7" rx="1.5" fill="#F2C94C" stroke="#3A424D" stroke-width=".5"></rect>
+<!-- antenna -->
+<path d="M70,52 L70,40" stroke="#5C6673" stroke-width="1.2"></path>
+<circle cx="70" cy="39" r="2" fill="#F28C28"></circle>
+<!-- near wheels -->
+<ellipse cx="30" cy="80" rx="7" ry="8" fill="#2B3138"></ellipse><ellipse cx="30" cy="80" rx="3" ry="3.5" fill="#8A94A2"></ellipse>
+<ellipse cx="46" cy="88" rx="7" ry="8" fill="#2B3138"></ellipse><ellipse cx="46" cy="88" rx="3" ry="3.5" fill="#8A94A2"></ellipse>
+<ellipse cx="66" cy="90" rx="7" ry="8" fill="#2B3138"></ellipse><ellipse cx="66" cy="90" rx="3" ry="3.5" fill="#8A94A2"></ellipse>
+</g>
+</svg>

@@ -233,6 +233,10 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .tips-row { display: flex; margin-top: 8px; }
 .prio { margin: 6px 0; }
 .prio-row { display: flex; gap: 4px; margin-top: 2px; }
+#panel .bar .fill { height: 100%; background: #4caf50; }
+#panel .bar .fill.warn { background: #f2c94c; }
+#panel .bar .fill.crit { background: #ff4d4d; }
+.follow { display: flex; align-items: center; gap: 4px; font-size: 12px; }
 .prio-btn { flex: 1; padding: 3px 0; font-size: 12px; background: rgba(255, 200, 160, 0.07); }
 .prio-btn.selected { background: #8a3b2a; }
 .briefing h3 { margin-top: 0; font-size: 18px; }

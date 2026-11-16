@@ -4,6 +4,8 @@
 //   act({ kind: "build", site: 0, tile: 57, type: "solar" })   // → null, or the refusal reason
 //   act({ kind: "demolish", site: 0, tile: 57 })
 //   act({ kind: "priority", site: 0, tile: 57, to: "low" })
+//   act({ kind: "drive", vehicle: 0, site: 0, tile: 80 })   // a rover, by id
+//   act({ kind: "stop", vehicle: 0 })
 //
 // A command is plain data. It names its tile by identity, a site index and a
 // tile index, never by object. act() runs the action's *Blocker(), applies
@@ -39,6 +41,22 @@ const COMMANDS = {
   priority: {
     blocker: (c, site, t) => priorityBlocker(site, t, c.to),
     apply: (c, site, t) => setPriority(site, t, c.to),
+  },
+  // Rovers: `vehicle` names one by id. `tile: false` commands name no tile.
+  drive: {
+    vehicle: true,
+    blocker: (c, site, t, v) => routeBlocker(v, site, t),
+    apply: (c, site, t, v) => drive(v, site, t),
+  },
+  stop: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => stopBlocker(v),
+    apply: (c, site, t, v) => stop(v),
+  },
+  "vehicle-priority": {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => vehiclePriorityBlocker(v, c.to),
+    apply: (c, site, t, v) => setVehiclePriority(v, c.to),
   },
 };
 
@@ -85,16 +103,23 @@ function applyCommand(c) {
   const command = c && Object.hasOwn(COMMANDS, c.kind) ? COMMANDS[c.kind] : null;
   if (!command) return `Unknown command: ${c && c.kind}`;
   if (state.over) return "The mission is over";
-  const site = Number.isInteger(c.site) ? state.sites[c.site] : undefined;
-  const t = site && Number.isInteger(c.tile) ? site.tiles[c.tile] : undefined;
-  if (!t) return "No such tile";
-  const reason = command.blocker(c, site, t);
+  const v = command.vehicle && Number.isInteger(c.vehicle) ? state.vehicles[c.vehicle] : undefined;
+  if (command.vehicle && !v) return "No such rover";
+  let site, t;
+  if (command.tile !== false) {
+    site = Number.isInteger(c.site) ? state.sites[c.site] : undefined;
+    t = site && Number.isInteger(c.tile) ? site.tiles[c.tile] : undefined;
+    if (!t) return "No such tile";
+  }
+  const reason = command.blocker(c, site, t, v);
   if (reason) return reason;
-  // The outpost whose flows change: the tile's before the command (a demolish
-  // or cancel takes the tile out of it), or after (a build adds it).
-  const touched = outpostOf(site, t);
-  if (!command.apply(c, site, t)) return "Refused";   // the rule disagreed with its own blocker
-  const outpost = touched || outpostOf(site, t);
+  // The outpost whose flows change: the tile's, or the rover's dock, before
+  // the command (a demolish takes the tile out of it, a drive leaves the
+  // dock), or after (a build adds it, a stop may dock).
+  const where = () => (v ? dockOf(v) : outpostOf(site, t));
+  const touched = where();
+  if (!command.apply(c, site, t, v)) return "Refused";   // the rule disagreed with its own blocker
+  const outpost = touched || where();
   if (outpost) refreshFlows(outpost);
   const { tick, ...rest } = c;   // a replayed command's own tick is ignored: it's logged when applied
   state.log.push({ tick: state.tick, ...rest });

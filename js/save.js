@@ -20,8 +20,8 @@
 
 // 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
 // state.spreading. 4: outposts' radiation (both step 10). 5: sites' fog (step 11).
-// 6: sites' next event kind (step 13).
-const SAVE_FORMAT = 6;
+// 6: sites' next event kind (step 13). 7: state.vehicles (step 14).
+const SAVE_FORMAT = 7;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {
@@ -74,7 +74,8 @@ function restore(json) {
   const save = readSave(json);
   const mission = MISSIONS.find((m) => m.id === save.mission);
   const { rng, sites, ...rest } = save.state;
-  if (!Number.isInteger(rng) || !Array.isArray(sites) || !Array.isArray(rest.outposts) || !Array.isArray(rest.crewMembers)) {
+  if (!Number.isInteger(rng) || !Array.isArray(sites) || !Array.isArray(rest.outposts) || !Array.isArray(rest.crewMembers) ||
+      !Array.isArray(rest.vehicles)) {
     throw new SaveError(SAVE_DAMAGED);
   }
   const restoredSites = sites.map((site) => {

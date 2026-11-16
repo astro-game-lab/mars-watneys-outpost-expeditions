@@ -8,6 +8,10 @@ const $ = (id) => document.getElementById(id);
 // the simulation does. newGame() resets it for each mission.
 const ui = {
   selected: null,     // the tile the side panel shows
+  vehicle: null,      // or the rover it shows, by id: one or the other
+  driving: false,     // picking a destination for that rover on the map
+  target: null,       // the tile picked, waiting for "Drive here"
+  follow: null,       // the rover the view keeps centred, by id
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused
@@ -231,7 +235,7 @@ function updateHud() {
     state.effects.filter((e) => e.site === null || e.site === inView)
       .map((e) => `<div class="effect">${e.label} · ${Math.ceil(e.remaining)}s</div>`).join("");
 
-  if (ui.selected) updatePanelLive();
+  if (ui.selected || ui.vehicle !== null) updatePanelLive();
   checkTips();
 }
 
@@ -295,12 +299,32 @@ function panelKindOf(t) {
 
 function selectTile(t) {
   ui.selected = t;
+  ui.vehicle = null;
+  ui.driving = false;
+  ui.target = null;
   openWhy = null;
+  renderPanel();
+}
+
+function selectVehicle(id) {
+  ui.selected = null;
+  ui.vehicle = id;
+  ui.driving = false;
+  ui.target = null;
+  openWhy = null;
+  renderPanel();
+}
+
+// Leave drive mode, keeping the rover selected.
+function cancelDriveMode() {
+  ui.driving = false;
+  ui.target = null;
   renderPanel();
 }
 
 function renderPanel() {
   const panel = $("panel");
+  if (ui.vehicle !== null) return renderRoverPanel(panel);
   const t = ui.selected;
   panelKind = panelKindOf(t);
   if (!t) { panel.hidden = true; return; }
@@ -403,8 +427,98 @@ function buildOption(key, t) {
     </div>`;
 }
 
+// ---------- Rover panel ----------
+// The rover's state, its charging priority, and driving: "Drive…" enters
+// drive mode, where the map previews the path to the tile under the pointer;
+// a click picks the destination, and "Drive here" confirms it. Esc leaves.
+const selectedVehicle = () => (ui.vehicle === null ? null : state.vehicles[ui.vehicle]);
+
+function renderRoverPanel(panel) {
+  const v = selectedVehicle();
+  panelKind = "rover";
+  panel.hidden = false;
+  const b = spec("rover");
+  panel.innerHTML = `
+    <div class="ptitle">${b.icon} ${b.name}<button class="close" data-act="close">✕</button></div>
+    <div class="sub" id="rover-where"></div>
+    <div id="live"></div>
+    ${state.mission.priorities === false ? "" : `<div class="prio"><div class="kv"><span>Charging priority in a shortage</span></div><div class="prio-row">${
+      PRIORITY_ORDER.map((p) => `<button data-act="vpriority" data-key="${p}" class="prio-btn ${v.priority === p ? "selected" : ""}"
+        aria-pressed="${v.priority === p}" title="${PRIORITIES[p].tip}">${PRIORITIES[p].name}</button>`).join("")}</div></div>`}
+    <div class="actions">
+      ${ui.driving
+        ? `<button data-act="drive-cancel">Cancel</button>`
+        : `<button data-act="drive-mode">🧭 Drive…</button>`}
+      <button data-act="stop">⏹ Stop</button>
+      <label class="follow"><input type="checkbox" data-act="follow" ${ui.follow === v.id ? "checked" : ""}> Follow</label>
+    </div>
+    <div id="drive-plan"></div>
+    <div class="why">${b.why}</div>`;
+  updateRoverLive();
+}
+
+// "about 12 s" for game seconds.
+const fmtSeconds = (s) => `about ${Math.max(1, Math.round(s))} s`;
+const chargePct = (x) => Math.round((100 * x) / ROVER.battery);
+
+function updateRoverLive() {
+  const v = selectedVehicle();
+  const live = $("live");
+  if (!v || !live) return;
+  const dock = dockOf(v);
+  $("rover-where").textContent = v.route ? "On the move" : dock ? "Docked at the outpost" : "Parked out on its own";
+  const full = v.charge >= ROVER.battery - 1e-9;
+  const status = v.route
+    ? `🚙 Driving · ${v.route.path.length} tile${v.route.path.length > 1 ? "s" : ""} to go`
+    : full ? "✅ Parked · fully charged"
+    : dock ? (v.priority === "off" ? "💤 Parked · charging switched off"
+      : v.level > 0 ? `🔌 Charging from the outpost${v.level < 0.99 ? ` at ${Math.round(v.level * 100)}% (power short)` : ""}`
+      : "⚡ Parked · the outpost has no power to spare")
+    : daylight(localSolTime(focusSite())) > 0 ? "☀️ Parked · charging in the sun" : "🌑 Parked · waiting for sunlight";
+  const pct = chargePct(v.charge);
+  live.innerHTML = `<div class="kv"><span>Status</span><span>${status}</span></div>` +
+    `<div class="kv"><span>Charge</span><span>⚡ ${pct}% · enough for ${Math.floor(v.charge / ROVER.energyPerTile)} tiles</span></div>` +
+    `<div class="bar"><div class="fill ${pct < 20 ? "crit" : pct < 50 ? "warn" : ""}" style="width:${pct}%"></div></div>`;
+  const drive = document.querySelector('#panel button[data-act="drive-mode"]');
+  if (drive) { drive.disabled = !!v.route; drive.title = v.route ? "On the move: stop it first" : "Pick a destination on the map"; }
+  const stopBtn = document.querySelector('#panel button[data-act="stop"]');
+  if (stopBtn) { stopBtn.disabled = !!stopBlocker(v); stopBtn.title = stopBlocker(v) || "Stops at the next tile"; }
+  if (ui.driving && v.route) ui.driving = false;   // it set off: nothing left to plan
+  renderDrivePlan();
+}
+
+// The drive being planned: to the picked tile, or else the one under the pointer.
+function renderDrivePlan() {
+  const box = $("drive-plan");
+  if (!box) return;
+  const v = selectedVehicle();
+  if (!ui.driving) { box.innerHTML = ""; return; }
+  const t = ui.target || ui.hovered;
+  const plan = t ? previewPlan(v, t) : null;
+  const what = !plan ? "Click a tile on the map to drive there. Esc cancels."
+    : plan.blocker ? `<span class="warn-text">${plan.blocker}</span>`
+    : `${plan.path.length} tile${plan.path.length > 1 ? "s" : ""} · ${fmtSeconds(plan.seconds)} · uses ${chargePct(plan.energy)}% of the charge`;
+  const key = `${ui.target ? tileIndex(focusSite(), ui.target) : "-"}|${what}`;
+  if (box.dataset.key === key) return;   // unchanged: keep the button under the pointer
+  box.dataset.key = key;
+  box.innerHTML = `<div class="opt"><div class="ocost">${ui.target ? "" : "Pointing at: "}${what}</div>` +
+    (ui.target ? `<div class="actions"><button data-act="drive-go" ${plan && !plan.blocker ? "" : "disabled"}>Drive here</button></div>` : "") +
+    "</div>";
+}
+
+// A route to preview, remembered while the rover and the tile stay the same,
+// so the map and the panel don't search for it every frame.
+let previewCache = { key: "", plan: null };
+function previewPlan(v, t) {
+  const site = focusSite();
+  const key = `${v.id}|${v.tile}|${!!v.route}|${Math.floor(v.charge)}|${tileIndex(site, t)}|${state.outposts.map((o) => o.tiles.length).join(",")}`;
+  if (previewCache.key !== key) previewCache = { key, plan: planRoute(v, site, t) };
+  return previewCache.plan;
+}
+
 // Refresh parts of the panel that change every tick.
 function updatePanelLive() {
+  if (ui.vehicle !== null) return updateRoverLive();
   const t = ui.selected;
   if (panelKindOf(t) !== panelKind) return renderPanel();
   if (t.building) {
@@ -482,12 +596,17 @@ function updatePanelLive() {
 // Panel buttons. Anything that changes the game is a command through act()
 // (js/commands.js); the panel only words the result.
 $("panel").addEventListener("click", (e) => {
+  if (e.target.dataset && e.target.dataset.act === "follow") {
+    ui.follow = e.target.checked ? ui.vehicle : null;
+    return;
+  }
   const btn = e.target.closest("button");
   if (!btn) return;
   const t = ui.selected;
   const action = btn.dataset.act;
   if (action === "close") return selectTile(null);
   if (action === "why") { openWhy = openWhy === btn.dataset.key ? null : btn.dataset.key; return renderPanel(); }
+  if (ui.vehicle !== null) return roverAction(action, btn);
   if (!t) return;
   const site = focusSite();
   const where = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
@@ -514,3 +633,21 @@ $("panel").addEventListener("click", (e) => {
   else renderPanel();
   updateHud();   // act() has recomputed the flows: show them, even while paused
 });
+
+// The rover panel's buttons: drive mode is the UI's own; the rest are commands.
+function roverAction(action, btn) {
+  const v = selectedVehicle();
+  if (action === "drive-mode") { ui.driving = true; ui.target = null; return renderPanel(); }
+  if (action === "drive-cancel") return cancelDriveMode();
+  const command =
+    action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
+    : action === "stop" ? { kind: "stop", vehicle: v.id }
+    : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
+    : null;
+  if (!command) return;
+  const refused = act(command);
+  if (refused) say(refused, "bad");
+  else if (action === "drive-go") { ui.driving = false; ui.target = null; }
+  renderPanel();
+  updateHud();
+}
