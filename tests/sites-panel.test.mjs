@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addOutpost } from "./helpers.mjs";
+import { addOutpost, addRover } from "./helpers.mjs";
 import { loadUi } from "./load-ui.mjs";
 
 // A mission at Chryse (home) and Utopia, as the debug flag would make it.
@@ -72,4 +72,16 @@ test("selecting a building brings its outpost into focus; a site switch leaves i
   ui.selectTile(solar);
   assert.equal(ui.focusOutpost().id, camp.id);
   assert.equal(ui.focusSite(), ui.state.sites[0]);
+});
+
+test("a view-only panel is redrawn without its banner once crew are back", () => {
+  const ui = twoSites();
+  addRover(ui);
+  ui.selectVehicle(0);
+  assert.equal(ui.viewOnlyReason(), null, "docked at home, with Watney there");
+  // As the panel stands after the rover was out on its own: a banner, buttons greyed.
+  ui.$el("panel").innerHTML += `<div class="view-only">👁 View only</div>`;
+  ui.applyViewOnly();
+  assert.ok(!ui.$el("panel").innerHTML.includes('class="view-only"'), "the banner is gone");
+  assert.match(ui.$el("panel").innerHTML, /data-act="drive-mode"/, "the panel is drawn afresh");
 });

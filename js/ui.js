@@ -632,6 +632,9 @@ function updateRoverLive() {
   const stopBtn = document.querySelector('#panel button[data-act="stop"]');
   if (stopBtn) { stopBtn.disabled = !!stopBlocker(v); stopBtn.title = stopBlocker(v) || "Stops at the next tile"; }
   if (ui.driving && v.route) ui.driving = false;   // it set off: nothing left to plan
+  // Follow mode can start or stop outside the panel (panning by hand ends it).
+  const follow = document.querySelector('#panel input[data-act="follow"]');
+  if (follow) follow.checked = ui.follow === v.id;
   setHtml($("rover-crew"), roverCrewHtml(v));
   setHtml($("rover-cargo"), roverCargoHtml(v));
   renderDrivePlan();
@@ -694,7 +697,12 @@ function viewOnlyReason() {
 function applyViewOnly() {
   const panel = $("panel");
   const reason = panel.hidden ? null : viewOnlyReason();
-  if (!reason) return;
+  if (!reason) {
+    // Crew are back (a rover docked where they are, say): redraw the panel,
+    // which drops the banner and gives every button its own state again.
+    if (panel.innerHTML.includes('class="view-only"')) drawPanel();
+    return;
+  }
   if (!panel.innerHTML.includes('class="view-only"')) {
     const title = panel.querySelector(".ptitle");
     if (title && typeof title.insertAdjacentHTML === "function") {

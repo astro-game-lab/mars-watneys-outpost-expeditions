@@ -373,7 +373,9 @@ const MISSIONS = [
     sites: ["oxia-planum"],
     rovers: true,
     buildings: null,
-    start: { crew: 2, outpost: ["habitat", "habitat", "water", "water", "solar", "solar", "battery"],
+    // One Habitat sleeps the two at home; three arrays and two banks keep
+    // home lit through the night with the rover charging there.
+    start: { crew: 2, outpost: ["habitat", "water", "solar", "solar", "solar", "battery", "battery"],
       resources: { water: 400, food: 500, materials: 200, credits: 900 } },
     camp: { name: "Clay Camp", at: [46, 26], crew: 1, outpost: ["habitat", "solar", "solar", "battery", "mine"],
       resources: { water: 150, food: 250, oxygen: 200, power: 100 } },

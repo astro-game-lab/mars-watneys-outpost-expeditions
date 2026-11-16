@@ -144,6 +144,16 @@ they relied on has moved.
 - Campaign progress is saved under a new browser-storage key, so this game and the
   original keep separate progress in the same browser.
 
+### Fixed
+
+- A rover's panel stayed view-only, with its buttons greyed, after the rover came back to
+  crew: the banner is now cleared as soon as someone's there to act.
+- The rover panel's *Follow* box now shows whether the view is following, including after
+  panning by hand ends it.
+- *Supply Line*'s home outpost ran out of power every evening before the player did
+  anything. It now starts with one Habitat (beds for its two crew), one Water Extractor,
+  three Solar Arrays and two Battery Banks, and stays lit through the night.
+
 ### Physics
 
 - *Long Night*'s temperatures come from the Mars Climate Database for Utopia Planitia in
