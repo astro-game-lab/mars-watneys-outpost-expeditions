@@ -76,8 +76,10 @@ export const STRATEGIES = {
   "long-night": {
     // Reliable power for the heaters: a Nuclear Generator. The default
     // priorities already put the Habitats first and the Lab and the Mine last.
-    win: [{ build: "greenhouse" }, mine, { build: "battery" }, { build: "solar" }, { build: "nuclear" },
-      { build: "greenhouse" }, water, { build: "battery" }, { build: "greenhouse" }],
+    // Water comes before the generator: in Utopia's winter, the heaters run
+    // all day too, and power for an extractor is short until it's up.
+    win: [{ build: "greenhouse" }, mine, { build: "battery" }, { build: "solar" }, water, { build: "nuclear" },
+      { build: "greenhouse" }, { build: "battery" }, { build: "greenhouse" }],
     // Weak winter sun can't heat the outpost through the night, however much storage.
     warned: {
       why: "solar and batteries only, no Nuclear Generator",

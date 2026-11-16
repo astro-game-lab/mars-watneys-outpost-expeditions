@@ -163,7 +163,7 @@ const MISSIONS = [
     name: "Long Night",
     lesson: "Heating is a big share of an outpost's power. When a night gets cold enough, you decide what stays warm.",
     briefing: [
-      "NASA has moved us north for the winter, to a plain like the one Viking 2 landed on. Up here the Sun stays low, the days are short, and the nights get properly cold. Viking 2 measured about −113 °C before dawn in late winter.",
+      "NASA has moved us north for the winter, to Utopia Planitia, the plain where Viking 2 landed. Up here the Sun stays low, the days are short, and the nights get properly cold. Viking 2 measured about −113 °C before dawn in late winter.",
       "Everything that's pressurised needs heating, and on nights like these the heaters want more than they ever have. If power runs short, something gets cold. A cold Greenhouse loses its crop. A cold Habitat hurts whoever's sleeping in it.",
       "Hold out until Sol 5 with 400 food in the stores, before Sol 6 starts. Decide what matters: shortage priorities say who gets the heat when there isn't enough to go round.",
     ],
@@ -173,9 +173,12 @@ const MISSIONS = [
       "Watch each building's temperature in its panel: holding, cooling or rewarming.",
     ],
     seed: 4601,
+    sites: ["utopia"],
     start: { crew: 2, resources: { food: 150, materials: 140 } },
     buildings: null,
-    climate: { min: 160, max: 205 },
+    // Utopia in late northern winter (Ls 330°), from the Mars Climate Database,
+    // in place of the site's own spring climate.
+    climate: { min: 159.1, max: 182.8, minAt: 7/24, maxAt: 15/24 },
     sunlight: 0.6,
     crewArrivals: false,
     events: { first: 70, interval: [60, 90], weights: { meteor: 1, supply: 1, devil: 1 } },

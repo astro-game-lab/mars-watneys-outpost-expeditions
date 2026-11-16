@@ -2,14 +2,14 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home } from "./helpers.mjs";
+import { home, setLocalTime } from "./helpers.mjs";
 import { loadUi } from "./load-ui.mjs";
 
 function at(mission, solFraction, setup) {
   const ui = loadUi();
   const m = ui.missionById(mission);
   ui.createState({ ...m, events: null }, m.seed ?? 1, "normal");
-  ui.state.time = solFraction * ui.SOL_SECONDS;
+  setLocalTime(ui, solFraction);
   setup?.(ui);
   ui.refreshFlows(home(ui).outpost);
   ui.updateHud();

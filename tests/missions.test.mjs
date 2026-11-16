@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home } from "./helpers.mjs";
+import { home, setLocalTime } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 function mission(id) {
@@ -12,7 +12,7 @@ function mission(id) {
   sim.createState({ ...m, events: null }, m.seed ?? 1, "normal");
   for (const k of Object.keys(home(sim).outpost.resources)) home(sim).outpost.resources[k] = 1000;
   sim.state.credits = 1000;
-  sim.state.time = 0.5 * sim.SOL_SECONDS;
+  setLocalTime(sim, 0.5);
   return sim;
 }
 
@@ -40,7 +40,8 @@ test("Long Night's outside air is colder than the default, all sol", () => {
     const f = i / 100;
     assert.ok(cold.outsideTempK(f) < normal.outsideTempK(f), `not colder at ${f}`);
   }
-  assert.equal(Math.round(Math.min(...[...Array(1000).keys()].map((i) => cold.outsideTempK(i / 1000)))), cold.missionById("long-night").climate.min);
+  const coldest = Math.min(...[...Array(1000).keys()].map((i) => cold.outsideTempK(i / 1000)));
+  assert.ok(Math.abs(coldest - cold.missionById("long-night").climate.min) < 0.05, `coldest ${coldest} K`);
 });
 
 test("Long Night's sunlight multiplier scales Solar Array output", () => {

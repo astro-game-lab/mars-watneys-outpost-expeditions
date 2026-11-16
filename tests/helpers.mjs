@@ -44,3 +44,9 @@ export function addOutpost(sim, cells, resources = {}, siteIndex = sim.state.out
 export function moveTo(member, outpost) {
   member.location.outpost = outpost.id;
 }
+
+// Set the clock so it's this time of day at home (0..1 of a sol), on Sol 1:
+// a mission on a site keeps local time, ahead of the clock by its longitude.
+export function setLocalTime(sim, fraction) {
+  sim.state.time = (Math.round(fraction * sim.STEPS_PER_SOL) - sim.siteOffsetSteps(sim.homeSite())) * sim.SIM_STEP;
+}
