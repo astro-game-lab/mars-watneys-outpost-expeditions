@@ -1,0 +1,207 @@
+// Crew and cargo aboard a rover (js/vehicles.js, D6): boarding and leaving at
+// a dock, loading and unloading as crew jobs at the outpost, the hold's seats,
+// and crew living off the cargo, the cabin's heat and its walls.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { home, roverWorld, addRover, setLocalTime } from "./helpers.mjs";
+import { loadSim } from "./load-sim.mjs";
+
+const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
+const watney = (sim) => sim.state.crewMembers[0];
+const act = (sim, c) => sim.act(c);
+
+// Every crew member is in exactly one place: an outpost or a rover.
+function assertEveryoneOnce(sim) {
+  const places = sim.state.crewMembers.map((m) => (m.location.kind === "vehicle"
+    ? sim.crewIn(sim.state.vehicles[m.location.vehicle]).filter((x) => x === m).length
+    : sim.crewAt(sim.outpostById(m.location.outpost)).filter((x) => x === m).length));
+  assert.ok(places.every((n) => n === 1), `places: ${places}`);
+}
+
+test("crew board a docked rover and leave it at the dock; nobody is lost or doubled", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  const { outpost } = home(sim);
+  const two = sim.addCrewMember(outpost), three = sim.addCrewMember(outpost);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: watney(sim).arrival }), null);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: two.arrival }), null);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: three.arrival }), "Seats full");
+  assert.deepEqual([...sim.crewIn(v).map((m) => m.name)], ["Watney", two.name]);
+  assert.deepEqual([...sim.crewAt(outpost).map((m) => m.name)], [three.name]);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: two.arrival }), "Already aboard");
+  assertEveryoneOnce(sim);
+  steps(sim, 20);
+  assert.equal(act(sim, { kind: "leave", vehicle: 0, member: two.arrival }), null);
+  assert.equal(act(sim, { kind: "leave", vehicle: 0, member: two.arrival }), "They're not aboard");
+  assert.equal(sim.state.crew, 3);
+  assertEveryoneOnce(sim);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 99 }), "No such crew member");
+});
+
+test("boarding needs a dock, the crew member there, health, and room for a seat", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  const m = watney(sim);
+  m.health = 20;
+  assert.equal(sim.boardBlocker(v, m), "Their health is too low to go out");
+  m.health = 100;
+  v.cargo.materials = sim.ROVER.hold - sim.ROVER.seatHold + 1;
+  assert.equal(sim.boardBlocker(v, m), "Hold too full for another seat");
+  v.cargo.materials = 0;
+  // Drive off, away from the outpost: no dock.
+  const { site } = home(sim);
+  const far = site.tiles.filter((t) => sim.isDiscovered(site, t) && !sim.routeBlocker(v, site, t))
+    .sort((a, b) => sim.hexDistance(b, sim.vehicleTile(v)) - sim.hexDistance(a, sim.vehicleTile(v)))[0];
+  assert.equal(act(sim, { kind: "drive", vehicle: 0, site: 0, tile: sim.tileIndex(site, far) }), null);
+  assert.equal(sim.boardBlocker(v, m), "On the move: stop it first");
+  while (v.route) steps(sim, 1);
+  assert.equal(sim.dockOf(v), null);
+  assert.equal(sim.boardBlocker(v, m), "Not docked at an outpost");
+});
+
+test("crew can't step out of a rover away from every outpost", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  const { site } = home(sim);
+  const far = site.tiles.filter((t) => sim.isDiscovered(site, t) && !sim.routeBlocker(v, site, t))
+    .sort((a, b) => sim.hexDistance(b, sim.vehicleTile(v)) - sim.hexDistance(a, sim.vehicleTile(v)))[0];
+  assert.equal(act(sim, { kind: "drive", vehicle: 0, site: 0, tile: sim.tileIndex(site, far) }), null);
+  while (v.route) steps(sim, 1);
+  assert.equal(act(sim, { kind: "leave", vehicle: 0, member: 0 }), "Not docked at an outpost: out here, the crew stay with the rover");
+});
+
+test("loading and unloading are crew jobs at the dock, and move exactly what they say", () => {
+  const run = (cargo) => {
+    const sim = roverWorld(loadSim);
+    const v = addRover(sim);
+    if (cargo) for (const c of cargo) assert.equal(act(sim, { vehicle: 0, ...c }), null);
+    steps(sim, 400);
+    return { sim, v, stores: { ...home(sim).outpost.resources } };
+  };
+  const plain = run(null);
+  const loaded = run([{ kind: "load", resource: "water", amount: 50 }, { kind: "load", resource: "materials", amount: 120 }]);
+  assert.equal(loaded.v.jobs.length, 0, "both done");
+  assert.equal(loaded.v.cargo.water, 50);
+  assert.equal(loaded.v.cargo.materials, 120);
+  assert.ok(Math.abs(plain.stores.water - loaded.stores.water - 50) < 1e-9, "the outpost has 50 less water");
+  assert.ok(Math.abs(plain.stores.materials - loaded.stores.materials - 120) < 1e-9);
+
+  // And back again.
+  const { sim, v } = loaded;
+  const before = { ...home(sim).outpost.resources };
+  assert.equal(act(sim, { kind: "unload", vehicle: 0, resource: "materials", amount: 120 }), null);
+  assert.equal(act(sim, { kind: "unload", vehicle: 0, resource: "water", amount: 51 }), "There isn't that much aboard");
+  while (v.jobs.length) steps(sim, 1);
+  assert.equal(v.cargo.materials, 0);
+  assert.ok(home(sim).outpost.resources.materials >= before.materials + 120 - 1e-9);
+});
+
+test("the work takes crew time in proportion to the mass, and waits for crew at the dock", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: 40 }), null);
+  const work = 40 * sim.MASS.water * sim.LOAD_WORK_PER_MASS;
+  assert.ok(Math.abs(v.jobs[0].work - work) < 1e-12);
+  let n = 0;
+  while (v.jobs.length) { steps(sim, 1); n++; }
+  assert.ok(Math.abs(n * sim.SIM_STEP - work) <= sim.SIM_STEP, `${n * sim.SIM_STEP} s for ${work} s of work`);
+  steps(sim, 1);
+  assert.equal(watney(sim).job, null, "free again");
+  // With everyone aboard, nobody's left at the outpost to load.
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "food", amount: 10 }), "Nobody's here to load it");
+});
+
+test("the hold counts the cargo, a seat for each crew member aboard, and what's waiting to load", () => {
+  const sim = roverWorld(loadSim);
+  addRover(sim);
+  const { outpost } = home(sim);
+  sim.addCrewMember(outpost);
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 1 }), null);
+  const room = Math.floor((sim.ROVER.hold - sim.ROVER.seatHold) / sim.MASS.water + 1e-9);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: room + 1 }),
+    `Hold full: with 1 crew aboard there's room for ${room} more`);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: 100 }), null);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: room - 99 }),
+    `Hold full: with 1 crew aboard there's room for ${room - 100} more`);
+  outpost.resources.food = 5;
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "food", amount: 10 }), "The outpost hasn't got that much");
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "power", amount: 10 }), "A rover can't carry that");
+});
+
+test("a load moves only what's left if the stores ran down meanwhile, and says so", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "materials", amount: 100 }), null);
+  home(sim).outpost.resources.materials = 30;
+  const said = [];
+  while (v.jobs.length) { sim.updateGame(); said.push(...sim.state.outbox.map((m) => m.text || "")); sim.state.outbox.length = 0; }
+  assert.equal(v.cargo.materials, 30);
+  assert.equal(home(sim).outpost.resources.materials, 0);
+  assert.ok(said.some((t) => /only 30 of the 100 materials/.test(t)), said.join(" | "));
+});
+
+test("a rover won't set off while it's being loaded; cancelling clears the work", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: 10 }), null);
+  const { site } = home(sim);
+  const t = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building && sim.hexDistance(x, sim.vehicleTile(v)) === 3);
+  assert.equal(sim.routeBlocker(v, site, t), "Still loading or unloading: wait, or cancel it");
+  assert.equal(act(sim, { kind: "cancel-cargo", vehicle: 0 }), null);
+  assert.equal(v.jobs.length, 0);
+  assert.equal(act(sim, { kind: "cancel-cargo", vehicle: 0 }), "Nothing waiting to be loaded or unloaded");
+});
+
+test("crew aboard eat, drink and breathe from the cargo, and are harmed when it's empty", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  const { outpost } = home(sim);
+  const stay = sim.addCrewMember(outpost);
+  v.cargo = { water: 10, food: 10, oxygen: 10 };
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  const before = { ...v.cargo }, stores = { ...outpost.resources };
+  steps(sim, 1);
+  for (const k of ["water", "food", "oxygen"]) {
+    assert.ok(Math.abs(before[k] - v.cargo[k] - sim.CREW_NEEDS[k] * sim.SIM_STEP) < 1e-12, k);
+  }
+  assert.ok(outpost.resources.water < stores.water + 10, "the outpost still feeds only who's there");
+  v.cargo.oxygen = 0;
+  const w = watney(sim), h0 = w.health, s0 = stay.health;
+  steps(sim, 20);
+  assert.ok(Math.abs(w.health - (h0 - 4 * 20 * sim.SIM_STEP)) < 1e-9, `${h0} → ${w.health}: no air aboard`);
+  assert.ok(s0 > 0 && stay.health === sim.maxHealth(stay), "the crew at the outpost breathe fine: their health is at its maximum");
+});
+
+test("dose aboard comes from the site, less the cabin's walls", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  steps(sim, 1);
+  const { site } = home(sim);
+  assert.equal(v.radiation, Math.max(0, sim.siteRadiation(site) - sim.ROVER.shielding));
+  const w = watney(sim), d0 = w.dose;
+  steps(sim, 1);
+  assert.ok(Math.abs(w.dose - d0 - (v.radiation / 100) * sim.SIM_STEP) < 1e-12);
+});
+
+test("the cabin stays warm while there's charge; with a flat battery it cools and the crew get cold", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  setLocalTime(sim, 0.1);   // night
+  v.priority = "off";       // no help from the outpost
+  steps(sim, 200);
+  assert.ok(v.tempK > sim.SETPOINT_K - 0.5, `${v.tempK} K with charge`);
+  v.charge = 0;
+  const h0 = watney(sim).health;
+  steps(sim, 600);
+  assert.ok(v.tempK < sim.COLD_K, `${v.tempK} K, flat`);
+  assert.ok(watney(sim).health < h0, "cold hurts");
+  assert.ok(sim.state.stats.damage.cold > 0);
+});

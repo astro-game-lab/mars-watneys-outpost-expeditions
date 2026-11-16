@@ -10,12 +10,21 @@
 //     priority,                // its shortage priority while charging at an outpost
 //     level,                   // the share of its charging power it got this step
 //     route,                   // null, or { target, path: [tile indices to enter], progress }
+//     cargo,                   // resource → units aboard (MASS weighs them)
+//     jobs,                    // loading and unloading waiting for crew at its dock:
+//                              //   { kind: "load" | "unload", resource, amount, work, total, seq, working }
+//     tempK,                   // the cabin's temperature
+//     radiation,               // exposure aboard, % (js/simulation.js)
 //   }
 //
 // Vehicles are never removed, so a vehicle's id is its index. A driving rover
 // occupies its tile and, once it has started into it, the next one: nothing
-// can be built there, and other rovers path around it. Crew and cargo come
-// in steps 15 and 16.
+// can be built there, and other rovers path around it.
+//
+// Crew aboard (D6) have the location { kind: "vehicle", vehicle: id }. They
+// live off the cargo, sleep in the cabin, and, while it's crewed, the rover
+// reveals the ground around it as it drives (D12) and may plan its routes
+// through fog, re-planning when the ground turns out blocked (D13).
 
 // The rover on a tile of a site, parked there or driving into it, or null.
 function vehicleOn(site, t) {
@@ -26,6 +35,12 @@ function vehicleOn(site, t) {
 
 const vehicleSite = (v) => state.sites[v.site];
 const vehicleTile = (v) => vehicleSite(v).tiles[v.tile];
+
+// The crew aboard a rover, in roster order.
+const crewIn = (v) => state.crewMembers.filter((m) => m.location.kind === "vehicle" && m.location.vehicle === v.id);
+
+// A crew member by arrival number, which never changes: commands name crew by it.
+const memberByArrival = (n) => (Number.isInteger(n) ? state.crewMembers.find((m) => m.arrival === n) || null : null);
 
 // The outpost a parked rover is docked at: the first, by index, with a
 // building on a tile next to it. A driving rover isn't docked anywhere.
@@ -41,7 +56,7 @@ function dockOf(v) {
 }
 
 // A finished Rover leaves its outpost's buildings and becomes a vehicle on
-// its tile, fully charged.
+// its tile, fully charged and warm.
 function spawnVehicle(site, t) {
   const outpost = outpostOf(site, t);
   removeOutpostTile(outpost, tileIndex(site, t));
@@ -50,35 +65,172 @@ function spawnVehicle(site, t) {
     id: state.vehicles.length, type: "rover",
     site: state.sites.indexOf(site), tile: tileIndex(site, t),
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
+    cargo: {}, jobs: [], tempK: SETPOINT_K, radiation: 0,
   };
   state.vehicles.push(v);
   return v;
 }
 
+// ---------- The hold ----------
+
+const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
+const pendingMass = (v, kind) => v.jobs.filter((j) => j.kind === kind).reduce((s, j) => s + j.amount * MASS[j.resource], 0);
+const pendingAmount = (v, kind, resource) => v.jobs.filter((j) => j.kind === kind && j.resource === resource).reduce((s, j) => s + j.amount, 0);
+
+// Game mass free in the hold: less the cargo, a seat for each crew member
+// aboard, and whatever is waiting to be loaded.
+function holdFree(v) {
+  return ROVER.hold - cargoMass(v) - crewIn(v).length * ROVER.seatHold - pendingMass(v, "load");
+}
+
+// ---------- Crew aboard ----------
+
+function boardBlocker(v, m) {
+  if (!v) return "No such rover";
+  if (!m) return "No such crew member";
+  if (m.location.kind === "vehicle" && m.location.vehicle === v.id) return "Already aboard";
+  const dock = dockOf(v);
+  if (!dock) return v.route ? "On the move: stop it first" : "Not docked at an outpost";
+  if (m.location.kind !== "outpost" || m.location.outpost !== dock.id) return "They're not at this outpost";
+  if (crewIn(v).length >= ROVER.seats) return "Seats full";
+  if (m.health < ROVER.minHealth) return "Their health is too low to go out";
+  if (holdFree(v) < ROVER.seatHold - 1e-9) return "Hold too full for another seat";
+  return null;
+}
+
+function board(v, m) {
+  if (boardBlocker(v, m)) return false;
+  m.location = { kind: "vehicle", vehicle: v.id };
+  m.job = null;
+  m.bed = null;
+  return true;
+}
+
+// Crew can step out only at a dock: away from every outpost, they stay with
+// the rover, which is their shelter.
+function leaveBlocker(v, m) {
+  if (!v) return "No such rover";
+  if (!m) return "No such crew member";
+  if (m.location.kind !== "vehicle" || m.location.vehicle !== v.id) return "They're not aboard";
+  if (v.route) return "On the move: stop it first";
+  if (!dockOf(v)) return "Not docked at an outpost: out here, the crew stay with the rover";
+  return null;
+}
+
+function leave(v, m) {
+  if (leaveBlocker(v, m)) return false;
+  m.location = { kind: "outpost", outpost: dockOf(v).id };
+  return true;
+}
+
+// ---------- Cargo ----------
+// Loading and unloading are crew jobs at the outpost the rover is docked at
+// (D6): queued here, worked in updateWork() (js/simulation.js), and moved
+// when the job is done (finishCargo()).
+
+function cargoBlocker(v, kind, resource, amount) {
+  if (!v) return "No such rover";
+  if (!Object.hasOwn(MASS, resource)) return "A rover can't carry that";
+  if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
+  const dock = dockOf(v);
+  if (!dock) return v.route ? "On the move: stop it first" : "Not docked at an outpost: park next to one of its buildings";
+  if (!crewAt(dock).length) return `Nobody's here to ${kind} it`;
+  if (kind === "load") {
+    const free = holdFree(v);
+    if (amount * MASS[resource] > free + 1e-9) {
+      const n = crewIn(v).length;
+      return `Hold full: with ${n} crew aboard there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
+    }
+    if (dock.resources[resource] - pendingAmount(v, "load", resource) < amount - 1e-9) return "The outpost hasn't got that much";
+  } else if ((v.cargo[resource] || 0) - pendingAmount(v, "unload", resource) < amount - 1e-9) {
+    return "There isn't that much aboard";
+  }
+  return null;
+}
+
+function queueCargo(v, kind, resource, amount) {
+  if (cargoBlocker(v, kind, resource, amount)) return false;
+  const work = amount * MASS[resource] * LOAD_WORK_PER_MASS;
+  v.jobs.push({ kind, resource, amount, work, total: work, seq: state.jobSeq++, working: null });
+  return true;
+}
+
+// A loading or unloading job done: move what's there, which may be less than
+// was asked for if the stores or the cargo have run down since.
+function finishCargo(v, j, member) {
+  v.jobs.splice(v.jobs.indexOf(j), 1);
+  const dock = dockOf(v), r = j.resource;
+  const name = RESOURCES.find((x) => x.key === r).name.toLowerCase();
+  let moved;
+  if (j.kind === "load") {
+    const room = (ROVER.hold - cargoMass(v) - crewIn(v).length * ROVER.seatHold - pendingMass(v, "load")) / MASS[r];
+    moved = Math.max(0, Math.min(j.amount, dock.resources[r], room));
+    dock.resources[r] -= moved;
+    v.cargo[r] = (v.cargo[r] || 0) + moved;
+  } else {
+    moved = Math.max(0, Math.min(j.amount, v.cargo[r] || 0));
+    v.cargo[r] -= moved;
+    dock.resources[r] += moved;
+  }
+  const [verb, where] = j.kind === "load" ? ["loaded", "into"] : ["unloaded", "from"];
+  if (moved < j.amount - 1e-9) emit(`${member.name} ${verb} only ${Math.floor(moved)} of the ${fmtAmount(j.amount)} ${name} ${where} the rover: that's all there was.`, "bad");
+  else emit(`${member.name} ${verb} ${fmtAmount(moved)} ${name} ${where} the rover.`, "good");
+}
+const fmtAmount = (n) => (Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(1));
+
+function cancelCargoBlocker(v) {
+  if (!v) return "No such rover";
+  if (!v.jobs.length) return "Nothing waiting to be loaded or unloaded";
+  return null;
+}
+
+function cancelCargo(v) {
+  if (cancelCargoBlocker(v)) return false;
+  v.jobs = [];
+  return true;
+}
+
 // ---------- Routes ----------
 
+// How a rover plans: a crewed rover through fog as if it were passable (D13),
+// a robotic one over discovered ground only (D6).
+const routeOpts = (v) => ({ fog: crewIn(v).length ? "assume" : "block", self: v });
+
 // A drive from where a rover stands to a tile: its path (tile indices), the
-// charge it would use and the game seconds it would take, and the reason it
-// can't go, or null. The UI previews it; routeBlocker() and drive() use it.
+// charge it would use (driving, and the cabin heater at most), the game
+// seconds it would take, whether it crosses fog (then it's an estimate), the
+// supplies its crew would use with a 25% margin and which of them are short,
+// and the reason it can't go, or null. The UI previews it; routeBlocker() and
+// drive() use it.
 function planRoute(v, site, t) {
-  const plan = { path: null, energy: 0, seconds: 0, blocker: null };
+  const plan = { path: null, energy: 0, seconds: 0, estimate: false, supplies: {}, short: [], blocker: null };
   const fail = (reason) => ({ ...plan, blocker: reason });
   if (!v || !site || !t) return fail("No such rover");
   if (state.sites.indexOf(site) !== v.site) return fail("The rover is at another site");
   if (v.route) return fail("On the move: stop it first");
+  if (v.jobs.length) return fail("Still loading or unloading: wait, or cancel it");
   if (tileIndex(site, t) === v.tile) return fail("Already there");
-  if (!isDiscovered(site, t)) return fail("That's unexplored ground");
-  if (!passable(site, t, { self: v })) {
+  const opts = routeOpts(v);
+  if (!isDiscovered(site, t) && opts.fog === "block") return fail("A robotic rover can't drive into unexplored ground");
+  if (!passable(site, t, opts)) {
     return fail(vehicleOn(site, t) ? "Another rover is parked there"
       : t.building ? "A rover can't drive into a building"
       : t.terrain === "rocky" ? "Boulders: a rover can't cross rocky ground"
       : "Impassable ground");
   }
-  const path = findPath(site, vehicleTile(v), t, { fog: "block", self: v });
+  const path = findPath(site, vehicleTile(v), t, opts);
   if (!path) return fail("No known path: rocky ground and buildings block every way there");
   plan.path = path;
-  plan.energy = path.length * ROVER.energyPerTile;
   plan.seconds = path.length / ROVER.speed;
+  plan.energy = path.length * ROVER.energyPerTile + ROVER.heat * plan.seconds;
+  plan.estimate = path.some((i) => !isDiscovered(site, site.tiles[i]));
+  const crew = crewIn(v).length;
+  if (crew) {
+    for (const k of ["water", "food", "oxygen"]) {
+      plan.supplies[k] = CREW_NEEDS[k] * crew * difficulty().needs * plan.seconds * 1.25;
+      if ((v.cargo[k] || 0) < plan.supplies[k]) plan.short.push(k);
+    }
+  }
   if (plan.energy > v.charge + 1e-9) {
     const pct = (x) => Math.ceil((100 * x) / ROVER.battery);
     return fail(`Not enough charge for the trip: ${pct(plan.energy)}% needed, ${Math.floor((100 * v.charge) / ROVER.battery)}% stored`);
@@ -90,10 +242,12 @@ function routeBlocker(v, site, t) {
   return planRoute(v, site, t).blocker;
 }
 
+// Set off. A crewed rover looks around where it starts, too.
 function drive(v, site, t) {
   const plan = planRoute(v, site, t);
   if (plan.blocker) return false;
   v.route = { target: tileIndex(site, t), path: plan.path, progress: 0 };
+  if (crewIn(v).length) reveal(site, vehicleTile(v), ROVER.reveal);
   return true;
 }
 
@@ -132,42 +286,118 @@ function chargingAt(outpost) {
   return state.vehicles.filter((v) => v.priority !== "off" && v.charge < ROVER.battery - 1e-9 && dockOf(v) === outpost);
 }
 
-// Rovers drive along their routes, and parked ones charge: docked, from the
-// outpost's power, at the share computeFlows() gave them; anywhere else, from
-// their own panels in daylight. In vehicle order.
+// In vehicle order: rovers drive along their routes, and parked ones charge
+// (docked, from the outpost's power at the share computeFlows() gave them;
+// anywhere else, from their own panels in daylight). Crew aboard eat, drink
+// and breathe from the cargo, and the cabin heater runs on the battery.
 function updateVehicles(dt) {
   for (const v of state.vehicles) {
     const site = vehicleSite(v);
-    if (v.route) {
-      driveStep(v, site, dt);
-      continue;
+    if (v.route) driveStep(v, site, dt);
+    else {
+      const gain = dockOf(v)
+        ? ROVER.chargeRate * v.level
+        : ROVER.solarCharge * daylight(localSolTime(site)) * (hasEffect(site, "dust") ? 0.3 : 1);
+      v.charge = Math.min(ROVER.battery, v.charge + gain * dt);
     }
-    const gain = dockOf(v)
-      ? ROVER.chargeRate * v.level
-      : ROVER.solarCharge * daylight(localSolTime(site)) * (hasEffect(site, "dust") ? 0.3 : 1);
-    v.charge = Math.min(ROVER.battery, v.charge + gain * dt);
+    const crew = crewIn(v).length;
+    if (crew) {
+      for (const k of ["water", "food", "oxygen"]) {
+        v.cargo[k] = Math.max(0, (v.cargo[k] || 0) - CREW_NEEDS[k] * crew * difficulty().needs * dt);
+      }
+    }
+    updateCabin(v, site, dt);
   }
 }
 
+// The cabin's heat loss per kelvin: its heater can deliver HEATER_HEADROOM
+// times the loss on the coldest default night, as a building's can.
+const cabinLoss = () => ROVER.heat / (HEATER_HEADROOM * (SETPOINT_K - OUTSIDE_K.min));
+
+// The heater holds the cabin at SETPOINT_K while there's charge, crew aboard
+// or not, and the cabin cools toward the outside air when there isn't:
+//   dT/dt = (heat delivered ÷ loss − (T − T_outside)) ÷ ROVER.tau
+function updateCabin(v, site, dt) {
+  const outside = outsideTempK(localSolTime(site), climateOf(site));
+  const loss = cabinLoss();
+  const want = Math.max(0, Math.min(ROVER.heat, loss * (v.tempK - outside) + loss * ROVER.tau * (SETPOINT_K - v.tempK) / dt));
+  const delivered = Math.min(want, v.charge / dt);
+  v.charge = Math.max(0, v.charge - delivered * dt);
+  v.tempK = Math.min(SETPOINT_K, v.tempK + (dt * (delivered / loss - (v.tempK - outside))) / ROVER.tau);
+}
+
 // One step along a route. A rover checks each tile before it starts into it:
-// if a building or another rover is in the way, it stops where it is. Once
-// it has started into a tile, that tile is taken (vehicleOn()), so nothing
-// can be built there under it. Progress past a tile carries on into the next.
+// if a building or another rover is in the way, or the battery is flat, it
+// stops where it is. Once it has started into a tile, that tile is taken
+// (vehicleOn()), so nothing can be built there under it. Progress past a
+// tile carries on into the next. A crewed rover reveals the ground around
+// each tile it enters, and re-plans if that shows its way is blocked.
 function driveStep(v, site, dt) {
   const r = v.route;
-  const blocked = () => {
-    if (passable(site, site.tiles[r.path[0]], { self: v })) return false;
+  const halted = () => {
+    if (v.charge < ROVER.energyPerTile - 1e-9) {
+      v.route = null;
+      emit("The rover's battery is flat. It'll have to charge in the sun before it can go on.", "bad");
+      return true;
+    }
+    if (passable(site, site.tiles[r.path[0]], routeOpts(v))) return false;
     v.route = null;
     emit("Something's in the rover's way. It's stopped where it is.", "bad");
     return true;
   };
-  if (r.progress === 0 && blocked()) return;
+  if (r.progress === 0 && halted()) return;
   r.progress += ROVER.speed * dt;
   while (r.progress >= 1 - 1e-9) {
     v.tile = r.path.shift();
     v.charge = Math.max(0, v.charge - ROVER.energyPerTile);
     r.progress = Math.max(0, r.progress - 1);
-    if (!r.path.length) { v.route = null; return; }
-    if (blocked()) return;
+    if (crewIn(v).length && reveal(site, vehicleTile(v), ROVER.reveal).length) replan(v, site);
+    if (!v.route || !r.path.length) { v.route = null; return; }
+    if (halted()) return;
   }
+}
+
+// After a reveal: if the ground just seen blocks the rest of the way, plan
+// again from here. If the target can't be reached at all, head for the
+// discovered tile nearest it that can, and say so.
+function replan(v, site) {
+  const r = v.route, opts = routeOpts(v);
+  if (r.path.every((i) => passable(site, site.tiles[i], opts))) return;
+  const here = vehicleTile(v), target = site.tiles[r.target];
+  const path = passable(site, target, opts) ? findPath(site, here, target, opts) : null;
+  if (path) { r.path = path; return; }
+  const near = nearestReachable(site, here, target, opts);
+  const why = target.terrain === "rocky" && isDiscovered(site, target) ? "Boulders cover that spot."
+    : "Rocks and ridges block every way there.";
+  if (near === here) {
+    v.route = null;
+    emit(`${why} This is as close as I can get.`, "bad");
+    return;
+  }
+  r.target = tileIndex(site, near);
+  r.path = findPath(site, here, near, opts);
+  emit(`${why} I'll get as close as I can.`, "bad");
+}
+
+// Of the discovered tiles a rover can reach from `from`, the one nearest
+// `target`: least hex distance, then fewest steps, then tile index.
+function nearestReachable(site, from, target, opts) {
+  const steps = new Map([[from, 0]]);
+  const queue = [from];
+  let best = from;
+  const better = (t) => {
+    const d = hexDistance(t, target) - hexDistance(best, target);
+    return d < 0 || (d === 0 && (steps.get(t) < steps.get(best) ||
+      (steps.get(t) === steps.get(best) && tileIndex(site, t) < tileIndex(site, best))));
+  };
+  for (let q = 0; q < queue.length; q++) {
+    const t = queue[q];
+    if (better(t)) best = t;
+    for (const n of neighbors(site, t)) {
+      if (steps.has(n) || !isDiscovered(site, n) || !passable(site, n, opts)) continue;
+      steps.set(n, steps.get(t) + 1);
+      queue.push(n);
+    }
+  }
+  return best;
 }

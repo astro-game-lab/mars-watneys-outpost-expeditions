@@ -97,6 +97,9 @@ Selecting a rover replaces the building panel with the rover's. Its states:
 - **Drive mode** (after *Drive…*, only while parked). The cursor is a crosshair. The map draws the path to the tile under the pointer in green, or rings the tile in red if it can't go there, and the panel says why or gives the tiles, time and charge.
 - **A destination picked** (a click on the map in drive mode). The path stays drawn to that tile, and *Drive here* sets off. Another click picks another tile. *Cancel* or `Esc` leaves drive mode with the rover still selected.
 - **On the move.** The remaining route is drawn dashed. *Follow* keeps the view on the rover until the player pans.
+- **Crew and cargo**, below the driving controls in every state. The crew aboard, each with *Leave*, and at a dock the crew there, each with *Board*; how long the supplies aboard last. The hold as a bar, each cargo with *+25* and *−25*, and the loading waiting or under way, with *Cancel loading*. Every refused button is greyed, with the reason as its tooltip.
+- **Short of supplies.** When the supplies aboard won't cover a planned drive, the plan says how much is needed, and the first *Drive here* turns into *Drive anyway*. Over fog the plan is marked as an estimate, and the path is drawn dashed where it crosses fog.
+- **A crewed rover** carries a badge with the number aboard. The fog fades as it lifts.
 
 A click on a rover selects it, in or out of drive mode; a click elsewhere outside drive mode selects that tile, as before.
 

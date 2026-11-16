@@ -13,6 +13,16 @@ they relied on has moved.
 
 ### Added
 
+- Exploring. Up to two crew can board a rover at the outpost, and with crew aboard it
+  drives into the fog: the ground within 5 tiles opens up around every tile it enters,
+  and when that shows its way blocked it finds another, or gets as close as it can and
+  says so. The path preview is dashed over fog and marked as an estimate. Supplies and
+  materials are loaded and unloaded at the outpost, a crew job that takes longer the
+  heavier the load; cargo is weighed in proportion to what a crew member really uses in a
+  day (NASA's Life Support Baseline Values). Out there, the crew live off what's aboard,
+  shielded a little by the cabin, which the battery keeps warm. The panel warns when a
+  drive's supplies won't stretch, and a flat battery leaves the crew in the cold. Saves
+  from before can't be continued.
 - Rovers. A Rover is built like any building and, once finished, drives: select it, choose
   *Drive…*, and the map previews the shortest path to wherever the pointer is, with its
   tiles, time and charge. Click to pick a destination, then *Drive here*. It goes round

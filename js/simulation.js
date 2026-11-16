@@ -128,8 +128,14 @@ function pendingJobs(outpost) {
   for (const tile of outpost.tiles) {
     const t = tiles[tile];
     JOB_ORDER.forEach((kind, rank) => {
-      if (t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: outpost.site, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
+      if (JOB_FIELD[kind] && t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: outpost.site, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
     });
+  }
+  // Loading and unloading rovers docked here (js/vehicles.js).
+  const cargoRank = JOB_ORDER.indexOf("cargo");
+  for (const v of state.vehicles) {
+    if (!v.jobs.length || dockOf(v) !== outpost) continue;
+    for (const j of v.jobs) jobs.push({ vehicle: v, cargo: j, site: outpost.site, tile: v.tile, kind: j.kind, rank: cargoRank, seq: j.seq });
   }
   return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile);
 }
@@ -144,9 +150,18 @@ function beingWorked(b, kind) {
 function updateWork(outpost, dt) {
   for (const t of buildings(outpost)) t.building.working = null;
   const jobs = pendingJobs(outpost);
+  for (const job of jobs) if (job.vehicle) job.cargo.working = null;
   const crew = crewAt(outpost);
   crew.forEach((m, i) => {
     const job = jobs[i];
+    if (job && job.vehicle) {   // loading or unloading a rover
+      m.job = { vehicle: job.vehicle.id, kind: job.kind };
+      const j = job.cargo;
+      j.working = m.name;
+      j.work = Math.max(0, j.work - dt);
+      if (j.work < TIME_EPS) finishCargo(job.vehicle, j, m);
+      return;
+    }
     m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
     if (!job) return;
     const b = job.t.building, field = JOB_FIELD[job.kind];
@@ -370,6 +385,12 @@ function updateGame() {
     o.radiation = Math.max(0, Math.min(100,
       siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - flowsOf[i].shielding));
   });
+  // And in each rover, behind its cabin's walls.
+  for (const v of state.vehicles) {
+    const site = vehicleSite(v);
+    v.radiation = Math.max(0, Math.min(100,
+      siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - ROVER.shielding));
+  }
 
   // Crew health, per outpost. A need hurts only when the outpost's stock is
   // empty and its production can't cover the crew there. Each cause is
@@ -391,6 +412,21 @@ function updateGame() {
     for (const [k, v] of Object.entries(harm)) stats.damage[k] += v * dt;
     bedsAt.set(o.id, assignBeds(o));
   });
+  // Crew aboard a rover live off its cargo: an empty store hurts them at once.
+  const dmgIn = new Map();   // by vehicle id
+  for (const v of state.vehicles) {
+    if (!crewIn(v).length) continue;
+    const harm = {};
+    for (const k of ["water", "food", "oxygen"]) {
+      if ((v.cargo[k] || 0) <= 0) {
+        harm[k] = k === "oxygen" ? 4 : 2;
+        if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
+      }
+    }
+    if (v.radiation > 50) harm.radiation = (v.radiation - 50) * 0.08;
+    dmgIn.set(v.id, Object.values(harm).reduce((s, v2) => s + v2, 0));
+    for (const [k, x] of Object.entries(harm)) stats.damage[k] += x * dt;
+  }
 
   // The crew at an outpost share its air and stores, so its harm hits each of
   // them alike. Dose builds up for everyone and never heals; it lowers each
@@ -398,6 +434,18 @@ function updateGame() {
   // A cold Habitat hurts only the crew sleeping in it.
   let worstCold = 0;
   for (const m of state.crewMembers) {
+    if (m.location.kind === "vehicle") {   // aboard a rover: its cabin is their bed
+      const v = state.vehicles[m.location.vehicle];
+      m.dose += (v.radiation / 100) * dt;
+      m.bed = null;
+      const cold = v.tempK < COLD_K ? COLD_HARM * (COLD_K - v.tempK) : 0;
+      worstCold = Math.max(worstCold, cold);
+      const harmed = dmgIn.get(v.id) + cold;
+      if (harmed > 0) m.health -= harmed * dt;
+      else m.health += 0.5 * dt;
+      m.health = Math.min(m.health, maxHealth(m));
+      continue;
+    }
     const o = outpostById(m.location.outpost);
     m.dose += (o.radiation / 100) * dt;
     const bed = bedsAt.get(o.id).get(m);
@@ -491,7 +539,9 @@ function finish(result, cause) {
 // Why a new crew member can't land at the home outpost right now, or null if they can.
 function arrivalBlocker() {
   const home = homeOutpost();
-  if (crewAt(home).length >= home.crewCapacity) return "no free bed. Build another Habitat";
+  // Crew out in a rover still have a bed at home to come back to.
+  const roving = state.crewMembers.filter((m) => m.location.kind === "vehicle").length;
+  if (crewAt(home).length + roving >= home.crewCapacity) return "no free bed. Build another Habitat";
   const low = ["water", "food", "oxygen"].filter((k) => resourceStatus(home, k) !== "good");
   if (low.length) return `${low.map((k) => RESOURCES.find((r) => r.key === k).name.toLowerCase()).join(" and ")} supplies are too low`;
   return null;
@@ -544,4 +594,11 @@ function checkWarnings() {
         state.crewMembers.some((m) => sameTile(m.bed, tileId(siteOf(o), t))))) emitLine("cold", 60);
   }
   if (state.crewMembers.some((m) => m.dose >= DOSE_WARNING * DOSE_LIMIT)) emitLine("highDose", 120);
+  // Crew out in a rover: supplies for less than 20 s, or a flat battery and a cold cabin.
+  for (const v of state.vehicles) {
+    const crew = crewIn(v).length;
+    if (!crew) continue;
+    if (["water", "food", "oxygen"].some((k) => (v.cargo[k] || 0) < CREW_NEEDS[k] * crew * difficulty().needs * 20)) emitLine("roverLow", 60);
+    if (v.tempK < COLD_K) emitLine("roverCold", 60);
+  }
 }

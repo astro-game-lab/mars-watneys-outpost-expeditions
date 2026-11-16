@@ -21,6 +21,12 @@ function world() {
   return sim;
 }
 
+// The cabin heater draws on the battery too (js/vehicles.js, updateCabin()):
+// for tests about driving and charging alone, make it negligible.
+function noHeater(sim) {
+  sim.ROVER.heat = 1e-9;
+}
+
 // A finished Rover at the edge of the outpost, skipping construction.
 function rover(sim) {
   const { site } = home(sim);
@@ -65,7 +71,7 @@ test("a finished Rover leaves the outpost's buildings and becomes a vehicle on i
   assert.equal(t.building, null);
   assert.ok(!outpost.tiles.includes(sim.tileIndex(site, t)));
   assert.equal(v.tile, sim.tileIndex(site, t));
-  assert.equal(v.charge, sim.ROVER.battery);
+  assert.ok(sim.ROVER.battery - v.charge < 0.1, `charge ${v.charge}: full, less a step of heating`);
   assert.equal(sim.vehicleOn(site, t), v);
   assert.equal(sim.buildBlocker(site, "solar", t), "A rover is parked there");
 });
@@ -82,6 +88,7 @@ test("nothing connects to the outpost through a Rover under construction", () =>
 
 test("driving spends exactly ROVER.energyPerTile on each tile, and takes about the planned time", () => {
   const sim = world();
+  noHeater(sim);
   const v = rover(sim);
   const { t, plan } = farTarget(sim, v);
   assert.ok(plan.path.length >= 5, `only ${plan.path.length} tiles`);
@@ -93,25 +100,26 @@ test("driving spends exactly ROVER.energyPerTile on each tile, and takes about t
   let n = 0;
   while (v.route) { steps(sim, 1); n++; }
   assert.equal(v.tile, sim.tileIndex(home(sim).site, t));
-  assert.ok(Math.abs(before - v.charge - plan.path.length * sim.ROVER.energyPerTile) < 1e-9);
+  assert.ok(Math.abs(before - v.charge - plan.path.length * sim.ROVER.energyPerTile) < 1e-6);
   assert.ok(Math.abs(n * sim.SIM_STEP - plan.seconds) <= sim.SIM_STEP, `${n * sim.SIM_STEP} s for a planned ${plan.seconds} s`);
 });
 
 test("a drive is refused, with the reason, when the charge won't cover it, and charge never goes below zero", () => {
   const sim = world();
+  noHeater(sim);
   const v = rover(sim);
   const { t, plan } = farTarget(sim, v);
-  v.charge = (plan.path.length - 1) * sim.ROVER.energyPerTile;
+  v.charge = plan.energy - 0.5;
   const reason = drive(sim, v, t);
   assert.match(reason, /^Not enough charge for the trip: \d+% needed, \d+% stored$/);
   assert.equal(v.route, null);
   assert.equal(sim.state.log.length, 0, "a refusal isn't logged");
-  v.charge = plan.path.length * sim.ROVER.energyPerTile;
+  v.charge = plan.energy;
   setLocalTime(sim, 0.1);
   v.priority = "off";
   assert.equal(drive(sim, v, t), null);
   while (v.route) steps(sim, 1);
-  assert.ok(v.charge >= 0 && v.charge < 1e-9, `${v.charge}`);
+  assert.ok(v.charge >= 0 && v.charge < 1e-6, `${v.charge}`);
 });
 
 test("routes are refused onto rock, buildings, unexplored ground and the rover's own tile", () => {
@@ -123,7 +131,7 @@ test("routes are refused onto rock, buildings, unexplored ground and the rover's
   const building = site.tiles.find((t) => t.building);
   assert.equal(sim.routeBlocker(v, site, building), "A rover can't drive into a building");
   const fog = site.tiles.find((t) => !sim.isDiscovered(site, t));
-  assert.equal(sim.routeBlocker(v, site, fog), "That's unexplored ground");
+  assert.equal(sim.routeBlocker(v, site, fog), "A robotic rover can't drive into unexplored ground", "nobody aboard");
   const { t } = farTarget(sim, v);
   t.terrain = "rocky";
   assert.equal(sim.routeBlocker(v, site, t), "Boulders: a rover can't cross rocky ground");
@@ -131,6 +139,7 @@ test("routes are refused onto rock, buildings, unexplored ground and the rover's
 
 test("docked at an outpost, a rover charges from its power by its priority; away, from the sun", () => {
   const sim = world();
+  noHeater(sim);
   const v = rover(sim);
   const { site, outpost } = home(sim);
   assert.equal(sim.dockOf(v), outpost);
@@ -142,12 +151,12 @@ test("docked at an outpost, a rover charges from its power by its priority; away
   assert.equal(v.level, 1);
   assert.ok(Math.abs(idle - outpost.rates.power - sim.ROVER.chargeRate) < 1e-9, "it draws chargeRate from the outpost");
   steps(sim, 1);
-  assert.ok(Math.abs(v.charge - (10 + sim.ROVER.chargeRate * sim.SIM_STEP)) < 1e-9);
+  assert.ok(Math.abs(v.charge - (10 + sim.ROVER.chargeRate * sim.SIM_STEP)) < 1e-6);
   assert.equal(sim.act({ kind: "vehicle-priority", vehicle: v.id, to: "off" }), null);
   assert.equal(v.level, 0);
   const off = v.charge;
   steps(sim, 1);
-  assert.equal(v.charge, off, "switched off, it doesn't charge");
+  assert.ok(Math.abs(v.charge - off) < 1e-6, "switched off, it doesn't charge");
 
   // Drive it away from the outpost, then charge in the sun.
   v.priority = "normal";
@@ -158,11 +167,11 @@ test("docked at an outpost, a rover charges from its power by its priority; away
   setLocalTime(sim, 0.5);
   const noon = v.charge;
   steps(sim, 1);
-  assert.ok(Math.abs(v.charge - (noon + sim.ROVER.solarCharge * sim.daylight(sim.localSolTime(site)) * sim.SIM_STEP)) < 1e-9);
+  assert.ok(Math.abs(v.charge - (noon + sim.ROVER.solarCharge * sim.daylight(sim.localSolTime(site)) * sim.SIM_STEP)) < 1e-6);
   setLocalTime(sim, 0.05);
   const night = v.charge;
   steps(sim, 1);
-  assert.equal(v.charge, night, "no sun at night");
+  assert.ok(Math.abs(v.charge - night) < 1e-6, "no sun at night");
 });
 
 test("a building placed across the route stops the rover before it; the tile it's driving into can't be built on", () => {

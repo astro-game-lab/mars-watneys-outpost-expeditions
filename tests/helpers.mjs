@@ -50,3 +50,26 @@ export function moveTo(member, outpost) {
 export function setLocalTime(sim, fraction) {
   sim.state.time = (Math.round(fraction * sim.STEPS_PER_SOL) - sim.siteOffsetSteps(sim.homeSite())) * sim.SIM_STEP;
 }
+
+// The Outpost at Acidalia with rovers allowed, no events, plenty in the
+// stores, at midday, its starting area cleared to regolith (every tile, with
+// `open`, fogged or not). For tests about rovers.
+export function roverWorld(loadSim, { open = false } = {}) {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("the-outpost"), events: null, rovers: true }, 1, "normal");
+  const { site, outpost } = home(sim);
+  for (const t of site.tiles) if ((open || sim.isDiscovered(site, t)) && !t.building) t.terrain = "regolith";
+  for (const k of ["materials", "water", "food", "oxygen"]) outpost.resources[k] = 1e4;
+  sim.state.credits = 1e4;
+  setLocalTime(sim, 0.5);
+  sim.refreshFlows(outpost);
+  return sim;
+}
+
+// A finished Rover at the edge of the outpost, skipping construction.
+export function addRover(sim) {
+  const { site } = home(sim);
+  const t = site.tiles.find((x) => !sim.buildBlocker(site, "rover", x));
+  if (!sim.build(site, "rover", t)) throw new Error("no room for a Rover");
+  return sim.spawnVehicle(site, t);
+}

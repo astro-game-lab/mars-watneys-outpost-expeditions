@@ -308,6 +308,10 @@ function drawChunk(entry, site, cx, cy, b) {
 const FOG_ALPHA = 0.65;   // the background shows at about a third of its brightness
 const FOG_MASK_SCALE = 1 / 16;
 const fogMask = { canvas: document.createElement("canvas"), site: null, key: "" };
+// Ground just revealed fades in: the part of the old mask the new one no
+// longer covers, drawn over it, fading out over FOG_FADE_MS.
+const FOG_FADE_MS = 700;
+const fogFade = { canvas: document.createElement("canvas"), start: -Infinity };
 
 function drawFog(site) {
   const fogged = site.fog.reduce((n, f) => n + (f === 0 ? 1 : 0), 0);
@@ -318,6 +322,13 @@ function drawFog(site) {
   const key = `${site.cols}x${site.rows}|${fogged}|${band}`;
   const m = siteMapSize(), k = FOG_MASK_SCALE, pad = 2;   // pad: mask pixels round it all, so its edge fades too
   if (fogMask.site !== site || fogMask.key !== key) {
+    const fading = fogMask.site === site && real && fogMask.canvas.width > 0;   // a reveal, not a new site
+    if (fading) {
+      const f = fogFade.canvas;
+      f.width = fogMask.canvas.width;
+      f.height = fogMask.canvas.height;
+      f.getContext("2d").drawImage(fogMask.canvas, 0, 0);
+    }
     fogMask.site = site;
     fogMask.key = key;
     const cv = fogMask.canvas;
@@ -337,6 +348,13 @@ function drawFog(site) {
         c.fill();
       }
       c.globalCompositeOperation = "source-over";
+      if (fading && fogFade.canvas.width === cv.width && fogFade.canvas.height === cv.height) {
+        const f = fogFade.canvas.getContext("2d");
+        f.globalCompositeOperation = "destination-out";   // keep only what's just been revealed
+        f.drawImage(cv, 0, 0);
+        f.globalCompositeOperation = "source-over";
+        fogFade.start = performance.now();
+      }
     } else {
       c.clearRect(-pad / k, -pad / k, cv.width / k, cv.height / k);
       c.fillStyle = "#000";
@@ -353,6 +371,11 @@ function drawFog(site) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(fogMask.canvas, -view.x - band - pad / k, -view.y - band - pad / k, fogMask.canvas.width / k, fogMask.canvas.height / k);
+  const fade = (performance.now() - fogFade.start) / FOG_FADE_MS;
+  if (fade < 1 && fogFade.canvas.width === fogMask.canvas.width) {
+    ctx.globalAlpha = FOG_ALPHA * (1 - fade);
+    ctx.drawImage(fogFade.canvas, -view.x - band - pad / k, -view.y - band - pad / k, fogFade.canvas.width / k, fogFade.canvas.height / k);
+  }
   ctx.restore();
 }
 
@@ -481,7 +504,10 @@ function updateAstronauts(dt) {
   const jobOf = new Map(crew.map((m) => [m.arrival, m.job]));
   for (const a of astronauts) {
     const job = jobOf.get(a.arrival);
-    if (job) { a.target = tileOf(job.tile); a.wait = 0.5; }   // off to work
+    if (job) {   // off to work: at a building, or loading a rover
+      a.target = job.vehicle !== undefined ? vehicleTile(state.vehicles[job.vehicle]) : tileOf(job.tile);
+      a.wait = 0.5;
+    }
     else if (!a.target || !a.target.building) a.target = pick();
     const c = tileMapCenter(a.target);
     const tx = c.x, ty = c.y + view.size * 0.45;
@@ -574,31 +600,44 @@ function drawVehicles() {
     if (roverFacesRight.get(v.id)) ctx.scale(-1, 1);
     ctx.drawImage(sp.canvas, -w / 2, -h / 2, w, h);
     ctx.restore();
+    const crew = crewIn(v).length;
+    if (crew) {   // who's aboard: a small badge over the cab
+      const label = `👨‍🚀${crew}`;
+      ctx.font = `bold ${Math.round(view.size * 0.32)}px system-ui`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const bw = ctx.measureText(label).width + 8, by = y - view.size * 0.62;
+      ctx.fillStyle = "rgba(20, 30, 45, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(x - bw / 2, by - view.size * 0.2, bw, view.size * 0.4, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, x, by + 1);
+    }
   }
 }
 
-// A line along the centres of a run of tiles, starting at a map point.
+// A line along the centres of a run of tiles, starting at a map point: solid
+// over discovered ground, dashed into fog, where the way is a guess. `dash`
+// dashes all of it.
 function drawTrack(site, start, path, color, dash) {
   ctx.save();
-  ctx.setLineDash(dash);
-  ctx.lineWidth = 3;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
-  const trace = () => {
+  let from = start;
+  for (const i of path) {
+    const to = tileMapCenter(site.tiles[i]);
+    ctx.setLineDash(dash.length ? dash : isDiscovered(site, site.tiles[i]) ? [] : [5, 6]);
     ctx.beginPath();
-    ctx.moveTo(start.x - view.x, start.y - view.y);
-    for (const i of path) {
-      const c = tileMapCenter(site.tiles[i]);
-      ctx.lineTo(c.x - view.x, c.y - view.y);
-    }
-  };
-  ctx.lineWidth = 5;
-  trace();
-  ctx.stroke();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = color;
-  trace();
-  ctx.stroke();
+    ctx.moveTo(from.x - view.x, from.y - view.y);
+    ctx.lineTo(to.x - view.x, to.y - view.y);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    from = to;
+  }
   ctx.restore();
 }
 

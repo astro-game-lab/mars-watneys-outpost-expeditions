@@ -21,7 +21,8 @@
 // 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
 // state.spreading. 4: outposts' radiation (both step 10). 5: sites' fog (step 11).
 // 6: sites' next event kind (step 13). 7: state.vehicles (step 14).
-const SAVE_FORMAT = 7;
+// 8: rovers' cargo, jobs, cabin and radiation; crew aboard (step 15).
+const SAVE_FORMAT = 8;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

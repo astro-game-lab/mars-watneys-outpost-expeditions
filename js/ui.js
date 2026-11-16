@@ -11,6 +11,7 @@ const ui = {
   vehicle: null,      // or the rover it shows, by id: one or the other
   driving: false,     // picking a destination for that rover on the map
   target: null,       // the tile picked, waiting for "Drive here"
+  override: false,    // "Drive anyway": its supplies warning was seen
   follow: null,       // the rover the view keeps centred, by id
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
@@ -248,6 +249,7 @@ const ROSTER_MAX = 8;
 // Where a crew member is, for the roster: shown only once there's more than
 // one place to be.
 function locationText(m) {
+  if (m.location.kind === "vehicle") return `🚙 In rover ${m.location.vehicle + 1}`;
   if (state.outposts.length < 2) return "";
   return m.location.kind === "outpost" ? `Outpost ${m.location.outpost + 1}` : "";
 }
@@ -263,11 +265,13 @@ function renderRoster() {
     const doseShare = Math.min(1, m.dose / DOSE_LIMIT);
     const level = m.health < 30 ? "crit" : m.health < 60 ? "warn" : "";
     const bed = m.bed ? tileOf(m.bed) : null;
-    const cold = bed && bed.building && bed.building.tempK < COLD_K;
+    const rover = m.location.kind === "vehicle" ? state.vehicles[m.location.vehicle] : null;
+    const cold = rover ? rover.tempK < COLD_K : bed && bed.building && bed.building.tempK < COLD_K;
     const where = locationText(m);
     const tip = `${m.name}${where ? ` (${where})` : ""}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
       (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
-      (m.job && tileOf(m.job.tile).building
+      (m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
+        : m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" title="${tip}">
       <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}</span>
@@ -319,6 +323,7 @@ function selectVehicle(id) {
 function cancelDriveMode() {
   ui.driving = false;
   ui.target = null;
+  ui.override = false;
   renderPanel();
 }
 
@@ -453,8 +458,62 @@ function renderRoverPanel(panel) {
       <label class="follow"><input type="checkbox" data-act="follow" ${ui.follow === v.id ? "checked" : ""}> Follow</label>
     </div>
     <div id="drive-plan"></div>
+    <div id="rover-crew"></div>
+    <div id="rover-cargo"></div>
     <div class="why">${b.why}</div>`;
   updateRoverLive();
+}
+
+// Set an element's HTML only when it changes, so a button isn't replaced
+// under the pointer between its press and its release.
+function setHtml(el, html) {
+  if (el && el.dataset.html !== html) {
+    el.innerHTML = html;
+    el.dataset.html = html;
+  }
+}
+
+const RES_NAME = Object.fromEntries(RESOURCES.map((r) => [r.key, r.name]));
+const CARGO_STEP = 25;   // units a Load or Unload button moves
+
+// Who's aboard (Leave), and at the dock who could be (Board).
+function roverCrewHtml(v) {
+  const dock = dockOf(v);
+  const btn = (act, m, label, blocker) =>
+    `<button data-act="${act}" data-key="${m.arrival}" ${blocker ? "disabled" : ""} title="${blocker || label}">${label}</button>`;
+  const aboard = crewIn(v);
+  const rows = aboard.map((m) => `<div class="orow"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${btn("leave", m, "Leave", leaveBlocker(v, m))}</div>`);
+  if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow"><span>${m.name} · at the outpost</span>${btn("board", m, "Board", boardBlocker(v, m))}</div>`);
+  const supplies = aboard.length
+    ? (() => {
+        const lasts = Math.min(...["water", "food", "oxygen"].map((k) => (v.cargo[k] || 0) / (CREW_NEEDS[k] * aboard.length * difficulty().needs)));
+        return `<div class="ocost ${lasts < 30 ? "warn-text" : ""}">Supplies aboard last about ${Math.floor(lasts)} s for ${aboard.length} crew</div>`;
+      })()
+    : `<div class="ocost">Nobody aboard: it can drive only over explored ground.</div>`;
+  return `<div class="opt"><div class="kv"><span>Crew aboard (${aboard.length}/${ROVER.seats})</span></div>${rows.join("")}${supplies}</div>`;
+}
+
+// The hold: what's aboard, what's waiting to be moved, and the buttons.
+function roverCargoHtml(v) {
+  const dock = dockOf(v);
+  const used = ROVER.hold - holdFree(v);
+  const pct = Math.min(100, Math.round((100 * used) / ROVER.hold));
+  const rows = Object.keys(MASS).map((k) => {
+    const n = v.cargo[k] || 0;
+    const load = cargoBlocker(v, "load", k, CARGO_STEP), unload = cargoBlocker(v, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
+    return `<div class="orow"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}${dock ? ` <span class="prog">(outpost ${fmt(dock.resources[k])})</span>` : ""}</span>
+      <span class="cargo-btns">
+        <button data-act="cargo" data-kind="load" data-key="${k}" ${load ? "disabled" : ""} title="${load || `Load ${CARGO_STEP}`}">+${CARGO_STEP}</button>
+        <button data-act="cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
+      </span></div>`;
+  });
+  const jobs = v.jobs.map((j) => `<div class="ocost">${j.kind === "load" ? "Loading" : "Unloading"} ${fmt(j.amount)} ${RES_NAME[j.resource].toLowerCase()} · ` +
+    `${Math.floor(100 * (1 - j.work / j.total))}% · ${j.working ? `by ${j.working}` : "waiting for a free crew member"}</div>`);
+  return `<div class="opt"><div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(ROVER.hold)}${crewIn(v).length ? ` (${crewIn(v).length * ROVER.seatHold} for seats)` : ""}</span></div>
+    <div class="bar"><div class="fill ${pct > 95 ? "warn" : ""}" style="width:${pct}%"></div></div>
+    ${rows.join("")}${jobs.join("")}
+    ${v.jobs.length ? `<div class="actions"><button data-act="cancel-cargo">Cancel loading</button></div>` : ""}
+    ${dock ? "" : `<div class="ocost">Park next to an outpost's building to load or unload.</div>`}</div>`;
 }
 
 // "about 12 s" for game seconds.
@@ -484,6 +543,8 @@ function updateRoverLive() {
   const stopBtn = document.querySelector('#panel button[data-act="stop"]');
   if (stopBtn) { stopBtn.disabled = !!stopBlocker(v); stopBtn.title = stopBlocker(v) || "Stops at the next tile"; }
   if (ui.driving && v.route) ui.driving = false;   // it set off: nothing left to plan
+  setHtml($("rover-crew"), roverCrewHtml(v));
+  setHtml($("rover-cargo"), roverCargoHtml(v));
   renderDrivePlan();
 }
 
@@ -495,15 +556,20 @@ function renderDrivePlan() {
   if (!ui.driving) { box.innerHTML = ""; return; }
   const t = ui.target || ui.hovered;
   const plan = t ? previewPlan(v, t) : null;
+  const crew = crewIn(v).length;
   const what = !plan ? "Click a tile on the map to drive there. Esc cancels."
     : plan.blocker ? `<span class="warn-text">${plan.blocker}</span>`
-    : `${plan.path.length} tile${plan.path.length > 1 ? "s" : ""} · ${fmtSeconds(plan.seconds)} · uses ${chargePct(plan.energy)}% of the charge`;
-  const key = `${ui.target ? tileIndex(focusSite(), ui.target) : "-"}|${what}`;
-  if (box.dataset.key === key) return;   // unchanged: keep the button under the pointer
-  box.dataset.key = key;
-  box.innerHTML = `<div class="opt"><div class="ocost">${ui.target ? "" : "Pointing at: "}${what}</div>` +
-    (ui.target ? `<div class="actions"><button data-act="drive-go" ${plan && !plan.blocker ? "" : "disabled"}>Drive here</button></div>` : "") +
-    "</div>";
+    : `${plan.path.length} tile${plan.path.length > 1 ? "s" : ""} · ${fmtSeconds(plan.seconds)} · uses ${chargePct(plan.energy)}% of the charge` +
+      (plan.estimate ? " · an estimate: the way crosses unexplored ground" : "");
+  // Short of supplies for the drive: a warning, which a second click overrides.
+  const short = plan && !plan.blocker && plan.short.length
+    ? `<div class="ocost warn-text">Not enough supplies aboard for ${crew} crew: ${plan.short.map((k) =>
+        `${RES_NAME[k].toLowerCase()} ${fmt(plan.supplies[k])} needed, ${fmt(v.cargo[k] || 0)} aboard`).join("; ")}</div>`
+    : "";
+  const label = short && ui.override ? "Drive anyway" : "Drive here";
+  setHtml(box, `<div class="opt"><div class="ocost">${ui.target ? "" : "Pointing at: "}${what}</div>${short}` +
+    (ui.target ? `<div class="actions"><button data-act="drive-go" data-short="${short ? 1 : ""}" ${plan && !plan.blocker ? "" : "disabled"}>${label}</button></div>` : "") +
+    "</div>");
 }
 
 // A route to preview, remembered while the rover and the tile stay the same,
@@ -511,7 +577,8 @@ function renderDrivePlan() {
 let previewCache = { key: "", plan: null };
 function previewPlan(v, t) {
   const site = focusSite();
-  const key = `${v.id}|${v.tile}|${!!v.route}|${Math.floor(v.charge)}|${tileIndex(site, t)}|${state.outposts.map((o) => o.tiles.length).join(",")}`;
+  const key = `${v.id}|${v.tile}|${!!v.route}|${Math.floor(v.charge)}|${tileIndex(site, t)}|${state.outposts.map((o) => o.tiles.length).join(",")}` +
+    `|${crewIn(v).length}|${v.jobs.length}|${Object.values(v.cargo).map(Math.floor).join(",")}|${exploredShare(site)}`;
   if (previewCache.key !== key) previewCache = { key, plan: planRoute(v, site, t) };
   return previewCache.plan;
 }
@@ -637,17 +704,25 @@ $("panel").addEventListener("click", (e) => {
 // The rover panel's buttons: drive mode is the UI's own; the rest are commands.
 function roverAction(action, btn) {
   const v = selectedVehicle();
-  if (action === "drive-mode") { ui.driving = true; ui.target = null; return renderPanel(); }
+  if (action === "drive-mode") { ui.driving = true; ui.target = null; ui.override = false; return renderPanel(); }
   if (action === "drive-cancel") return cancelDriveMode();
+  if (action === "drive-go" && btn.dataset.short && !ui.override) {   // short of supplies: confirm first
+    ui.override = true;
+    return renderDrivePlan();
+  }
+  const amount = (k) => (btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, v.cargo[k] || 0));
   const command =
     action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
     : action === "stop" ? { kind: "stop", vehicle: v.id }
     : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
+    : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }
+    : action === "cargo" ? { kind: btn.dataset.kind, vehicle: v.id, resource: btn.dataset.key, amount: amount(btn.dataset.key) }
+    : action === "cancel-cargo" ? { kind: "cancel-cargo", vehicle: v.id }
     : null;
   if (!command) return;
   const refused = act(command);
   if (refused) say(refused, "bad");
-  else if (action === "drive-go") { ui.driving = false; ui.target = null; }
+  else if (action === "drive-go") { ui.driving = false; ui.target = null; ui.override = false; }
   renderPanel();
   updateHud();
 }

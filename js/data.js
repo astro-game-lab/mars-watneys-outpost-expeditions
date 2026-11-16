@@ -167,9 +167,11 @@ const SUPPLY_TIERS = ["critical", "normal", "low"];   // served in this order
 // building's `work` is how long it takes to build; repairs take the
 // micrometeorite's damage (EVENT_DEFAULTS.durations.meteor). Jobs are done in
 // JOB_ORDER, oldest first within a kind.
-const JOB_ORDER = ["repair", "construct", "clean", "reinforce"];
+// Loading and unloading a docked rover ("cargo") are jobs too, on the rover
+// rather than a building: they have no JOB_FIELD.
+const JOB_ORDER = ["repair", "construct", "cargo", "clean", "reinforce"];
 const JOB_FIELD = { repair: "disabled", construct: "construct", clean: "cleaning", reinforce: "reinforcing" };
-const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing" };
+const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", load: "loading", unload: "unloading" };
 
 // Buildings. produces/consumes are per second at 100% efficiency. `priority`
 // is the default shortage priority; `alwaysOn` buildings can't be switched off.
@@ -302,13 +304,38 @@ const BUILDINGS = {
 // else it opens its own solar panels: `solarCharge` a second in full
 // daylight, less in a dust storm. Balance values: charge is in the same
 // units as power.
+//
+// Crew aboard: up to `seats`, each taking `seatHold` of the `hold` (seat, life
+// support and its kit). They eat, drink and breathe from the cargo. A crewed
+// rover reveals the ground within `reveal` tiles as it drives (D12), and its
+// cabin gives `shielding` points of radiation protection. The cabin is heated
+// from the battery, up to `heat` a second, whenever there's charge; it cools
+// on its own time constant, `tau`, faster than a building's.
 const ROVER = {
   battery: 80,          // the charge a full battery holds
   energyPerTile: 1,
   speed: 1.5,           // tiles a game second
   chargeRate: 2,        // power drawn while charging at an outpost, a second
   solarCharge: 0.4,     // charge a second from its own panels, in full daylight
+  seats: 2,
+  hold: 1000,           // game mass (MASS)
+  seatHold: 150,        // game mass each crew member aboard takes
+  reveal: 5,            // tiles
+  shielding: 3,         // % exposure, like a Habitat's walls but less
+  heat: 0.3,            // most charge a second the cabin heater draws
+  tau: 120,             // game seconds: the cabin's thermal time constant
+  minHealth: 30,        // crew below this health stay home
 };
+
+// Mass per unit of what a rover can carry (D1). Cargo is counted in resource
+// units and weighed in game mass. Water, food and oxygen weigh in proportion
+// to what a crew member really uses in a day: 2.5 kg of drinking water,
+// 1.51 kg of food and 0.816 kg of oxygen (NASA's Life Support Baseline Values
+// and Assumptions Document, NASA/TP-2015-218570 Rev1, Table 3-33). With
+// CREW_NEEDS (0.3, 0.25 and 0.5 units a second), oxygen at 1 gives water
+// 5.1 and food 3.7. Materials have no real counterpart: 1.
+const MASS = { water: 5.1, food: 3.7, oxygen: 1, materials: 1 };
+const LOAD_WORK_PER_MASS = 0.01;   // seconds of crew work to load or unload one unit of mass
 
 // Upgrade: pile regolith over an existing structure for extra shielding.
 // Passive (no power needed), one per building.
@@ -450,4 +477,6 @@ const WATNEY_LINES = {
   cold: "It's cold enough in the Habitat to see my breath. It needs heat.",
   highDose: "Somebody's career radiation dose is getting up there. More shielding, please. It doesn't wash off.",
   night: "Sun's going down. Hope the batteries are charged.",
+  roverLow: "We're running short of supplies out here in the rover. Time to head home.",
+  roverCold: "The rover's battery is flat and the cabin's freezing. We need charge, or a way home.",
 };

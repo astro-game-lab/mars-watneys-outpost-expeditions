@@ -6,6 +6,8 @@
 //   act({ kind: "priority", site: 0, tile: 57, to: "low" })
 //   act({ kind: "drive", vehicle: 0, site: 0, tile: 80 })   // a rover, by id
 //   act({ kind: "stop", vehicle: 0 })
+//   act({ kind: "board", vehicle: 0, member: 0 })            // crew, by arrival number
+//   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
 //
 // A command is plain data. It names its tile by identity, a site index and a
 // tile index, never by object. act() runs the action's *Blocker(), applies
@@ -57,6 +59,31 @@ const COMMANDS = {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => vehiclePriorityBlocker(v, c.to),
     apply: (c, site, t, v) => setVehiclePriority(v, c.to),
+  },
+  board: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => boardBlocker(v, memberByArrival(c.member)),
+    apply: (c, site, t, v) => board(v, memberByArrival(c.member)),
+  },
+  leave: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => leaveBlocker(v, memberByArrival(c.member)),
+    apply: (c, site, t, v) => leave(v, memberByArrival(c.member)),
+  },
+  load: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => cargoBlocker(v, "load", c.resource, c.amount),
+    apply: (c, site, t, v) => queueCargo(v, "load", c.resource, c.amount),
+  },
+  unload: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => cargoBlocker(v, "unload", c.resource, c.amount),
+    apply: (c, site, t, v) => queueCargo(v, "unload", c.resource, c.amount),
+  },
+  "cancel-cargo": {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => cancelCargoBlocker(v),
+    apply: (c, site, t, v) => cancelCargo(v),
   },
 };
 
