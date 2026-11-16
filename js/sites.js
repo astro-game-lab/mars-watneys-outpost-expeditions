@@ -32,14 +32,16 @@ const SITE_TILE_M = 50;   // metres across a tile (provisional)
 const SITES = {
   acidalia: {
     name: "Acidalia Planitia",
-    // The Ares 3 landing site of The Martian: NASA/JPL caption for PIA19913,
-    // "31.3 degrees north latitude, 331.3 degrees east longitude".
-    lat_deg: 31.3, lon_deg: -28.7,
-    elevation_m: -4124,   // MOLA MEGDR at the coordinates above
+    // By the Ares 3 landing site of The Martian (NASA/JPL caption for PIA19913,
+    // "31.3 degrees north latitude, 331.3 degrees east longitude"), moved 2.9 km
+    // so the whole map lies inside HiRISE observation ESP_041277_2115, which
+    // HiRISE titles "Ares 3 landing site": its imagery is the background.
+    lat_deg: 31.3087, lon_deg: -28.644,
+    elevation_m: -4108,   // MOLA MEGDR at the coordinates above
     // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 187.5, max: 229.9, minAt: 6/24, maxAt: 16/24 },
-    pressure_pa: 840.2,
+    pressure_pa: 840.3,
     size: [96, 64],
     terrain: { regolith: 12, rocky: 2, ice: 1, resource: 1, impassable: 0.5 },
     features: [
@@ -76,11 +78,13 @@ const SITES = {
   },
   "oxia-planum": {
     name: "Oxia Planum",
-    // The plain's centre in the USGS Gazetteer of Planetary Nomenclature
-    // (feature 15821): 17.28° N 334.29° E. Rosalind Franklin's target ellipse
-    // lies within it, but no single published centre for it was found.
-    lat_deg: 17.28, lon_deg: -25.71,
-    elevation_m: -2970,
+    // In the plain, 4.6 km from its centre in the USGS Gazetteer of Planetary
+    // Nomenclature (feature 15821, 17.28° N 334.29° E), so the whole map lies
+    // inside HiRISE observation ESP_072518_1975: its imagery is the background.
+    // Rosalind Franklin's target ellipse lies in the plain, but no single
+    // published centre for it was found.
+    lat_deg: 17.2694, lon_deg: -25.7901,
+    elevation_m: -2946,
     // Mars Climate Database v6.2, northern spring equinox (Ls 0°), average
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 193.4, max: 242.9, minAt: 6/24, maxAt: 14/24 },

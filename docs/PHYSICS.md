@@ -40,13 +40,13 @@ There are no physical constants in the code. These are the real values the game'
 
 ## Sites
 
-The sites in `js/sites.js` are real places. Coordinates are planetocentric, longitude east-positive. Where a lander set down or a landing site was studied, the site is that spot; otherwise it's the feature's centre in the USGS Gazetteer of Planetary Nomenclature. Elevations are MOLA heights above the areoid, read by this repository from the MOLA MEGDR 16 pixel/degree grid (Smith et al.; PDS, DOI 10.17189/1519460) at the nearest bin to each site's coordinates. As a check, the same reading gives the three landers −3 681 m (Pathfinder), −3 643 m (Viking 1) and −4 500 m (Viking 2), each within 20 m of their published MOLA heights. Each site's map is generated (see [Gameplay departures](#gameplay-departures)); only where it is, and how high, is real. `tests/sites.test.mjs` checks every site has a row here.
+The sites in `js/sites.js` are real places. Coordinates are planetocentric, longitude east-positive. Where a lander set down or a landing site was studied, the site is that spot; otherwise it's the feature's centre in the USGS Gazetteer of Planetary Nomenclature. Two sites are moved a few kilometres from that point, so that the whole map lies inside one HiRISE image and the background can be real high-resolution imagery: Acidalia (2.9 km) and Oxia Planum (4.6 km). Each site's elevation and climate are read at the moved point. Elevations are MOLA heights above the areoid, read by this repository from the MOLA MEGDR 16 pixel/degree grid (Smith et al.; PDS, DOI 10.17189/1519460) at the nearest bin to each site's coordinates. As a check, the same reading gives the three landers −3 681 m (Pathfinder), −3 643 m (Viking 1) and −4 500 m (Viking 2), each within 20 m of their published MOLA heights. Each site's map is generated (see [Gameplay departures](#gameplay-departures)); only where it is, and how high, is real. `tests/sites.test.mjs` checks every site has a row here.
 
 | Site | Where, exactly | Coordinates | Elevation (MOLA) | Source of the coordinates |
 | --- | --- | --- | --- | --- |
-| Acidalia Planitia | The Ares 3 landing site of *The Martian* | 31.3° N, 331.3° E | −4 124 m | NASA/JPL photojournal PIA19913: "31.3 degrees north latitude, 331.3 degrees east longitude" |
+| Acidalia Planitia | By the Ares 3 landing site of *The Martian*, moved 2.9 km so the map lies inside one HiRISE image | 31.3087° N, 331.356° E | −4 108 m | NASA/JPL photojournal PIA19913: the Ares 3 site at "31.3 degrees north latitude, 331.3 degrees east longitude"; HiRISE ESP_041277_2115, "Ares 3 landing site", covers the map |
 | Ares Vallis | Mars Pathfinder's landing site (1997) | 19.095° N, 326.747° E | −3 681 m | PDS Orbital Data Explorer, *Existing and Proposed Landing Sites* |
-| Oxia Planum | The plain's centre (Rosalind Franklin's target lies within it; no single published centre for it was found) | 17.28° N, 334.29° E | −2 970 m | USGS Gazetteer, Oxia Planum (feature 15821) |
+| Oxia Planum | In the plain, 4.6 km from its centre, so the map lies inside one HiRISE image (Rosalind Franklin's target lies in the plain; no single published centre for it was found) | 17.2694° N, 334.2099° E | −2 946 m | USGS Gazetteer, Oxia Planum (feature 15821): centre 17.28° N, 334.29° E; HiRISE ESP_072518_1975 covers the map |
 | Mawrth Vallis | A candidate landing site for Curiosity (Golombek et al., 2011) | 23.9883° N, 341.0399° E | −2 286 m | PDS Orbital Data Explorer, as above |
 | Chryse Planitia | Viking 1's landing site (1976) | 22.269° N, 312.049° E | −3 643 m | PDS Orbital Data Explorer, as above |
 | Utopia Planitia | Viking 2's landing site (1976) | 47.668° N, 134.280° E | −4 500 m | PDS Orbital Data Explorer, as above |
@@ -56,7 +56,7 @@ Each site's climate and air come from the Mars Climate Database (MCD v6.2, LMD/O
 
 | Site | Coldest (local time) | Warmest (local time) | Mean surface pressure | Radiation baseline |
 | --- | --- | --- | --- | --- |
-| Acidalia Planitia | 187.5 K (06:00) | 229.9 K (16:00) | 840.2 Pa | 35.1% |
+| Acidalia Planitia | 187.5 K (06:00) | 229.9 K (16:00) | 840.3 Pa | 35.1% |
 | Ares Vallis | 195.9 K (06:00) | 240.6 K (15:00) | 793.6 Pa | 35.3% |
 | Oxia Planum | 193.4 K (06:00) | 242.9 K (14:00) | 742.4 Pa | 35.5% |
 | Mawrth Vallis | 190.1 K (05:00) | 239.2 K (15:00) | 698.7 Pa | 35.8% |
@@ -69,7 +69,7 @@ Each site's climate and air come from the Mars Climate Database (MCD v6.2, LMD/O
 
 **Flares, day and night.** A flare's X-rays and extreme ultraviolet are absorbed high in the dayside atmosphere and never reach the ground. The surface dose comes from energetic particles, which also reach the night side, so the game raises exposure at every site during a flare, whatever its local time. The game makes no claim to the player about the night side.
 
-Distances between them follow from these coordinates and Mars's mean radius: for example 762 km from Acidalia to Ares Vallis, and 5 551 km from Acidalia to Arcadia.
+Distances between them follow from these coordinates and Mars's mean radius: for example 763 km from Acidalia to Ares Vallis, and 5 552 km from Acidalia to Arcadia.
 
 ## What is modelled
 
