@@ -114,7 +114,8 @@ export const STRATEGIES = {
     win: [{ build: "greenhouse" }, water, { build: "solar" }, { build: "battery" }, mine,
       { priority: "mine", to: "normal" }, { build: "nuclear" }, { build: "habitat" }, water,
       { build: "greenhouse" }, { build: "shield" }, { build: "battery" }, water, { build: "solar" }],
-    // No new Habitat: four beds, so the crew stops at four.
+    // No new Habitat: four beds at most, so the crew never reaches six. At
+    // Acidalia its water runs short even sooner, and it stops at three.
     warned: {
       why: "no new Habitat",
       moves: [{ build: "greenhouse" }, water, { build: "solar" }, { build: "battery" }, mine,

@@ -215,7 +215,7 @@ const MISSIONS = [
     name: "Crew Rotation",
     lesson: "Every person needs a bed, water, food and air. An outpost grows only as fast as its life support.",
     briefing: [
-      "NASA is sending company. A lot of company. Real crews wait for a launch window, which comes round about every 26 months. Here someone has found a shortcut, because there's a lander every sol.",
+      "Back at Acidalia Planitia, NASA is sending company. A lot of company. Real crews wait for a launch window, which comes round about every 26 months. Here someone has found a shortcut, because there's a lander every sol.",
       "Every new crewmate means more science and more hands. They also mean another bed, another pair of lungs and another stomach. NASA won't land anyone unless there's a free bed and water, food and oxygen are all in good shape.",
       "Get the crew up to six before Sol 9. And mind the radiation: anyone who reaches the career dose limit goes home, and the count goes down with them.",
     ],
@@ -225,6 +225,8 @@ const MISSIONS = [
       "Each extra crew member makes every Science Lab 25% more productive, and is another pair of hands for building and repairs.",
     ],
     seed: 5501,
+    sites: ["acidalia"],
+    startArea: { rx: 7, ry: 5.3 },   // room for more Habitats
     buildings: null,
     crewArrivalSols: 1,
     objectives: [{ type: "crew", value: 6 }],
