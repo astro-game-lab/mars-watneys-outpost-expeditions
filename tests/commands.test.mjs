@@ -104,7 +104,8 @@ test("a new mission starts with its flows already worked out", () => {
 
 test("the bot's whole run is in state.log, and replaying the log gives the same run", () => {
   // Flare Watch's winning strategy builds, sets priorities and reinforces.
-  const args = { mission: "flare-watch", seed: 4401, difficulty: "martian", moves: STRATEGIES["flare-watch"].win };
+  const seed = loadSim().missionById("flare-watch").seed;
+  const args = { mission: "flare-watch", seed, difficulty: "martian", moves: STRATEGIES["flare-watch"].win };
   const { state } = play(args);
   const log = JSON.parse(snapshot(state.log));
   assert.ok(log.length >= STRATEGIES["flare-watch"].win.length, `only ${log.length} commands`);
@@ -112,7 +113,7 @@ test("the bot's whole run is in state.log, and replaying the log gives the same 
 
   // Apply each logged command just before the step after its tick, as the UI does.
   const sim = loadSim();
-  sim.createState(sim.missionById("flare-watch"), 4401, "martian");
+  sim.createState(sim.missionById("flare-watch"), seed, "martian");
   let next = 0;
   while (!sim.state.over && sim.state.tick < 20000) {
     while (next < log.length && log[next].tick === sim.state.tick) assert.equal(sim.act(log[next++]), null);

@@ -118,8 +118,9 @@ test("only the event kinds a mission weights can happen", () => {
 test("Flare Watch's scripted flare arrives at midday on Sol 2", () => {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("flare-watch"), events: { ...sim.missionById("flare-watch").events, weights: {} } }, 4401, "normal");
-  const due = Math.round(1.5 * sim.STEPS_PER_SOL);
-  while (sim.clockSteps() < due - 1) sim.updateGame();
+  // Midday on Sol 2, in the home site's local time.
+  const due = Math.round(1.5 * sim.STEPS_PER_SOL), local = () => sim.clockSteps() + sim.siteOffsetSteps(home(sim).site);
+  while (local() < due - 1) sim.updateGame();
   assert.ok(!sim.hasEffect(home(sim).site, "flare"));
   sim.updateGame();
   assert.ok(sim.hasEffect(home(sim).site, "flare"));

@@ -92,8 +92,9 @@ export const STRATEGIES = {
   "flare-watch": {
     // A Radiation Shield at Critical priority, regolith over four buildings and a
     // second shield bring exposure to 10% or less, soon enough to keep everyone's
-    // dose under the 70% cap: about 42% on Normal and 58-63% on Hard and Martian.
-    // A shield alone reaches 72-80% there, and fails.
+    // dose under the 70% cap: about 40% on Normal and Hard and 50% on Martian,
+    // at Ares Vallis on seed 4411. Flare timing matters a great deal: on most
+    // other seeds this build loses its crew to early flares.
     win: [{ build: "greenhouse" }, mine, water, { build: "solar" }, { build: "battery" }, { build: "shield" },
       { priority: "shield", to: "critical" }, { build: "solar" }, { reinforce: "habitat" }, { reinforce: "habitat" },
       { build: "battery" }, { build: "solar" }, { build: "shield" }, { priority: "shield", to: "critical" },
