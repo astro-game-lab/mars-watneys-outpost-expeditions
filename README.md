@@ -18,13 +18,13 @@ To run it locally, see [Development](#development) below.
 - **Rovers** that survey for ice and minerals, found new outposts, and haul supplies between them
 - **Landing pads and ships**: deliveries from Earth, rocket hops between sites across Mars, and flights home
 - **Methane propellant** made from Martian ice and air, as real Mars mission plans propose
-- **Weather stations**, an orbital relay, and exact replays of any run
+- **An orbital relay** for running uncrewed outposts from a distance
 
 The eight existing missions move to real sites across Mars, keeping what each teaches.
 
 ## Status
 
-**Chapter 1 is playable: the *Mars: Watney's Outpost* 0.1.0 campaign, moved to real places on Mars.** Eight missions, each on a real site and played inside its starting area with the fog of war all around, with ten buildings, crew arrivals, a day/night cycle and six kinds of event. Each mission teaches one piece of Mars science. Difficulty tiers unlock once you finish it.
+**Chapter 1 is playable: the *Mars: Watney's Outpost* 0.1.0 campaign, moved to real places on Mars.** Eight missions, each on a real site and played inside its starting area with the fog of war all around, with eleven buildings, crew arrivals, a day/night cycle and six kinds of event. Each mission teaches one piece of Mars science. Difficulty tiers unlock once you finish it.
 
 | | |
 | --- | --- |
@@ -34,7 +34,7 @@ The eight existing missions move to real sites across Mars, keeping what each te
 | **Resources** | Water, food, oxygen, power, materials and credits. Each building produces and consumes them at fixed per-second rates. When power or water runs short, buildings are served by priority: *critical* first, then *normal*, then *low*. Life support is critical and science is low by default, and you can change any building's priority or switch it off (except Habitats). Power is capped by battery capacity. |
 | **The crew** | They drink, eat and breathe. NASA lands one more astronaut every two sols, but only if there's a free bed and supplies are healthy. Each extra crew member adds 25% to Science Lab output. Each has their own health, shown in the HUD's crew roster, and their own radiation dose, which never heals: it lowers their maximum health (the hatched end of their bar), and at the career limit they go home. |
 | **The environment** | A 120-second sol with night, morning, midday and evening. Solar output follows it, less whatever dust has settled on each array: dust builds up every sol, faster in storms, until you clean the array or a dust devil does. Habitats, Greenhouses and Labs have a temperature. Their heaters work hardest in the cold before dawn, and anything that loses power cools toward the outside air: a frozen Greenhouse loses its crop for a while, a cold Lab stops working, and crew sleeping in a cold Habitat get hurt. Background radiation sits at 35% and shielding brings it down. Crew health falls when water, food or oxygen runs out or radiation tops 50%, and recovers otherwise. |
-| **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. |
+| **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. A Weather Station warns of a dust storm heading for its site a little before it hits, and stations at nearby sites add to the warning. |
 | **Winning** | Each mission has its own objectives: reach a sol, earn credits, grow the crew, store water, or bring radiation down. Every mission is lost if any crew member dies or Watney reaches the career dose limit, and some also end on a blackout or a deadline. |
 
 What isn't here yet: settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
@@ -100,6 +100,7 @@ js/hexmap.js      odd-r hex grid, neighbours, connectivity
 js/fog.js         fog of war: what's been discovered, and the starting area
 js/state.js       game state, build / reinforce / demolish rules
 js/events.js      random events and timed effects
+js/weather.js     Weather Stations and dust-storm forecasts
 js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
 js/commands.js    act(): every player action, checked, applied and logged; replays and their checkpoints
 js/save.js        saving and restoring a mission in progress

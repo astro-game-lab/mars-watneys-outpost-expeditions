@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost building sprite: weather station -->
+<defs>
+<radialGradient id="w-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".55"></stop><stop offset=".6" stop-color="#000000" stop-opacity=".3"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="w-panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D6FB8"></stop><stop offset="1" stop-color="#1E3A66"></stop></linearGradient>
+</defs>
+<g transform="translate(0,-6)">
+<ellipse cx="60" cy="96" rx="50" ry="15" fill="url(#w-shadow)"></ellipse>
+<!-- base slab -->
+<polygon points="60,64 94,81 60,98 26,81" fill="#F4F6F9"></polygon>
+<polygon points="26,81 60,98 60,103 26,86" fill="#D9DEE5"></polygon>
+<polygon points="94,81 60,98 60,103 94,86" fill="#9FA9B6"></polygon>
+<!-- instrument box -->
+<polygon points="44,66 58,73 44,80 30,73" fill="#F4F6F9"></polygon>
+<polygon points="30,73 44,80 44,90 30,83" fill="#D9DEE5"></polygon>
+<polygon points="58,73 44,80 44,90 58,83" fill="#9FA9B6"></polygon>
+<polygon points="58,81 44,88 44,90 58,83" fill="#F28C28"></polygon>
+<!-- small solar panel -->
+<polygon points="72,70 88,78 80,82 64,74" fill="url(#w-panel)" stroke="#3A424D" stroke-width=".6"></polygon>
+<path d="M68,72 L84,80 M76,74 L72,76" stroke="#8FB4E8" stroke-width=".6" opacity=".7"></path>
+<!-- mast -->
+<rect x="58.5" y="22" width="3" height="66" fill="#B8C0CB"></rect>
+<rect x="60" y="22" width="1.5" height="66" fill="#8A94A2"></rect>
+<!-- sensor booms -->
+<path d="M60,50 L76,58" stroke="#5C6673" stroke-width="1.6"></path>
+<path d="M60,58 L44,66" stroke="#5C6673" stroke-width="1.6"></path>
+<rect x="74" y="55" width="6" height="5" rx="1" fill="#F4F6F9" stroke="#3A424D" stroke-width=".6"></rect>
+<!-- anemometer cups -->
+<path d="M60,22 L48,19 M60,22 L72,19 M60,22 L60,14" stroke="#3A424D" stroke-width="1.2"></path>
+<circle cx="47" cy="19" r="3.2" fill="#F28C28" stroke="#3A424D" stroke-width=".6"></circle>
+<circle cx="73" cy="19" r="3.2" fill="#F28C28" stroke="#3A424D" stroke-width=".6"></circle>
+<circle cx="60" cy="13" r="3.2" fill="#F28C28" stroke="#3A424D" stroke-width=".6"></circle>
+<circle cx="60" cy="22" r="1.8" fill="#3A424D"></circle>
+<!-- wind vane -->
+<path d="M60,34 L76,34" stroke="#3A424D" stroke-width="1.2"></path>
+<polygon points="76,30 82,34 76,38" fill="#F2C94C" stroke="#3A424D" stroke-width=".6"></polygon>
+<polygon points="60,34 56,30 56,38" fill="#3A424D"></polygon>
+</g>
+</svg>

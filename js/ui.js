@@ -88,6 +88,7 @@ function makesText(b) {
   if (b.crew) parts.push(`👨‍🚀 +${b.crew} crew`);
   if (b.radiation) parts.push(`🛡️ −${b.radiation}% rad`);
   if (b.storage) parts.push(`🔋 +${b.storage} storage`);
+  if (b.forecast) parts.push("🌪️ storm warnings");
   if (b.key === "lab") parts.push(`(+${CREW_SCIENCE_BONUS * 100}% per extra crew)`);
   return parts.join("  ") || "—";
 }
@@ -225,8 +226,10 @@ function updateHud() {
   $("speed").textContent = ui.paused ? "⏸ Paused" : `▶ ×${ui.speed}`;
 
   const inView = state.sites.indexOf(focusSite());   // the site in view's effects, and the planet's
-  $("effects").innerHTML = state.effects.filter((e) => e.site === null || e.site === inView)
-    .map((e) => `<div class="effect">${e.label} · ${Math.ceil(e.remaining)}s</div>`).join("");
+  const storm = forecast(focusSite());
+  $("effects").innerHTML = (storm === null ? "" : `<div class="effect forecast">📡 Forecast: dust storm in ${Math.ceil(storm)}s</div>`) +
+    state.effects.filter((e) => e.site === null || e.site === inView)
+      .map((e) => `<div class="effect">${e.label} · ${Math.ceil(e.remaining)}s</div>`).join("");
 
   if (ui.selected) updatePanelLive();
   checkTips();

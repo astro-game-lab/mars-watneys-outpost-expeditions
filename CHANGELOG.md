@@ -13,6 +13,10 @@ they relied on has moved.
 
 ### Added
 
+- The Weather Station, a cheap building that warns of dust storms. A working one shows a
+  forecast in the HUD shortly before a storm reaches its site, and stations at other sites
+  within storm reach add to the warning. Watney suggests topping up the batteries. The
+  forecast reads only what's already scheduled, so it never changes what happens.
 - The starting point: the code, tests, docs and art of
   [Mars: Watney's Outpost](https://github.com/astro-game-lab/mars-watneys-outpost) 0.1.0
   (commit `56b58d9`), with a fresh history. Its changelog records how that game was built.

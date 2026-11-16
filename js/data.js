@@ -89,6 +89,15 @@ const STORM_REACH_KM = 1500;
 const GLOBAL_DUST_SECONDS = 90;   // a global storm lasts this long, unless a mission's durations say
 const STORM_SPREAD_S_PER_KM = 0.07;   // game seconds a kilometre: about a sol per 1 700 km
 
+// Weather Stations (js/weather.js). A working station at a site sees its dust
+// storms coming WEATHER_LEAD_SOLS ahead; each working station at another site
+// within STORM_REACH_KM adds WEATHER_NEIGHBOUR_LEAD, up to WEATHER_LEAD_MAX.
+// Balance values, in sols, set against the 40-70 s between events: one
+// station sees a storm about 24 s ahead, time to top up the batteries.
+const WEATHER_LEAD_SOLS = 0.2;
+const WEATHER_NEIGHBOUR_LEAD = 0.1;
+const WEATHER_LEAD_MAX = 0.4;
+
 // Difficulty tiers, unlocked once the campaign is finished. They scale crew
 // consumption, the starting water, food and oxygen (not the build budget),
 // and the gap between random events.
@@ -265,6 +274,16 @@ const BUILDINGS = {
     priority: "normal",
     why: "Mars has no global magnetic field and a thin atmosphere, so cosmic rays and solar particles reach the surface. Shielding (thick regolith walls, water or special materials) protects the crew's long-term health.",
   },
+  weather: {
+    name: "Weather Station", icon: "🌡️", sprite: "weather",
+    cost: { materials: 15, credits: 40 },
+    work: 6,
+    consumes: { power: 0.3 },
+    produces: {},
+    forecast: true,             // warns of dust storms: js/weather.js
+    priority: "low",
+    why: "A weather station measures the air around it: pressure, temperature, wind and dust. NASA's Perseverance rover carries one, called MEDA. Watching from orbit matters as much: the Mars Reconnaissance Orbiter's colour camera maps the whole planet every day, and mission teams use those maps to watch for dust storms that could affect their landers and rovers. In 2022 one regional storm, mapped from orbit about 3,500 km from the InSight lander, still lofted enough dust to cut its solar power. Here, a station warns of storms heading for its site, and stations at nearby sites add to the warning.",
+  },
 };
 // Upgrade: pile regolith over an existing structure for extra shielding.
 // Passive (no power needed), one per building.
@@ -275,7 +294,7 @@ const REINFORCE = {
   why: "Martian soil (regolith) is free shielding. Piling a couple of metres of it over a structure blocks a large share of cosmic rays and solar particles. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
 };
 
-const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield"];
+const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather"];
 
 for (const key of BUILD_ORDER) BUILDINGS[key].key = key;
 
@@ -341,6 +360,11 @@ const TIPS = [
     id: "flareShield",
     when: (s, o) => hasEffect(siteOf(o), "flare") && o.radiation > 25 && buildingUnlocked("shield") && !builtOf(o, "shield").length,
     text: "Flares are no joke. A Radiation Shield, or regolith piled over any building, takes the edge off.",
+  },
+  {
+    id: "stormForecast",
+    when: (s, o) => forecast(siteOf(o)) !== null && o.resources.power < 0.9 * o.powerCapacity,
+    text: "The weather station says a dust storm's coming. Top up the batteries while the Sun's still getting through: in the storm, solar won't make much.",
   },
   {
     id: "dustyPanels",

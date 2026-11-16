@@ -91,6 +91,6 @@ Each departure here also appears in [`PHYSICS.md`](PHYSICS.md#gameplay-departure
 
 ## Scope
 
-- **In the prototype:** an eight-mission campaign, three difficulty tiers, one map size, ten buildings, six events, and progress saved in the browser.
+- **In the prototype:** an eight-mission campaign, three difficulty tiers, one map size, eleven buildings, six events and dust-storm forecasts, and progress saved in the browser.
 - **Explicitly out of scope:** orbital logistics. That's the roadmap's *Mars Colony Logistics*.
 - **Deferred:** saving a mission in progress, settings beyond the tips toggle, sound, touch, full keyboard play, and input replays.

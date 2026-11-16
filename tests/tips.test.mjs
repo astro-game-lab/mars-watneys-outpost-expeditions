@@ -38,6 +38,14 @@ const cases = {
     return ice;
   },
   flareShield: (sim) => { sim.addEffect("flare", "flare", 20, null); home(sim).outpost.radiation = 60; },
+  stormForecast: (sim) => {
+    const { site, outpost } = home(sim);
+    buildNow(sim, "weather", site.tiles.find((t) => !sim.buildBlocker(site, "weather", t)));
+    sim.refreshFlows(outpost);
+    site.nextEventIn = 10;
+    site.nextEvent = "dust";
+    outpost.resources.power = 50;
+  },
   dustyPanels: (sim) => { const t = first(sim, "solar"); t.building.dust = 0.4; return t; },
   noBed: (sim) => { while (sim.state.crew < home(sim).outpost.crewCapacity) sim.addCrewMember(home(sim).outpost); sim.state.nextArrivalSol = sim.state.sol + 1; },
   highDose: (sim) => { sim.state.crewMembers[0].dose = 0.6 * sim.DOSE_LIMIT; },

@@ -83,6 +83,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 #goal { font-size: 12px; line-height: 1.5; }
 .small { font-size: 11px; opacity: 0.8; margin-bottom: 2px; }
 .effect { margin-top: 6px; padding: 3px 6px; background: rgba(255, 120, 60, 0.2); border-radius: 4px; font-size: 12px; }
+.effect.forecast { background: rgba(90, 160, 255, 0.22); }
 .help { margin-top: 8px; font-size: 11px; opacity: 0.6; line-height: 1.5; }
 
 /* Clock */
