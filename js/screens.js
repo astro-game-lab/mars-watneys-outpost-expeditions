@@ -128,6 +128,13 @@ function closeMissions() {
   hideScreen("missions");
 }
 
+// The name of the site a mission starts at, or "" for one on its own map.
+function missionSiteName(m) {
+  if (!m.sites) return "";
+  const key = (m.start && m.start.site) || m.sites[0];
+  return SITES[key].name;
+}
+
 function renderMissions() {
   $("mission-list").innerHTML = MISSIONS.map((m, i) => {
     const locked = !missionUnlocked(i);
@@ -135,7 +142,7 @@ function renderMissions() {
     const mark = won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "";
     return `<li><button class="mission-btn ${m.id === shownMission ? "selected" : ""}" data-mission="${m.id}"
       ${locked ? `disabled title="Win ${MISSIONS[i - 1].name} to unlock"` : ""}>
-      <span class="mnum">${i + 1}</span><span class="mname">${m.name}</span><span class="mmark">${mark}</span></button></li>`;
+      <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`;
   }).join("");
 
   $("difficulty").innerHTML = campaignComplete()
@@ -151,6 +158,7 @@ function renderMissions() {
   const diff = chosenDifficulty();
   $("briefing").innerHTML = `
     <h3>${missionIndex(m.id) + 1}. ${m.name}</h3>
+    <div class="sub">📍 ${missionSiteName(m) || "Somewhere on Mars"}</div>
     <div class="lesson">🔬 ${m.lesson}</div>
     <div class="story log">${m.briefing.map((p) => `<p>${p}</p>`).join("")}</div>
     <h4>To win</h4>

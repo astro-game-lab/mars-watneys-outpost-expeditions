@@ -13,20 +13,26 @@ they relied on has moved.
 
 ### Added
 
-- A trace test: every mission's winning run, at Normal and at Martian, must pass
-  through the same states as when it was recorded. It guards the refactors ahead.
 - The starting point: the code, tests, docs and art of
   [Mars: Watney's Outpost](https://github.com/astro-game-lab/mars-watneys-outpost) 0.1.0
   (commit `56b58d9`), with a fresh history. Its changelog records how that game was built.
 
 ### Changed
 
+- Chapter 1: the eight missions moved to real places on Mars, each played inside its
+  starting area with the fog all around. *First Night*, *Ice Line*, *Crew Rotation* and
+  *The Outpost* are at Acidalia Planitia, *Thin Air* at Oxia Planum, *Dust Season* at
+  Chryse Planitia, *Long Night* at Utopia Planitia in late winter, and *Flare Watch* at
+  Ares Vallis. The mission screen and the HUD name the site, and the briefings name
+  the place. Some missions were retuned for their new ground: *Ice Line* banks 2,200
+  water from 200 (was 2,000 from 260), *Thin Air* starts with 50 more materials and 100
+  more credits, and *Flare Watch* has a new seed.
 - Selection, hover, game speed and pause belong to the interface now, not to the
   simulation's state. Nothing changes for the player.
 - The map is now a site, and the base on it an outpost with its own stores, flows
   and list of buildings. Credits are one purse, shared by every outpost. Each mission
-  still has one site and one outpost, and plays exactly as before: the trace test
-  proves it. This is the groundwork for bigger maps and more than one outpost.
+  still has one site and one outpost, and played exactly as before: a trace test,
+  since retired, proved it. This is the groundwork for bigger maps and more than one outpost.
 - Fog of war at the sites: only discovered ground shows and can be built on. A mission
   starts with an irregular patch discovered round its outpost, about 10 tiles across, and
   the rest of the site, and every other site, under fog. A site's landing zone is marked
@@ -71,8 +77,18 @@ they relied on has moved.
 - Campaign progress is saved under a new browser-storage key, so this game and the
   original keep separate progress in the same browser.
 
+### Physics
+
+- *Long Night*'s temperatures come from the Mars Climate Database for Utopia Planitia in
+  late northern winter (Ls 330°): 159.1 K before dawn and 182.8 K mid-afternoon. They
+  replace 160–205 K, whose daytime high was a balance value (`docs/PHYSICS.md` § Sites).
+  Every other mission now plays in its site's own climate.
+
 ### Removed
 
+- The trace test. It pinned every mission's states to hashes recorded on the starting
+  code, and guarded the refactors until the missions moved to their sites, which
+  changed every trace on purpose. The determinism, save and replay tests carry on.
 - The original game's demo video, GIF and link-preview image. They show version 1, and
   the README links to the original's copies until a new one is recorded.
 

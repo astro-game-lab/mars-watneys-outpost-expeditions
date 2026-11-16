@@ -29,3 +29,26 @@ test("the clock's solar share is what a clean array makes, as a share of its rat
   }
   assert.equal(at("long-night", 0.5).$el("solar-pct").textContent, "Solar 60%");
 });
+
+test("the HUD title names the site on screen", () => {
+  assert.equal(at("long-night", 0.5).$el("hud-title").textContent, "🚀 UTOPIA PLANITIA");
+  assert.equal(at("first-night", 0.5).$el("hud-title").textContent, "🚀 ACIDALIA PLANITIA");
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), sites: undefined }, 1, "normal");
+  ui.updateHud();
+  assert.equal(ui.$el("hud-title").textContent, "🚀 MARS", "a mission's own map");
+});
+
+test("every mission is on a real site, and the mission screen names it", () => {
+  const ui = loadUi();
+  const want = {
+    "first-night": "Acidalia Planitia", "ice-line": "Acidalia Planitia", "thin-air": "Oxia Planum",
+    "dust-season": "Chryse Planitia", "long-night": "Utopia Planitia", "flare-watch": "Ares Vallis",
+    "crew-rotation": "Acidalia Planitia", "the-outpost": "Acidalia Planitia",
+  };
+  assert.deepEqual(Object.fromEntries(ui.MISSIONS.map((m) => [m.id, ui.missionSiteName(m)])), want);
+  ui.run(`progress.won = Object.fromEntries(MISSIONS.map((m) => [m.id, "normal"])); showMissions("dust-season")`);
+  const list = ui.$el("mission-list").innerHTML;
+  for (const name of new Set(Object.values(want))) assert.ok(list.includes(`<span class="msite">${name}</span>`), name);
+  assert.ok(ui.$el("briefing").innerHTML.includes("📍 Chryse Planitia"));
+});

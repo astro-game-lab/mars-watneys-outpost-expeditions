@@ -163,6 +163,9 @@ function hudRate(outpost, key) {
 
 function updateHud() {
   const o = focusOutpost();
+  // The title names the site on screen; a mission's own map is just Mars.
+  const site = focusSite();
+  $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase();
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
     const rate = hudRate(o, r.key);

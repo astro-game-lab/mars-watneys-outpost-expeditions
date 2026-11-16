@@ -223,6 +223,7 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .mission-btn.selected:hover { background: #a84b33 !important; }
 .mnum { width: 18px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .mname { flex: 1; font-weight: bold; }
+.msite { display: block; font-weight: normal; font-size: 12px; opacity: 0.7; }
 .mmark { font-size: 12px; color: #7ee08a; }
 .mission-btn:disabled .mmark { color: inherit; }
 .diff-row { display: flex; gap: 4px; }
