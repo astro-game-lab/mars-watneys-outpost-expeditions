@@ -125,7 +125,7 @@ function showMissions(id = progress.last) {
   $("missions-close").hidden = !inMission && !replayView;
   renderMissions();
   $("missions").hidden = false;
-  ($("continue") || $("begin")).focus();
+  ($("continue") || $("begin")).focus({ preventScroll: true });   // the briefing opens at its top
 }
 
 function closeMissions() {
@@ -141,7 +141,11 @@ function missionSiteName(m) {
 }
 
 function renderMissions() {
-  $("mission-list").innerHTML = MISSIONS.map((m, i) => {
+  // The list scrolls on its own (style.css): keep where it was through the
+  // redraw, then bring the selected mission into view if it isn't.
+  const list = $("mission-list");
+  const scrolled = list.scrollTop;
+  list.innerHTML = MISSIONS.map((m, i) => {
     const heading = i === 0 || chapterOf(MISSIONS[i - 1]) !== chapterOf(m)
       ? `<li class="chapter-head">Chapter ${chapterOf(m)}: ${CHAPTER_NAMES[chapterOf(m)]}</li>` : "";
     const locked = !missionUnlocked(i);
@@ -151,6 +155,9 @@ function renderMissions() {
       ${locked ? `disabled title="Win ${MISSIONS[i - 1].name} to unlock"` : ""}>
       <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`.replace(/^/, heading);
   }).join("");
+  list.scrollTop = scrolled;
+  const selected = list.querySelector(".mission-btn.selected");
+  if (selected && typeof selected.scrollIntoView === "function") selected.scrollIntoView({ block: "nearest" });
 
   const ch = chapterOf(missionById(shownMission));
   $("difficulty").innerHTML = chapterComplete(ch)
@@ -164,6 +171,8 @@ function renderMissions() {
 
   const m = missionById(shownMission);
   const diff = chosenDifficulty();
+  if ($("briefing").dataset.mission !== m.id) $("briefing").scrollTop = 0;   // a new mission's briefing starts at its top
+  $("briefing").dataset.mission = m.id;
   $("briefing").innerHTML = `
     <h3>${missionIndex(m.id) + 1}. ${m.name}</h3>
     <div class="sub">📍 ${missionSiteName(m) || "Somewhere on Mars"}</div>

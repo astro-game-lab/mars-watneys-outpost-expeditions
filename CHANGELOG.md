@@ -72,6 +72,10 @@ they relied on has moved.
 
 ### Changed
 
+- The Missions dialog no longer scrolls as a whole: the list of missions scrolls on its
+  own, with the difficulty settings and the buttons below it kept in place at the bottom
+  left, and the briefing scrolls beside it with *Begin mission* kept in sight at its foot.
+  A briefing opens at its top. On a narrow screen, the dialog scrolls as one, as before.
 - Each random event's kind is now decided when its time is set, not when it arrives,
   so a weather forecast can see what's coming without changing it. This reorders the
   generator's draws, so every mission's events come out differently from before. Three

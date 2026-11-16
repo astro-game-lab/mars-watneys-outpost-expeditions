@@ -253,9 +253,26 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 #end-text { font-size: 15px; }
 .unlock { color: #f2c94c; font-weight: bold; }
 
+/* The Missions dialog doesn't scroll as a whole: the mission list scrolls in
+   the space left above the difficulty and buttons, which stay at the bottom
+   left, and the briefing scrolls beside it. */
+.missions-box { display: flex; flex-direction: column; overflow: hidden; }
+.missions-box .mission-layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.mission-side { display: flex; flex-direction: column; min-height: 0; }
+.mission-side .mission-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px !important; }
+.mission-side > :not(.mission-list) { flex: none; }
+.missions-box .briefing { min-height: 0; overflow-y: auto; padding-right: 4px; }
+/* Begin mission stays in sight at the foot of the briefing, as the
+   difficulty and buttons do at the foot of the list. */
+.missions-box .briefing .screen-actions { position: sticky; bottom: 0; z-index: 1; margin-top: 12px; padding: 8px 0 2px; background: rgb(20, 10, 6); }
+
 @media (max-width: 700px) {
   .mission-layout, .cards { grid-template-columns: 1fr; }
   .screen { padding: 16px; }
+  /* Stacked in one column, the dialog scrolls as one again. */
+  .missions-box { display: block; overflow-y: auto; }
+  .mission-side .mission-list, .missions-box .briefing { overflow: visible; }
+  .missions-box .briefing .screen-actions { position: static; }
 }
 
 /* The sites panel (js/panels.js) */
