@@ -54,9 +54,9 @@ export function setLocalTime(sim, fraction) {
 // The Outpost at Acidalia with rovers allowed, no events, plenty in the
 // stores, at midday, its starting area cleared to regolith (every tile, with
 // `open`, fogged or not). For tests about rovers.
-export function roverWorld(loadSim, { open = false } = {}) {
+export function roverWorld(loadSim, { open = false, mission = {} } = {}) {
   const sim = loadSim();
-  sim.createState({ ...sim.missionById("the-outpost"), events: null, rovers: true }, 1, "normal");
+  sim.createState({ ...sim.missionById("the-outpost"), events: null, rovers: true, ...mission }, 1, "normal");
   const { site, outpost } = home(sim);
   for (const t of site.tiles) if ((open || sim.isDiscovered(site, t)) && !t.building) t.terrain = "regolith";
   for (const k of ["materials", "water", "food", "oxygen"]) outpost.resources[k] = 1e4;

@@ -23,7 +23,8 @@
 // 6: sites' next event kind (step 13). 7: state.vehicles (step 14).
 // 8: rovers' cargo, jobs, cabin and radiation; crew aboard (step 15).
 // 9: outposts' names, merges and built-in batteries; sites' features (step 16).
-const SAVE_FORMAT = 9;
+// 10: sites' discoveries and visited points of interest (step 17).
+const SAVE_FORMAT = 10;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

@@ -36,8 +36,9 @@
     <div class="hud-buttons">
       <button id="btn-help" title="How to play (H)">❔ How to play</button>
       <button id="btn-missions" title="Missions (M)">🗺️ Missions</button>
+      <button id="btn-sites" title="Sites and outposts (Tab)">🛰️ Sites</button>
     </div>
-    <div class="help">Click a dashed tile to build · Click a building for info<br>Space pause · 1/2/3 speed · Esc close · H help · M missions<br>Drag, arrows or WASD pan a big map · Home recentres</div>
+    <div class="help">Click a dashed tile to build · Click a building for info<br>Space pause · 1/2/3 speed · Esc close · H help · M missions<br>Drag, arrows or WASD pan a big map · Home recentres · Tab sites</div>
   </div>
 
   <div id="clockbox" class="box">
@@ -49,6 +50,10 @@
   </div>
 
   <div id="panel" class="box" hidden></div>
+  <div id="sites-panel" class="box" hidden aria-label="Sites and outposts">
+    <div class="ptitle">🛰️ Sites<button id="sites-close" class="close" title="Close (Tab)" aria-label="Close">✕</button></div>
+    <div id="sites-list"></div>
+  </div>
   <div id="replay-bar" class="box" hidden aria-label="Replay controls">
     <div class="ptitle"><span id="replay-title"></span><button id="replay-stop" class="close" title="Stop watching" aria-label="Stop watching">✕</button></div>
     <div id="replay-where" class="sub"></div>
@@ -142,6 +147,7 @@
   <script src="js/view.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/panels.js"></script>
   <script src="js/screens.js"></script>
   <script src="js/main.js"></script>
 </body>

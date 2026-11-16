@@ -67,6 +67,9 @@ function createState(mission, seed, difficulty = "normal") {
   state.sites.forEach((site, i) => {
     createFog(site, Object.hasOwn(SITES, site.id) ? 0 : 1);
     if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed, { ...START_AREA, ...mission.startArea });
+    site.found = [];     // what exploring has reported here (js/fog.js)
+    site.visited = [];   // the points of interest a crewed rover has reached
+    markStartFound(site);
   });
   // Each site with an outpost has its own event timer, and knows its next
   // event's kind (js/events.js).
@@ -193,7 +196,8 @@ function foundOutpost(site, t, type, rover) {
   const outpost = createOutpost(id, s, { water: 0, food: 0, oxygen: 0, power: 0, materials: 0 }, outpostName(site, t, id));
   state.outposts.push(outpost);
   if (site.nextEventIn === null) scheduleEvent(s, state.events.first * difficulty().eventGap);   // a new site's first outpost
-  emit(`${outpost.name} is founded: a new outpost, with its own stores. They're empty, so unload what it needs from the rover.`, "good");
+  emit(`${outpost.name} is founded: a new outpost, with its own stores. They're empty, so unload what it needs from the rover.`, "good",
+    { site: s, tile: tileIndex(site, t) });
   return outpost;
 }
 
@@ -293,8 +297,10 @@ function lowestHealth() {
 // ---------- Messages ----------
 // The simulation never calls the UI. It queues messages here, and the UI
 // drains the queue once per frame (drainOutbox() in js/ui.js).
-function emit(text, tone = "") {
-  state.outbox.push({ kind: "say", text, tone });
+// `where` ({ site, tile }, indices) says where it happened, so the UI can
+// name the place and pan there.
+function emit(text, tone = "", where = null) {
+  state.outbox.push(where ? { kind: "say", text, tone, where } : { kind: "say", text, tone });
 }
 
 // A keyed line from WATNEY_LINES, queued at most once per cooldown (game seconds).

@@ -35,7 +35,8 @@ const EVENTS = {
     // Damage waits for a crew member to repair it (updateWork in js/simulation.js).
     if (t.building.disabled > 0) addWork(t, "repair", state.events.durations.meteor);
     else startJob(t, "repair", state.events.durations.meteor);
-    emit(`Micrometeorite hit the ${BUILDINGS[t.building.type].name}${atSite(site)}! It's out until someone repairs it.`, "bad");
+    emit(`Micrometeorite hit the ${BUILDINGS[t.building.type].name}${atSite(site)}! It's out until someone repairs it.`, "bad",
+      { site, tile: tileIndex(state.sites[site], t) });
   },
   failure(site) {
     addEffect("failure", "🔧 Pump failure: water −50%", state.events.durations.failure, site);

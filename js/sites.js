@@ -25,7 +25,15 @@
 //                (resource), ridge (an impassable line)
 //   start        where a mission's outpost starts, unless the mission says
 //   landingZone  where a pioneer landing sets down (step 22)
-// Both are cleared to buildable regolith, with the tiles around them.
+//   pois         points of interest: { id, name, at: [col, row], science,
+//                text }. A crewed rover that reaches one earns its science
+//                credits once, and the crew say its `text` (js/fog.js).
+// All of these are cleared to buildable regolith, with the tiles around them.
+//
+// The three landers (Pathfinder, Viking 1 and 2) are at their sites'
+// coordinates, so they belong at the middle of the map, where the starting
+// outpost is. Each is drawn about 12 tiles (600 m) away instead, out in the
+// fog, for a crewed rover to find: a departure in docs/PHYSICS.md.
 
 const SITE_TILE_M = 50;   // metres across a tile (provisional)
 // Each background shows this much ground past every edge of the map, so the
@@ -75,6 +83,11 @@ const SITES = {
     background: "assets/sites/ares-vallis.webp",
     start: [30, 20],
     landingZone: [26, 16],
+    pois: [{
+      id: "pathfinder", name: "Mars Pathfinder", at: [42, 14], science: 300,
+      // NASA/JPL, "Mars Pathfinder Winds Down After Phenomenal Mission", Nov. 1997.
+      text: "That's Mars Pathfinder! It landed here on 4 July 1997, with a little rover called Sojourner. The lander lasted nearly three times its 30-day design life, and Sojourner twelve times its seven.",
+    }],
     blurb: "Where Mars Pathfinder landed in 1997.",
   },
   "oxia-planum": {
@@ -139,6 +152,11 @@ const SITES = {
     background: "assets/sites/chryse.webp",
     start: [30, 20],
     landingZone: [32, 16],
+    pois: [{
+      id: "viking-1", name: "Viking 1", at: [18, 26], science: 300,
+      // NASA Science, Viking 1: landed 20 July 1976, "operated until Nov. 11, 1982".
+      text: "Viking 1! It set down here on 20 July 1976, the first of the two Viking landers, and kept working until November 1982.",
+    }],
     blurb: "The plain where Viking 1 landed in 1976.",
   },
   utopia: {
@@ -160,6 +178,12 @@ const SITES = {
     background: "assets/sites/utopia.webp",
     start: [30, 20],
     landingZone: [28, 24],
+    pois: [{
+      id: "viking-2", name: "Viking 2", at: [40, 27], science: 300,
+      // NASA Science, Viking 2: landed at Utopia Planitia on 3 Sept. 1976; "The
+      // last data from Viking Lander 2 arrived at Earth on April 11, 1980."
+      text: "That's Viking 2. It landed here on 3 September 1976, and its last data reached Earth on 11 April 1980.",
+    }],
     blurb: "The plain where Viking 2 landed in 1976.",
   },
   arcadia: {
@@ -274,6 +298,7 @@ function generateSite(key, missionSeed, layers = "all", placed = null, shape = n
   if (layers === "features") return site;
   clearArea(site, def.start);
   clearArea(site, def.landingZone);
+  for (const poi of def.pois || []) clearArea(site, poi.at);
   return site;
 }
 

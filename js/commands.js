@@ -93,6 +93,36 @@ const COMMANDS = {
   },
 };
 
+// ---------- Who's there (D3) ----------
+// You can look at any site and outpost, but act only where crew are: at the
+// outpost, or aboard a rover docked there. A rover answers to its crew, or to
+// the crew at its dock; a building beside a crewed rover can go up on its
+// crew's say. Renaming changes nothing anyone has to do. Step 24's relay lets
+// a few kinds through at crewless outposts. Stopping a rover is always
+// allowed: one sent off with nobody aboard could otherwise never be halted.
+const NOBODY_HERE = "Nobody's here to do that";
+const ANYWHERE = ["rename", "stop"];
+
+function crewPresent(outpost) {
+  return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost);
+}
+
+function presenceBlocker(c, site, t, v) {
+  if (ANYWHERE.includes(c.kind)) return null;
+  if (v) {
+    if (crewIn(v).length) return null;
+    const dock = dockOf(v);
+    return dock && crewPresent(dock) ? null : NOBODY_HERE;
+  }
+  if (!t) return null;
+  if (c.kind === "build") {
+    const near = outpostsNear(site, t);
+    return !near.length || near.some(crewPresent) || foundingRover(site, t) ? null : NOBODY_HERE;
+  }
+  const o = outpostOf(site, t);
+  return !o || crewPresent(o) ? null : NOBODY_HERE;
+}
+
 // ---------- Hashing ----------
 // JSON with every object's keys sorted, so a hash depends on values alone:
 // the order fields happen to be created in means nothing.
@@ -144,7 +174,7 @@ function applyCommand(c) {
     t = site && Number.isInteger(c.tile) ? site.tiles[c.tile] : undefined;
     if (!t) return "No such tile";
   }
-  const reason = command.blocker(c, site, t, v);
+  const reason = command.blocker(c, site, t, v) || presenceBlocker(c, site, t, v);
   if (reason) return reason;
   // The outpost whose flows change: the tile's, or the rover's dock, before
   // the command (a demolish takes the tile out of it, a drive leaves the

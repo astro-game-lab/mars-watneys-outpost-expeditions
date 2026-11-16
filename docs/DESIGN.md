@@ -107,6 +107,12 @@ Each outpost has its own stores, so the HUD shows one at a time: the outpost of 
 
 A click on a rover selects it, in or out of drive mode; a click elsewhere outside drive mode selects that tile, as before.
 
+### Sites, focus and view-only
+
+- **The sites panel** (`Tab`, or 🛰️ in the HUD) lists every site the mission knows: a thumbnail of what's explored there (buildings white, rovers orange, the landing zone ringed), its name and badges (🌪️ a storm, 📡🌪️ one forecast, 🚙 a rover driving), its local time, crew and share explored, or *Not yet reached*; then each of its outposts with its crew, its worst store, and 🔧 if something's waiting for repair. A click on a site shows it, where the player last left the view, or its outpost, or its landing zone; a click on an outpost also brings its stores into the HUD.
+- **Messages** about a place carry it: once there's more than one site or outpost, they're prefixed with it ("Chryse Planitia, Home:"), and a click goes there. Discoveries pulse their tile. A crew member in the roster can be clicked to go to where they are.
+- **View only.** Where nobody's there to act, the side panel says so in a banner and greys every action, with the reason as its tooltip. Looking, *Why?*, renaming and *Stop* stay open.
+
 ## Scope
 
 - **In the prototype:** an eight-mission campaign, three difficulty tiers, one map size, eleven buildings, six events and dust-storm forecasts, and progress saved in the browser.

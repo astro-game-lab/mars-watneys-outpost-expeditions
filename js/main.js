@@ -48,6 +48,9 @@ function resetView() {
   ui.hovered = null;     // a tile of the last mission's map
   ui.follow = null;      // a rover of the last mission
   ui.outpost = 0;        // its home
+  ui.site = state.sites.indexOf(homeSite());
+  ui.pans = {};
+  toggleSitesPanel(sitesOpen);   // redraw for this mission's sites
   astronauts.length = 0;
   $("messages").innerHTML = "";
   endShown = false;
@@ -104,6 +107,7 @@ function frame(now) {
     hudTimer = 0.2;
     updateHud();
     updateReplayBar();
+    updateSitesPanel();
   }
   requestAnimationFrame(frame);
 }
@@ -220,6 +224,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Home") { ui.follow = null; recentre(); e.preventDefault(); return; }
+  if (e.key === "Tab") { toggleSitesPanel(); e.preventDefault(); return; }
   if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;

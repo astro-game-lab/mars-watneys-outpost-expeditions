@@ -673,11 +673,12 @@ function render(time) {
     for (let col = vt.col0; col < vt.col1; col++) drawTileDynamic(site.tiles[row * site.cols + col]);
   }
   drawLandingZone(site);
+  drawPois(site);
   drawRoutes();
   drawVehicles();
   drawNight(w, h);
   drawAstronauts(time);
-  if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain) {
+  if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain && tileAt(site, tipPulse.tile.col, tipPulse.tile.row) === tipPulse.tile) {
     const a = 0.45 + 0.45 * Math.sin(time * 6);
     drawHighlight(tipPulse.tile, `rgba(255, 210, 122, ${a.toFixed(2)})`, 4, 20);
   }
@@ -759,6 +760,58 @@ function drawMinimap(now) {
 function panToMinimap(e, ms) {
   const r = minimap.getBoundingClientRect(), s = miniScale();
   panTo((e.clientX - r.left) / s.x, (e.clientY - r.top) / s.y, ms);
+}
+
+// A site's thumbnail for the sites panel, 2 px a tile: discovered terrain,
+// fog dark, buildings white, rovers orange, landing zone and found points of
+// interest marked.
+function drawSiteThumb(site, canvas) {
+  const px = 2, w = site.cols * px + px / 2, h = site.rows * px;
+  if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+  const c = canvas.getContext("2d");
+  const at = (t) => [t.col * px + (t.row & 1) * (px / 2), t.row * px];
+  for (const t of site.tiles) {
+    c.fillStyle = isDiscovered(site, t) ? TERRAIN[t.terrain].color : "#1a0f0a";
+    c.fillRect(...at(t), px, px);
+  }
+  const s = state.sites.indexOf(site);
+  c.fillStyle = "#fff";
+  for (const o of liveOutposts()) if (o.site === s) for (const t of buildings(o)) c.fillRect(...at(t), px, px);
+  c.fillStyle = "#ff9f1c";
+  for (const v of state.vehicles) if (v.site === s) { const [x, y] = at(site.tiles[v.tile]); c.fillRect(x - 1, y - 1, px + 2, px + 2); }
+  if (Object.hasOwn(SITES, site.id)) {
+    const [x, y] = at(tileAt(site, ...SITES[site.id].landingZone));
+    c.strokeStyle = "rgba(255, 210, 122, 0.9)";
+    c.beginPath();
+    c.arc(x + px / 2, y + px / 2, 5, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = "#ffd27a";
+    for (const poi of sitePois(site)) if (site.found.includes(`poi:${poi.id}`)) { const [px2, py2] = at(tileAt(site, ...poi.at)); c.fillRect(px2 - 1, py2 - 1, px + 2, px + 2); }
+  }
+}
+
+// Points of interest once out of the fog: a marker and a name, ticked once
+// a crewed rover has been there.
+function drawPois(site) {
+  for (const poi of sitePois(site)) {
+    const t = tileAt(site, poi.at[0], poi.at[1]);
+    if (!isDiscovered(site, t)) continue;
+    const { x, y } = tileCenter(t);
+    if (x < -100 || y < -100 || x > window.innerWidth + 100 || y > window.innerHeight + 100) continue;
+    const visited = site.visited.includes(poi.id);
+    ctx.save();
+    ctx.font = `${Math.round(view.size * 0.6)}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("📍", x, y - view.size * 0.1);
+    ctx.font = "bold 12px system-ui";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(255, 210, 122, 0.95)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+    ctx.shadowBlur = 3;
+    ctx.fillText(`${poi.name}${visited ? " ✓" : ""}`, x, y + view.size * 0.4);
+    ctx.restore();
+  }
 }
 
 // A site's landing zone, marked through the fog: a dashed ring and a label.

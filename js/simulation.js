@@ -173,6 +173,7 @@ function updateWork(outpost, dt) {
 }
 
 function finishJob(t, kind, member, site) {
+  const here = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
   const b = t.building, name = spec(b.type).name;
   b[JOB_FIELD[kind]] = 0;
   delete b.queued[kind];
@@ -180,11 +181,11 @@ function finishJob(t, kind, member, site) {
   if (b.working) delete b.working[kind];
   if (kind === "construct" && BUILDINGS[b.type].vehicle) {
     spawnVehicle(site, t);
-    emit(`The ${name} is ready${member.arrival ? `, thanks to ${member.name}` : ""}. Click it to take it for a drive.`, "good");
-  } else if (kind === "construct") emit(`The ${name} is finished${member.arrival ? `, thanks to ${member.name}` : ""}. Up and running.`, "good");
-  else if (kind === "repair") emit(`${member.name} has the ${name} working again.`, "good");
-  else if (kind === "clean") { b.dust = 0; emit("Solar Array's clean and back online. Shiny.", "good"); }
-  else if (kind === "reinforce") { b.reinforced = true; emit(`Regolith's piled over the ${name}. Mars dirt: now with radiation protection.`, "good"); }
+    emit(`The ${name} is ready${member.arrival ? `, thanks to ${member.name}` : ""}. Click it to take it for a drive.`, "good", here);
+  } else if (kind === "construct") emit(`The ${name} is finished${member.arrival ? `, thanks to ${member.name}` : ""}. Up and running.`, "good", here);
+  else if (kind === "repair") emit(`${member.name} has the ${name} working again.`, "good", here);
+  else if (kind === "clean") { b.dust = 0; emit("Solar Array's clean and back online. Shiny.", "good", here); }
+  else if (kind === "reinforce") { b.reinforced = true; emit(`Regolith's piled over the ${name}. Mars dirt: now with radiation protection.`, "good", here); }
 }
 
 // Dust settles on Solar Arrays, faster in a storm. An array being cleaned

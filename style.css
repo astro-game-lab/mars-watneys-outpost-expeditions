@@ -257,3 +257,17 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
   .mission-layout, .cards { grid-template-columns: 1fr; }
   .screen { padding: 16px; }
 }
+
+/* The sites panel (js/panels.js) */
+#sites-panel { top: 8px; left: 316px; width: 250px; max-height: calc(100vh - 16px); overflow-y: auto; }
+#sites-panel[hidden] { display: none; }
+.site-entry { padding: 6px; margin-top: 6px; border-radius: 6px; cursor: pointer; background: rgba(255, 255, 255, 0.04); }
+.site-entry.focus { outline: 1px solid #ffd27a; }
+.site-thumb { display: block; position: static; width: 100%; height: auto; image-rendering: pixelated; border-radius: 3px; margin-bottom: 4px; }   /* not the map's full-screen canvas rule */
+.site-outpost { font-size: 12px; padding: 2px 4px; border-radius: 4px; }
+.site-outpost:hover, .site-entry:hover { background: rgba(255, 255, 255, 0.08); }
+.site-outpost.focus { color: #ffd27a; }
+.msg.where { cursor: pointer; }
+.msg .place { color: #ffd27a; }
+.crew-row { cursor: pointer; }
+.view-only { margin: 6px 0; padding: 4px 6px; border-radius: 4px; background: rgba(90, 160, 255, 0.18); font-size: 12px; }

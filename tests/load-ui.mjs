@@ -16,7 +16,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { ROOT, SIM_FILES } from "./load-sim.mjs";
 
-export const UI_FILES = ["js/ui.js", "js/screens.js"];
+export const UI_FILES = ["js/ui.js", "js/panels.js", "js/screens.js"];
 
 // An element that accepts whatever the UI does to it.
 function fakeElement(id) {

@@ -14,14 +14,16 @@ const ui = {
   override: false,    // "Drive anyway": its supplies warning was seen
   follow: null,       // the rover the view keeps centred, by id
   outpost: 0,         // the outpost in focus, by id: the HUD shows its stores
+  site: 0,            // the site on screen, by index
+  pans: {},           // site index → the camera there when the player left it
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused
 };
 
-// The site and outpost the player is looking at. There's one of each for now;
-// which one is in focus is the UI's business, never the simulation's.
-const focusSite = () => state.sites[0];
+// The site and outpost the player is looking at. Which one is in focus is the
+// UI's business, never the simulation's: js/panels.js switches it.
+const focusSite = () => state.sites[ui.site] || state.sites[0];
 // The outpost in focus: the one whose building was last selected (or the
 // dock of the rover selected), followed through any merge.
 function focusOutpost() {
@@ -106,11 +108,15 @@ function makesText(b) {
 }
 
 // ---------- Watney messages ----------
-function say(text, kind = "") {
+function say(text, kind = "", where = null) {
   const box = $("messages");
   const el = document.createElement("div");
-  el.className = `msg ${kind}`;
+  el.className = `msg ${kind}${where ? " where" : ""}`;
   el.innerHTML = `<b>${kind === "tip" ? "💡" : "👨‍🚀"} WATNEY:</b> ${text}`;
+  if (where) {   // a message about a place: click it to go there
+    el.title = "Show me";
+    el.addEventListener("click", () => focusPlace(where));
+  }
   box.prepend(el);
   while (box.children.length > 4) box.lastChild.remove();
 }
@@ -118,9 +124,26 @@ function say(text, kind = "") {
 function drainOutbox() {
   for (const m of state.outbox) {
     if (m.kind === "line") say(WATNEY_LINES[m.key], m.key === "night" ? "" : "bad");
-    else say(m.text, m.tone);
+    else {
+      const place = m.where ? placeName(m.where) : "";
+      say(place ? `<span class="place">${place}:</span> ${m.text}` : m.text, m.tone, m.where);
+      // A discovery on the site in view pulses where it is.
+      if (m.where && m.where.pulse && m.where.site === ui.site) tipPulse = { tile: state.sites[m.where.site].tiles[m.where.tile], until: performance.now() + TIP_PULSE_MS };
+    }
   }
   state.outbox.length = 0;
+}
+
+// A message's place, once there's more than one to tell apart: the site, and
+// the outpost if the tile is one of its buildings. "" while there's one outpost
+// on one site.
+function placeName(where) {
+  if (state.sites.length < 2 && liveOutposts().length < 2) return "";
+  const site = state.sites[where.site];
+  const name = Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars";
+  const t = where.tile !== undefined ? site.tiles[where.tile] : null;
+  const o = t && t.building && outpostOf(site, t);
+  return o && liveOutposts().length > 1 ? `${name}, ${o.name}` : name;
 }
 
 // ---------- Watney's tips ----------
@@ -179,7 +202,7 @@ function updateHud() {
   // The title names the site on screen; a mission's own map is just Mars.
   const site = focusSite();
   $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase() +
-    (liveOutposts().length > 1 ? ` · ${o.name}` : "");
+    (liveOutposts().length > 1 || o.site !== ui.site ? ` · ${o.name}` : "");
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
     const rate = hudRate(o, r.key);
@@ -281,7 +304,7 @@ function renderRoster() {
       (m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
         : m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
-    return `<div class="crew-row" title="${tip}">
+    return `<div class="crew-row" data-member="${m.arrival}" title="${tip} · click to see where">
       <span class="cname">${cold ? "🥶 " : m.arrival === 0 ? "⭐ " : ""}${m.name}</span>
       <div class="bar"><div class="fill ${level}" style="width:${m.health}%"></div><div class="lost" style="width:${100 - max}%"></div></div>
       <span class="cval">${Math.ceil(m.health)}</span>
@@ -339,7 +362,14 @@ function cancelDriveMode() {
   renderPanel();
 }
 
+// The panel, drawn for what's selected, and greyed out where nobody's there
+// to act (D3).
 function renderPanel() {
+  drawPanel();
+  applyViewOnly();
+}
+
+function drawPanel() {
   const panel = $("panel");
   if (ui.vehicle !== null) return renderRoverPanel(panel);
   const t = ui.selected;
@@ -608,6 +638,41 @@ function previewPlan(v, t) {
 
 // Refresh parts of the panel that change every tick.
 function updatePanelLive() {
+  refreshPanel();
+  applyViewOnly();
+}
+
+// ---------- View only (D3) ----------
+// The command layer refuses actions where nobody's there (presenceBlocker()
+// in js/commands.js). The panel says so up front: a banner, and every action
+// greyed out with the reason. Looking, explaining and renaming stay open.
+const FREE_ACTIONS = ["close", "why", "rename", "stop"];
+
+function viewOnlyReason() {
+  if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
+  const t = ui.selected;
+  if (!t || !isDiscovered(focusSite(), t)) return null;
+  return presenceBlocker({ kind: t.building ? "demolish" : "build" }, focusSite(), t, null);
+}
+
+function applyViewOnly() {
+  const panel = $("panel");
+  const reason = panel.hidden ? null : viewOnlyReason();
+  if (!reason) return;
+  if (!panel.innerHTML.includes('class="view-only"')) {
+    const title = panel.querySelector(".ptitle");
+    if (title && typeof title.insertAdjacentHTML === "function") {
+      title.insertAdjacentHTML("afterend", `<div class="view-only">👁 View only: ${reason.toLowerCase()}. Bring crew here to act.</div>`);
+    }
+  }
+  for (const b of panel.querySelectorAll("button[data-act]")) {
+    if (FREE_ACTIONS.includes(b.dataset.act)) continue;
+    b.disabled = true;
+    b.title = reason;
+  }
+}
+
+function refreshPanel() {
   if (ui.vehicle !== null) return updateRoverLive();
   const t = ui.selected;
   if (panelKindOf(t) !== panelKind) return renderPanel();

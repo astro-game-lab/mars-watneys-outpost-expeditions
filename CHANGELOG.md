@@ -13,6 +13,19 @@ they relied on has moved.
 
 ### Added
 
+- The sites panel (`Tab`): every site the mission knows, with a thumbnail of what's been
+  explored, its local time, crew, share explored, its outposts and what's wrong at each.
+  Click a site or an outpost to look at it; each site remembers where you left the view.
+  Messages about a place name it once there's more than one, and take you there when
+  clicked; so does a crew member in the roster.
+- Discoveries: a crewed rover reports the first ice of each ice field and the first rich
+  ground of each mineral deposit, with their direction, and finds the Mars Pathfinder,
+  Viking 1 and Viking 2 landers out in the fog at their sites. Reaching one pays its
+  science credits, once.
+- View only: you can look at any site or outpost, but act only where crew are (in the
+  outpost, or aboard a rover docked there). The panel says so, and greys out what can't
+  be done. Renaming and stopping a rover are always allowed. Saves from before can't be
+  continued.
 - Outposts out in the field. A building beside a rover with crew aboard founds a new
   outpost there, paid for from the rover's cargo, with stores of its own that start empty,
   so the rover unloads what it needs. It's named after the nearest feature (an *Ice Field

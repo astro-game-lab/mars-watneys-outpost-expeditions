@@ -85,3 +85,74 @@ function revealLanding(site) {
 function exploredShare(site) {
   return site.fog.reduce((n, f) => n + (f > 0 ? 1 : 0), 0) / site.fog.length;
 }
+
+// ---------- Discoveries and points of interest (step 17) ----------
+// What exploring finds is reported once, ever: the first ice of each ice
+// field, the first high-resource ground of each deposit (site.features), and
+// each point of interest (SITES[…].pois) as it comes out of the fog. The keys
+// reported are kept in site.found. A crewed rover that comes within a tile of
+// a point of interest visits it, once (site.visited), for science credits.
+
+const sitePois = (site) => (Object.hasOwn(SITES, site.id) && SITES[site.id].pois) || [];
+
+const DISCOVERY_LINES = {
+  "ice-field": { terrain: "ice", text: (d) => `Ice field to the ${d}! That's water, if we can get an extractor out there.` },
+  deposit: { terrain: "resource", text: (d) => `Mineral-rich ground to the ${d}. A Mine out there would pay.` },
+};
+
+// The compass direction from one tile to another, in eight points, map north
+// up. Compared by ratios (tan 22.5° ≈ 0.414), so no trigonometry is needed.
+function compass(from, to) {
+  const dx = (to.col + 0.5 * (to.row & 1)) - (from.col + 0.5 * (from.row & 1));
+  const dy = (to.row - from.row) * 0.866;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  const ns = dy < 0 ? "north" : "south", ew = dx > 0 ? "east" : "west";
+  if (ay < 0.414 * ax) return ew;
+  if (ax < 0.414 * ay) return ns;
+  return `${ns}-${ew}`;
+}
+
+// Mark as found whatever a mission starts in sight of, so it isn't announced
+// when a rover later reveals more of it.
+function markStartFound(site) {
+  (site.features || []).forEach((f, i) => {
+    const says = DISCOVERY_LINES[f.kind], centre = tileAt(site, f.centre[0], f.centre[1]);
+    if (!says || !centre) return;
+    if (site.tiles.some((t) => isDiscovered(site, t) && t.terrain === says.terrain && hexDistance(t, centre) <= f.radius)) site.found.push(`feature:${i}`);
+  });
+  for (const poi of sitePois(site)) if (isDiscovered(site, tileAt(site, poi.at[0], poi.at[1]))) site.found.push(`poi:${poi.id}`);
+}
+
+// Report what newly revealed tiles show, as seen from tile `from`.
+function checkDiscoveries(site, tiles, from) {
+  if (!tiles.length) return;
+  const s = state.sites.indexOf(site);
+  (site.features || []).forEach((f, i) => {
+    const key = `feature:${i}`, says = DISCOVERY_LINES[f.kind];
+    if (!says || site.found.includes(key)) return;
+    const centre = tileAt(site, f.centre[0], f.centre[1]);
+    const hit = centre && tiles.find((t) => t.terrain === says.terrain && hexDistance(t, centre) <= f.radius);
+    if (!hit) return;
+    site.found.push(key);
+    emit(says.text(compass(from, hit)), "good", { site: s, tile: tileIndex(site, hit), pulse: true });
+  });
+  for (const poi of sitePois(site)) {
+    const key = `poi:${poi.id}`, t = tileAt(site, poi.at[0], poi.at[1]);
+    if (site.found.includes(key) || !tiles.includes(t)) continue;
+    site.found.push(key);
+    emit(`There's something out to the ${compass(from, t)}. It looks like ${poi.name}!`, "good", { site: s, tile: tileIndex(site, t), pulse: true });
+  }
+}
+
+// A crewed rover on tile t visits any point of interest within a tile: its
+// science credits, once.
+function visitPois(site, t) {
+  for (const poi of sitePois(site)) {
+    const at = tileAt(site, poi.at[0], poi.at[1]);
+    if (site.visited.includes(poi.id) || hexDistance(at, t) > 1) continue;
+    site.visited.push(poi.id);
+    state.credits += poi.science;
+    state.creditsEarned += poi.science;
+    emit(`${poi.text} (+${poi.science} credits of science)`, "good", { site: state.sites.indexOf(site), tile: tileIndex(site, at) });
+  }
+}

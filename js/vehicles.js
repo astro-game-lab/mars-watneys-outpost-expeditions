@@ -187,8 +187,9 @@ function finishCargo(v, j, member) {
     dock.resources[r] += moved;
   }
   const [verb, where] = j.kind === "load" ? ["loaded", "into"] : ["unloaded", "from"];
-  if (moved < j.amount - 1e-9) emit(`${member.name} ${verb} only ${Math.floor(moved)} of the ${fmtAmount(j.amount)} ${name} ${where} the rover: that's all there was.`, "bad");
-  else emit(`${member.name} ${verb} ${fmtAmount(moved)} ${name} ${where} the rover.`, "good");
+  const at = { site: v.site, tile: v.tile };
+  if (moved < j.amount - 1e-9) emit(`${member.name} ${verb} only ${Math.floor(moved)} of the ${fmtAmount(j.amount)} ${name} ${where} the rover: that's all there was.`, "bad", at);
+  else emit(`${member.name} ${verb} ${fmtAmount(moved)} ${name} ${where} the rover.`, "good", at);
 }
 const fmtAmount = (n) => (Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(1));
 
@@ -261,7 +262,7 @@ function drive(v, site, t) {
   const plan = planRoute(v, site, t);
   if (plan.blocker) return false;
   v.route = { target: tileIndex(site, t), path: plan.path, progress: 0 };
-  if (crewIn(v).length) reveal(site, vehicleTile(v), ROVER.reveal);
+  if (crewIn(v).length) checkDiscoveries(site, reveal(site, vehicleTile(v), ROVER.reveal), vehicleTile(v));
   return true;
 }
 
@@ -351,12 +352,12 @@ function driveStep(v, site, dt) {
   const halted = () => {
     if (v.charge < ROVER.energyPerTile - 1e-9) {
       v.route = null;
-      emit("The rover's battery is flat. It'll have to charge in the sun before it can go on.", "bad");
+      emit("The rover's battery is flat. It'll have to charge in the sun before it can go on.", "bad", { site: v.site, tile: v.tile });
       return true;
     }
     if (passable(site, site.tiles[r.path[0]], routeOpts(v))) return false;
     v.route = null;
-    emit("Something's in the rover's way. It's stopped where it is.", "bad");
+    emit("Something's in the rover's way. It's stopped where it is.", "bad", { site: v.site, tile: v.tile });
     return true;
   };
   if (r.progress === 0 && halted()) return;
@@ -365,7 +366,12 @@ function driveStep(v, site, dt) {
     v.tile = r.path.shift();
     v.charge = Math.max(0, v.charge - ROVER.energyPerTile);
     r.progress = Math.max(0, r.progress - 1);
-    if (crewIn(v).length && reveal(site, vehicleTile(v), ROVER.reveal).length) replan(v, site);
+    if (crewIn(v).length) {
+      const seen = reveal(site, vehicleTile(v), ROVER.reveal);
+      checkDiscoveries(site, seen, vehicleTile(v));
+      visitPois(site, vehicleTile(v));
+      if (seen.length) replan(v, site);
+    }
     if (!v.route || !r.path.length) { v.route = null; return; }
     if (halted()) return;
   }
@@ -385,12 +391,12 @@ function replan(v, site) {
     : "Rocks and ridges block every way there.";
   if (near === here) {
     v.route = null;
-    emit(`${why} This is as close as I can get.`, "bad");
+    emit(`${why} This is as close as I can get.`, "bad", { site: v.site, tile: v.tile });
     return;
   }
   r.target = tileIndex(site, near);
   r.path = findPath(site, here, near, opts);
-  emit(`${why} I'll get as close as I can.`, "bad");
+  emit(`${why} I'll get as close as I can.`, "bad", { site: v.site, tile: v.tile });
 }
 
 // Of the discovered tiles a rover can reach from `from`, the one nearest
