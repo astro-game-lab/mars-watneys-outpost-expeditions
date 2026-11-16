@@ -9,10 +9,11 @@ import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
 
-// The Outpost with events off, at a time of day, plus these buildings.
+// The Outpost on its own map, in the default climate, with events off, at a
+// time of day, plus these buildings.
 function outpostAt(fraction, { types = [], power = 1e6 } = {}) {
   const sim = loadSim();
-  sim.createState({ ...sim.missionById("the-outpost"), events: null }, 1, "normal");
+  sim.createState({ ...sim.missionById("the-outpost"), sites: undefined, startArea: undefined, events: null }, 1, "normal");
   const { state } = sim;
   state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) buildNow(sim, type, state.sites[0].tiles.find((t) => !sim.buildBlocker(home(sim).site, type, t)));

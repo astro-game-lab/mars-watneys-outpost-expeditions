@@ -237,7 +237,7 @@ const MISSIONS = [
     name: "The Outpost",
     lesson: "A closed loop of power, water, air and food, on a planet that isn't trying to help.",
     briefing: [
-      "This is the full mission: everything from the last seven, all at once, on fresh ground every time.",
+      "This is the full mission: everything from the last seven, all at once, on a fresh patch of Acidalia Planitia every time. Past the edge of what we've surveyed there's a whole plain nobody has seen up close. One day we'll go and look.",
       "Keep everyone alive until Sol 8 and earn 4,000 credits of science. NASA lands a new crew member every two sols if there's a bed and supplies are healthy. Dust storms, flares, micrometeorites and dodgy pumps will all turn up, along with the odd supply drop from home.",
       "No pressure. Well, some pressure: about 0.6% of Earth's.",
     ],
@@ -247,6 +247,8 @@ const MISSIONS = [
       "Every building's “Why?” button explains the real reason it exists.",
     ],
     seed: null,
+    sites: ["acidalia"],
+    startArea: { rx: 6.5, ry: 5 },   // about 12 tiles across
     buildings: null,
     objectives: [{ type: "sol", value: 8 }, { type: "credits", value: 4000 }],
     failures: [],

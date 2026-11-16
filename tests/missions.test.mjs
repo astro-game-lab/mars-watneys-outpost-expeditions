@@ -67,7 +67,7 @@ test("every heater can still hold its setpoint on the coldest night of every mis
 // A mission at the given sites, with extra fields, and no events.
 function at(sites, fields, seed = 7) {
   const sim = loadSim();
-  sim.createState({ ...sim.missionById("the-outpost"), map: null, events: null, sites, ...fields }, seed, "normal");
+  sim.createState({ ...sim.missionById("the-outpost"), map: null, events: null, sites, startArea: undefined, ...fields }, seed, "normal");
   return sim;
 }
 const terrainOf = (site) => site.tiles.map((t) => t.terrain).join(",");

@@ -9,10 +9,10 @@ import { loadSim } from "./load-sim.mjs";
 
 const EPS = 1e-9;
 
-// The Outpost at night with empty stores, plus these buildings.
+// The Outpost, on its own map, at night with empty stores, plus these buildings.
 function outpostWith(types, { power = 0, water = 0 } = {}) {
   const sim = loadSim();
-  sim.createState(sim.missionById("the-outpost"), 1, "normal");
+  sim.createState({ ...sim.missionById("the-outpost"), sites: undefined, startArea: undefined }, 1, "normal");
   const { state } = sim;
   state.outposts[0].resources.materials = state.credits = 1e6;
   for (const type of types) {

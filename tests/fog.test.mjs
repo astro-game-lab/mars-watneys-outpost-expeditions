@@ -13,7 +13,7 @@ const KEYS = Object.keys(SITES);
 
 // A mission at the given sites, the first one home.
 function mission(s, sites, seed = 7) {
-  s.createState({ ...s.missionById("the-outpost"), map: null, events: null, sites }, seed, "normal");
+  s.createState({ ...s.missionById("the-outpost"), map: null, events: null, sites, startArea: undefined }, seed, "normal");
   return s.state;
 }
 const discovered = (site) => site.fog.reduce((n, f) => n + (f > 0 ? 1 : 0), 0);
