@@ -77,7 +77,7 @@ const MISSIONS = [
     briefing: [
       "Water. Habitats need it to make oxygen, Greenhouses need it to grow food, and I need it because I'm a human. Shipping it from Earth, at thousands of dollars a kilogram? No thanks.",
       "Good news: Mars has water ice in the ground. Orbiters have mapped it, and the Phoenix lander dug some up in 2008. Bad news: the nearest deposit is to the east, past a ridge. Water Extractors work on ordinary regolith, but on ice they pull out twice as much.",
-      "NASA wants 2,200 units of water banked before Sol 4. The pumps here are old, so expect a failure or two.",
+      "NASA wants 2,150 units of water banked before Sol 4. The pumps here are old, so expect a failure or two.",
     ],
     tips: [
       "Water is short from the start. Build an extractor right away.",
@@ -92,15 +92,15 @@ const MISSIONS = [
     terrain: { ice: 0 },
     startArea: { rx: 8 },     // wide enough to see the field
     features: [
-      { kind: "ice-field", at: [56, 31], radius: 4 },
-      { kind: "ridge", at: [52, 28], radius: 1, dir: 5 },
-      { kind: "ridge", at: [53, 31], radius: 1, dir: 4 },
+      { kind: "ice-field", at: [38, 19], radius: 4 },
+      { kind: "ridge", at: [34, 16], radius: 1, dir: 5 },
+      { kind: "ridge", at: [35, 19], radius: 1, dir: 4 },
     ],
     start: { resources: { water: 200, food: 120, materials: 120, credits: 400 } },
     buildings: ["water", "solar", "battery", "greenhouse", "mine", "habitat"],
     events: { first: 50, interval: [50, 80], weights: { failure: 2, supply: 1 } },
     crewArrivals: false,
-    objectives: [{ type: "stock", resource: "water", value: 2200 }],
+    objectives: [{ type: "stock", resource: "water", value: 2150 }],
     failures: [{ type: "deadline", sol: 4 }],
   },
   {

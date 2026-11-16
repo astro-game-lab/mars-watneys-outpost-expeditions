@@ -84,7 +84,7 @@ test("other sites start fogged; their landing zone stays fogged until something 
   }
   const landed = s.revealLanding(state.sites[1]);
   assert.equal(landed.length, 61, "radius 4: 1 + 6 + 12 + 18 + 24");
-  assert.equal(s.exploredShare(state.sites[1]), 61 / (96 * 64));
+  assert.equal(s.exploredShare(state.sites[1]), 61 / (60 * 40));
 });
 
 test("a mission's own map, from before sites, starts fully discovered", () => {

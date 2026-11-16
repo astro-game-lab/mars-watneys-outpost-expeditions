@@ -82,10 +82,10 @@ test("a mission's terrain weights change its home site's base layer, and only th
 });
 
 test("a mission's features are laid where it says, after the site's own", () => {
-  const ice = { kind: "ice-field", at: [56, 30], radius: 3 };
+  const ice = { kind: "ice-field", at: [38, 18], radius: 3 };
   const sim = at(["acidalia"], { features: [ice] });
   const site = sim.state.sites[0];
-  assert.equal(site.tiles[30 * site.cols + 56].terrain, "ice", "the field's centre is ice");
+  assert.equal(site.tiles[18 * site.cols + 38].terrain, "ice", "the field's centre is ice");
   // The same mission seed and features always give the same map.
   assert.equal(terrainOf(site), terrainOf(at(["acidalia"], { features: [ice] }).state.sites[0]));
   assert.notEqual(terrainOf(site), terrainOf(sim.generateSite("acidalia", 7)));

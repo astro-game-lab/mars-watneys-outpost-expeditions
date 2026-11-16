@@ -135,7 +135,7 @@ function threeSites(weights) {
   const mission = { ...sim.missionById("the-outpost"), map: null, sites: ["chryse", "acidalia", "utopia"],
     events: { first: 5, interval: [5, 5], weights } };
   sim.createState(mission, 9, "normal");
-  addOutpost(sim, [[48, 32, "habitat"], [49, 32, "solar"]], { water: 500, food: 500, oxygen: 500, power: 100 }, 1);
+  addOutpost(sim, [[30, 20, "habitat"], [31, 20, "solar"]], { water: 500, food: 500, oxygen: 500, power: 100 }, 1);
   sim.state.sites[1].nextEventIn = 5;
   return sim;
 }

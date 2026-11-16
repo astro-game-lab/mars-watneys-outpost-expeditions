@@ -13,7 +13,7 @@
 // game has no seasons. The pressure sets the site's radiation (siteRadiation).
 //
 // A tile is about 50 m across (provisional, set in step 9; rover speeds in
-// step 14 may revise it), so a 96 × 64 site is about 4.8 × 2.8 km.
+// step 14 may revise it), so a 60 × 40 site is about 3.0 × 1.75 km.
 //
 // The terrain of a site is a game model, loosely after its character:
 //   terrain      weights for the base layer (pickWeighted)
@@ -42,16 +42,16 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 187.5, max: 229.9, minAt: 6/24, maxAt: 16/24 },
     pressure_pa: 840.3,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 12, rocky: 2, ice: 1, resource: 1, impassable: 0.5 },
     features: [
-      { kind: "ice-field", count: 5, radius: [3, 7] },
-      { kind: "boulders", count: 3, radius: [2, 4] },
-      { kind: "deposit", count: 2, radius: [2, 3] },
+      { kind: "ice-field", count: 2, radius: [3, 7] },
+      { kind: "boulders", count: 1, radius: [2, 4] },
+      { kind: "deposit", count: 1, radius: [2, 3] },
     ],
     background: "assets/sites/acidalia.webp",
-    start: [48, 32],
-    landingZone: [52, 36],
+    start: [30, 20],
+    landingZone: [34, 24],
     blurb: "The plain where Ares 3 landed in The Martian.",
   },
   "ares-vallis": {
@@ -64,16 +64,16 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 195.9, max: 240.6, minAt: 6/24, maxAt: 15/24 },
     pressure_pa: 793.6,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 6, rocky: 4, ice: 0.3, resource: 2, impassable: 1 },
     features: [
-      { kind: "boulders", count: 8, radius: [2, 5] },
-      { kind: "deposit", count: 4, radius: [2, 4] },
-      { kind: "ridge", count: 3, radius: [6, 12] },
+      { kind: "boulders", count: 3, radius: [2, 5] },
+      { kind: "deposit", count: 2, radius: [2, 4] },
+      { kind: "ridge", count: 1, radius: [4, 8] },
     ],
     background: "assets/sites/ares-vallis.webp",
-    start: [48, 32],
-    landingZone: [44, 28],
+    start: [30, 20],
+    landingZone: [26, 16],
     blurb: "Where Mars Pathfinder landed in 1997.",
   },
   "oxia-planum": {
@@ -89,15 +89,15 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 193.4, max: 242.9, minAt: 6/24, maxAt: 14/24 },
     pressure_pa: 742.4,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 7, rocky: 2, ice: 0.2, resource: 3, impassable: 0.5 },
     features: [
-      { kind: "deposit", count: 6, radius: [3, 6] },
-      { kind: "boulders", count: 3, radius: [2, 4] },
+      { kind: "deposit", count: 2, radius: [3, 6] },
+      { kind: "boulders", count: 1, radius: [2, 4] },
     ],
     background: "assets/sites/oxia-planum.webp",
-    start: [48, 32],
-    landingZone: [54, 30],
+    start: [30, 20],
+    landingZone: [36, 18],
     blurb: "A plain chosen as the landing site of ESA's Rosalind Franklin rover.",
   },
   "mawrth-vallis": {
@@ -110,15 +110,15 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 190.1, max: 239.2, minAt: 5/24, maxAt: 15/24 },
     pressure_pa: 698.7,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 6, rocky: 3, ice: 0.2, resource: 4, impassable: 1 },
     features: [
-      { kind: "deposit", count: 7, radius: [3, 6] },
-      { kind: "ridge", count: 2, radius: [5, 10] },
+      { kind: "deposit", count: 3, radius: [3, 6] },
+      { kind: "ridge", count: 1, radius: [4, 8] },
     ],
     background: "assets/sites/mawrth-vallis.webp",
-    start: [48, 32],
-    landingZone: [42, 34],
+    start: [30, 20],
+    landingZone: [24, 22],
     blurb: "A valley that was a candidate landing site for NASA's Curiosity rover.",
   },
   chryse: {
@@ -131,15 +131,15 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 192.4, max: 237.4, minAt: 5/24, maxAt: 15/24 },
     pressure_pa: 797.9,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 10, rocky: 3, ice: 0.3, resource: 1, impassable: 0.5 },
     features: [
-      { kind: "boulders", count: 6, radius: [2, 4] },
-      { kind: "deposit", count: 2, radius: [2, 3] },
+      { kind: "boulders", count: 2, radius: [2, 4] },
+      { kind: "deposit", count: 1, radius: [2, 3] },
     ],
     background: "assets/sites/chryse.webp",
-    start: [48, 32],
-    landingZone: [50, 28],
+    start: [30, 20],
+    landingZone: [32, 16],
     blurb: "The plain where Viking 1 landed in 1976.",
   },
   utopia: {
@@ -152,15 +152,15 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 172.0, max: 207.1, minAt: 5/24, maxAt: 15/24 },
     pressure_pa: 876.2,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 8, rocky: 2, ice: 3, resource: 0.5, impassable: 0.5 },
     features: [
-      { kind: "ice-field", count: 7, radius: [3, 8] },
-      { kind: "boulders", count: 2, radius: [2, 3] },
+      { kind: "ice-field", count: 3, radius: [3, 8] },
+      { kind: "boulders", count: 1, radius: [2, 3] },
     ],
     background: "assets/sites/utopia.webp",
-    start: [48, 32],
-    landingZone: [46, 36],
+    start: [30, 20],
+    landingZone: [28, 24],
     blurb: "The plain where Viking 2 landed in 1976.",
   },
   arcadia: {
@@ -173,14 +173,14 @@ const SITES = {
     // climatology: air at 2 m, and the mean surface pressure over the sol.
     climate: { min: 171.5, max: 212.0, minAt: 5/24, maxAt: 15/24 },
     pressure_pa: 836.8,
-    size: [96, 64],
+    size: [60, 40],
     terrain: { regolith: 8, rocky: 1, ice: 4, resource: 0.3, impassable: 0.3 },
     features: [
-      { kind: "ice-field", count: 9, radius: [4, 9] },
+      { kind: "ice-field", count: 4, radius: [4, 9] },
     ],
     background: "assets/sites/arcadia.webp",
-    start: [48, 32],
-    landingZone: [52, 30],
+    start: [30, 20],
+    landingZone: [34, 18],
     blurb: "A northern plain about 2 200 km across.",
   },
 };

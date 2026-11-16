@@ -70,7 +70,7 @@ Each departure here also appears in [`PHYSICS.md`](PHYSICS.md#gameplay-departure
 - **The campaign is the tutorial.** Each mission isolates one lesson, with a briefing that gives the science, the objectives, how you can lose, the buildings available, and three first moves.
   Each mission plays at a real site, inside its starting area, with the fog of war around it (chapter 1 of the plan).
   1. *First Night*, Acidalia Planitia: storage. Survive two nights without a blackout, using Solar, Battery, Water and Greenhouse only. Shortage priorities are off here, so storage can't be dodged by switching the Lab off.
-  2. *Ice Line*, Acidalia: water from the ground. Bank 2 200 water before Sol 4, with an ice field east of the outpost behind a ridge. Regolith alone falls short.
+  2. *Ice Line*, Acidalia: water from the ground. Bank 2 150 water before Sol 4, with an ice field east of the outpost behind a ridge. Regolith alone falls short.
   3. *Thin Air*, Oxia Planum, with no ice to mine: oxygen from the atmosphere. The Habitats' oxygen generators were wrecked in the landing, so Oxygen Plants have to supply the air. Grow the crew to three before Sol 6. Greenhouses alone fall short.
   4. *Dust Season*, Chryse Planitia, where Viking 1 ran on radioisotope power for six years: nuclear power. Earn 3 000 credits before Sol 6 through near-constant 90 s storms. Solar alone falls short.
   5. *Long Night*, Utopia Planitia: heating. Late northern winter at Viking 2's site, down to −114 °C, with weak sun. Reach Sol 5 with 400 food stored, before Sol 6. Solar alone can't keep the outpost warm.
