@@ -152,8 +152,11 @@ function drawBackground(w, h) {
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
     return;
   }
+  // A site's image covers the map plus SITE_BAND_M of ground round it; a
+  // mission's own map has no band.
   const m = siteMapSize();
-  ctx.drawImage(img, -view.x, -view.y, m.w, m.h);
+  const band = Object.hasOwn(SITES, focusSite().id) ? (SITE_BAND_M / SITE_TILE_M) * Math.sqrt(3) * view.size : 0;
+  ctx.drawImage(img, -view.x - band, -view.y - band, m.w + 2 * band, m.h + 2 * band);
 }
 
 // Building sprites pre-rasterised to bitmaps at the tile size,
@@ -308,31 +311,48 @@ const fogMask = { canvas: document.createElement("canvas"), site: null, key: "" 
 
 function drawFog(site) {
   const fogged = site.fog.reduce((n, f) => n + (f === 0 ? 1 : 0), 0);
-  if (!fogged) return;   // nothing to darken: a mission's own map, or a site all explored
-  const key = `${site.cols}x${site.rows}|${fogged}`;
-  const m = siteMapSize(), k = FOG_MASK_SCALE, pad = 2;   // pad: mask pixels round the map, so its edge fades too
+  const real = Object.hasOwn(SITES, site.id);
+  if (!fogged && !real) return;   // nothing to darken: a mission's own map, all discovered
+  // The ground in the background's band, past the map's edge, is never discovered.
+  const band = real ? (SITE_BAND_M / SITE_TILE_M) * Math.sqrt(3) * view.size : 0;
+  const key = `${site.cols}x${site.rows}|${fogged}|${band}`;
+  const m = siteMapSize(), k = FOG_MASK_SCALE, pad = 2;   // pad: mask pixels round it all, so its edge fades too
   if (fogMask.site !== site || fogMask.key !== key) {
     fogMask.site = site;
     fogMask.key = key;
     const cv = fogMask.canvas;
-    cv.width = Math.ceil(m.w * k) + 2 * pad;
-    cv.height = Math.ceil(m.h * k) + 2 * pad;
+    cv.width = Math.ceil((m.w + 2 * band) * k) + 2 * pad;
+    cv.height = Math.ceil((m.h + 2 * band) * k) + 2 * pad;
     const c = cv.getContext("2d");
-    c.setTransform(k, 0, 0, k, pad, pad);
-    c.clearRect(-pad / k, -pad / k, cv.width / k, cv.height / k);
-    c.fillStyle = "#000";
-    for (let i = 0; i < site.tiles.length; i++) {
-      if (site.fog[i] !== 0) continue;
-      const t = site.tiles[i], p = hexCenter(view.size, t.col, t.row);
-      hexPath(p.x, p.y, view.size * 1.04, c);   // a hair large, so neighbours leave no gaps
-      c.fill();
+    c.setTransform(k, 0, 0, k, pad + band * k, pad + band * k);
+    if (real) {
+      // Fog everywhere, then cut out the discovered tiles.
+      c.fillStyle = "#000";
+      c.fillRect(-band, -band, m.w + 2 * band, m.h + 2 * band);
+      c.globalCompositeOperation = "destination-out";
+      for (let i = 0; i < site.tiles.length; i++) {
+        if (site.fog[i] === 0) continue;
+        const t = site.tiles[i], p = hexCenter(view.size, t.col, t.row);
+        hexPath(p.x, p.y, view.size * 1.04, c);
+        c.fill();
+      }
+      c.globalCompositeOperation = "source-over";
+    } else {
+      c.clearRect(-pad / k, -pad / k, cv.width / k, cv.height / k);
+      c.fillStyle = "#000";
+      for (let i = 0; i < site.tiles.length; i++) {
+        if (site.fog[i] !== 0) continue;
+        const t = site.tiles[i], p = hexCenter(view.size, t.col, t.row);
+        hexPath(p.x, p.y, view.size * 1.04, c);   // a hair large, so neighbours leave no gaps
+        c.fill();
+      }
     }
   }
   ctx.save();
   ctx.globalAlpha = FOG_ALPHA;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(fogMask.canvas, -view.x - pad / k, -view.y - pad / k, fogMask.canvas.width / k, fogMask.canvas.height / k);
+  ctx.drawImage(fogMask.canvas, -view.x - band - pad / k, -view.y - band - pad / k, fogMask.canvas.width / k, fogMask.canvas.height / k);
   ctx.restore();
 }
 

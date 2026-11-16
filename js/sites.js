@@ -28,6 +28,9 @@
 // Both are cleared to buildable regolith, with the tiles around them.
 
 const SITE_TILE_M = 50;   // metres across a tile (provisional)
+// Each background shows this much ground past every edge of the map, so the
+// ground runs on to the window's edge where the camera pans past the map.
+const SITE_BAND_M = 360;
 
 const SITES = {
   acidalia: {

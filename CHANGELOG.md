@@ -21,6 +21,8 @@ they relied on has moved.
 
 - Each site is 60 × 40 tiles, about 3.0 × 1.75 km (was 96 × 64): still several screens to
   pan, without being a slog to cross.
+- Each site's background now runs on past the edge of the map, under the fog, so panning
+  to the edge shows ground right up to the window's edge instead of a plain margin.
 - Chapter 1: the eight missions moved to real places on Mars, each played inside its
   starting area with the fog all around. *First Night*, *Ice Line*, *Crew Rotation* and
   *The Outpost* are at Acidalia Planitia, *Thin Air* at Oxia Planum, *Dust Season* at
