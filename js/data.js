@@ -168,8 +168,9 @@ const SUPPLY_TIERS = ["critical", "normal", "low"];   // served in this order
 // micrometeorite's damage (EVENT_DEFAULTS.durations.meteor). Jobs are done in
 // JOB_ORDER, oldest first within a kind.
 // Loading and unloading a docked rover ("cargo") are jobs too, on the rover
-// rather than a building: they have no JOB_FIELD.
-const JOB_ORDER = ["repair", "construct", "cargo", "clean", "reinforce"];
+// rather than a building: they have no JOB_FIELD. They come before building:
+// a crew founding an outpost unpack their supplies first.
+const JOB_ORDER = ["repair", "cargo", "construct", "clean", "reinforce"];
 const JOB_FIELD = { repair: "disabled", construct: "construct", clean: "cleaning", reinforce: "reinforcing" };
 const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", load: "loading", unload: "unloading", survey: "surveying" };
 
@@ -394,7 +395,8 @@ function tilesNearOutpost(outpost, range) {
 // How much more an extractor pulls out of ice than regolith, in words: in
 // this mission's buildings, so it stays true where a mission changes it.
 function iceFactorText() {
-  const n = (spec("water").bonus || {}).ice || 1;
+  const bonus = spec("water").bonus || {};
+  const n = (bonus.ice || 1) / (bonus.regolith || 1);
   return n === 2 ? "twice as much" : `${Math.round(n * 10) / 10} times as much`;
 }
 

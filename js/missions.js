@@ -264,6 +264,68 @@ const MISSIONS = [
     objectives: [{ type: "sol", value: 8 }, { type: "credits", value: 4000 }],
     failures: [],
   },
+
+  // ---------- Chapter 2: exploring ----------
+  {
+    id: "field-trip",
+    chapter: 2,
+    name: "Field Trip",
+    lesson: "Out in a rover, the crew live on what they packed. Plan for the way back, not just the way there.",
+    briefing: [
+      "Back at Acidalia Planitia, NASA has sent the parts for a pressurised rover. Build it, and the plain past the edge of our map is ours to explore.",
+      "The orbiters say there's an ice field out to the south-east, past where anyone has looked. Somebody needs to drive out and see it.",
+      "Out there, the crew breathe, drink and eat whatever's in the rover's hold, and nothing else. Apollo astronauts could only drive as far as they could walk back if their rover broke down. Ours can drive further, but only as far as their supplies go: pack for the round trip.",
+      "Find the ice field, and bring everyone home, before Sol 4.",
+    ],
+    tips: [
+      "Build the Rover, then load it: water, food and oxygen, from the outpost's stores. Loading is a crew job.",
+      "Board a crew member and choose Drive…, then click out into the fog. A crewed rover sees the ground for 5 tiles around it as it goes.",
+      "The rover panel says how long the supplies aboard will last. Each crew member uses them the whole time they're aboard.",
+    ],
+    seed: 9101,
+    sites: ["acidalia"],
+    rovers: true,
+    buildings: null,
+    // An ice field out in the fog, near the site's south-east corner.
+    features: [{ kind: "ice-field", at: [56, 30], radius: 3 }],
+    start: { crew: 2, outpost: ["habitat", "habitat", "water", "solar", "solar", "battery", "battery"],
+      resources: { water: 600, food: 300, materials: 120, credits: 600 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, failure: 1 } },
+    objectives: [{ type: "discover", at: [56, 30], label: "Find the ice field to the south-east" }, { type: "crewHome" }],
+    failures: [{ type: "deadline", sol: 4 }],
+  },
+  {
+    id: "ice-run",
+    chapter: 2,
+    name: "Ice Run",
+    lesson: "When the water is somewhere else, an outpost there and a rover to haul it are worth more than another extractor at home.",
+    briefing: [
+      "NASA has moved us to a dry patch of Acidalia. The ground round the outpost holds hardly any water: an extractor here barely trickles. Out to the south-east, though, there's an ice field.",
+      "Plan: drive out with materials, build a Solar Array and a Water Extractor on the ice, and haul the water home. The new outpost is an outpost in its own right, with stores of its own, so someone has to be there to load the rover.",
+      "Keep at least 80 water at home, and keep both outposts going until Sol 5.",
+    ],
+    tips: [
+      "Load the rover at home with materials for the new outpost, and some food and oxygen for whoever goes.",
+      "Park beside the ice, and build: the first building beside a crewed rover founds a new outpost. Then step out, unload what it needs, and put a Water Extractor on the ice.",
+      "Water is heavy. A rover carries well over a hundred units a trip, so start hauling early.",
+    ],
+    seed: 9209,
+    sites: ["acidalia"],
+    rovers: true,
+    buildings: null,
+    terrain: { ice: 0 },
+    features: [{ kind: "ice-field", at: [50, 30], radius: 4 }],
+    // Dry ground: an extractor off the ice here pulls out a tenth of the
+    // usual; on ice, the usual ice rate.
+    overrides: { water: { bonus: { ice: 2, regolith: 0.1, rocky: 0.1, resource: 0.1 } } },
+    start: { time: 0.21, crew: 2, outpost: ["habitat", "habitat", "water", "solar", "solar", "battery", "battery"],   // just after dawn
+      resources: { water: 500, food: 600, materials: 250, credits: 900 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, failure: 1 } },
+    objectives: [{ type: "outposts", value: 2 }, { type: "sol", value: 5 }],
+    failures: [{ type: "stockBelow", resource: "water", value: 80 }],
+  },
 ];
 
 function missionById(id) {

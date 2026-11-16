@@ -20,9 +20,11 @@
 //   { build: "water", outpost: 1 }           next to that outpost, from its stores
 //   { drive: [col, row] }                    drive there, and wait to arrive (or stop)
 //   { drive: "home" } / { drive: { outpost: 1 } }  to a free tile beside that outpost
+//   { drive: { beside: "ice" } }             to the nearest discovered tile beside that terrain
 //   { board: 1 }                             that many crew from the dock, newest first
 //   { leave: 1 } / { leave: "all" }          crew out, into the dock
 //   { load: { water: 50 } } / { unload: { water: 50 } } / { unload: "all" }
+//                                            (an unload takes what's aboard, up to that)
 //                                            queue the work, and wait till it's done
 //   { survey: true }                         run the radar, and wait till it's done
 //
@@ -124,8 +126,21 @@ function dockSpot(sim, v, outpost) {
   return best;
 }
 
+// The discovered tile beside a terrain a rover can drive to, nearest it.
+function besideTerrain(sim, v, terrain) {
+  const site = sim.state.sites[v.site], here = sim.vehicleTile(v);
+  let best = null;
+  for (const t of site.tiles) {
+    if (!sim.isDiscovered(site, t) || t.building || (t !== here && !sim.passable(site, t, sim.routeOpts(v)))) continue;
+    if (!sim.neighbors(site, t).some((n) => n.terrain === terrain && sim.isDiscovered(site, n) && !n.building)) continue;
+    if (!best || hexDistance(t, here) < hexDistance(best, here)) best = t;
+  }
+  return best;
+}
+
 // Rover moves that take a while: the commands are issued once, then the move
-// waits. What's been issued is kept per simulation.
+// waits. What's been issued is kept per simulation, by move object, so a
+// strategy that repeats moves must make new objects for each repeat.
 const issued = new WeakMap();
 function once(sim, move, issue) {
   if (!issued.has(sim)) issued.set(sim, new Set());
@@ -145,6 +160,7 @@ function roverMove(sim, move) {
   if (move.drive) {
     const sent = once(sim, move, () => {
       const t = Array.isArray(move.drive) ? sim.tileAt(site, move.drive[0], move.drive[1])
+        : move.drive.beside ? besideTerrain(sim, v, move.drive.beside)
         : dockSpot(sim, v, move.drive === "home" ? home(sim).outpost : outpostById(sim, move.drive.outpost));
       if (!t) return false;
       if (t === sim.vehicleTile(v)) return true;
@@ -165,8 +181,11 @@ function roverMove(sim, move) {
   }
   if (move.load || move.unload) {
     const kind = move.load ? "load" : "unload";
+    // Unloading takes up to the amount asked: crew aboard may have drunk or
+    // eaten some on the way.
     const what = move.unload === "all"
       ? Object.fromEntries(Object.entries(v.cargo).filter(([, n]) => n > 1e-9))
+      : kind === "unload" ? Object.fromEntries(Object.entries(move.unload).map(([r, n]) => [r, Math.min(n, v.cargo[r] || 0)]).filter(([, n]) => n > 1e-9))
       : move[kind];
     const sent = once(sim, move, () => {
       for (const [r, n] of Object.entries(what)) if (sim.act({ kind, vehicle: v.id, resource: r, amount: n })) return false;
@@ -222,7 +241,7 @@ function tryMove(sim, move) {
 // afresh; pass it the moves not yet done (`movesDone` from the run that saved).
 export function play({
   mission, seed, difficulty = "normal", moves = [], maxTicks = 20000,
-  override, beforeStep, afterStep, sim = loadSim(), resume,
+  override, beforeStep, afterStep, sim = loadSim(), resume, resumeIssued = false,
 }) {
   if (resume) sim.restore(resume);
   else {
@@ -230,6 +249,9 @@ export function play({
     const m = override ? { ...base, ...override } : base;
     sim.createState(m, seed ?? m.seed ?? 1, difficulty);
   }
+  // A resumed run's first move may already have been issued (a rover move
+  // waiting to finish): `resumeIssued`, from the run that saved.
+  if (resume && resumeIssued && moves.length) issued.set(sim, new Set([moves[0]]));
   const { state } = sim;
   let next = 0;
   while (!state.over && state.tick < maxTicks) {
@@ -239,5 +261,7 @@ export function play({
     afterStep?.(sim);
     state.outbox.length = 0;
   }
-  return { sim, state, movesDone: next };
+  // Whether the move the run stopped on had been issued, for a resume.
+  const pendingIssued = next < moves.length && !!(issued.get(sim) && issued.get(sim).has(moves[next]));
+  return { sim, state, movesDone: next, pendingIssued };
 }

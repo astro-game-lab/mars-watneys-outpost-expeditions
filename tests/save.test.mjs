@@ -28,7 +28,7 @@ function splitAndStraight(mission, difficulty, at, until) {
   const moves = STRATEGIES[mission.id].win;
   const first = play({ ...args, moves, maxTicks: at });
   const json = first.sim.serialize(first.state);
-  const resumed = play({ ...args, moves: moves.slice(first.movesDone), maxTicks: until, resume: json });
+  const resumed = play({ ...args, moves: moves.slice(first.movesDone), maxTicks: until, resume: json, resumeIssued: first.pendingIssued });
   const straight = play({ ...args, moves, maxTicks: until });
   return { resumed: resumed.state, straight: straight.state, json };
 }

@@ -34,7 +34,8 @@ test("winning a mission unlocks the next, and is saved", () => {
 });
 
 test("a mission added mid-campaign doesn't lock the ones after it", () => {
-  const ui = loadUi({ storage: saved({ won: { [/* the last */ "the-outpost"]: "normal" } }) });
+  const last = loadUi().MISSIONS.at(-1).id;
+  const ui = loadUi({ storage: saved({ won: { [last]: "normal" } }) });
   for (let i = 0; i < ui.MISSIONS.length; i++) assert.equal(ui.missionUnlocked(i), true, ui.MISSIONS[i].id);
 });
 

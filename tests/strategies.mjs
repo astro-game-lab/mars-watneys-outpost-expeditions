@@ -145,4 +145,48 @@ export const STRATEGIES = {
       moves: [{ build: "solar" }, { build: "lab" }, { build: "solar" }, { build: "battery" }, { build: "lab" }],
     },
   },
+
+  // ---------- Chapter 2 ----------
+
+  "field-trip": {
+    // Build the rover, pack for the round trip with a margin, send one crew
+    // member out until the ice field shows, and come straight back.
+    win: [{ build: "rover" }, { load: { water: 30, food: 25, oxygen: 60 } }, { board: 1 },
+      { drive: [53, 30] }, { drive: "home" }, { leave: "all" }],
+    warned: {
+      why: "setting out with nothing packed",
+      moves: [{ build: "rover" }, { board: 1 }, { drive: [53, 30] }, { drive: "home" }, { leave: "all" }],
+    },
+  },
+
+  "ice-run": (() => {
+    // A camp on the ice: an extractor founded from the rover's cargo, then a
+    // Habitat (air from the camp's own water), power and a battery from the
+    // camp's stores. The driver lives there, boards only to haul water home,
+    // and brings food back each trip.
+    // The driver's supplies are the tight part: on Martian they finish with
+    // about 15 health. More food per trip upsets the timing and loses.
+    const camp = { outpost: 1 };
+    // A function, so each trip's moves are objects of their own: the bot
+    // remembers which moves it has issued.
+    const haul = () => [
+      { until: (sim) => sim.state.outposts[1].resources.water >= 120 },
+      { load: { water: 120 } }, { board: 1 }, { drive: "home" },
+      { unload: { water: 1000 } }, { load: { food: 35, oxygen: 30, water: 12 } }, { drive: camp }, { leave: 1 },   // all of it, then some to drink
+      { unload: { food: 25, oxygen: 15 } },   // less than was loaded: the driver eats and breathes on the way
+    ];
+    return {
+      win: [{ build: "rover" }, { load: { materials: 140, water: 35, food: 40, oxygen: 80 } }, { board: 1 },
+        { drive: [45, 30] }, { drive: { beside: "ice" } }, { build: "water", near: "rover", prefer: ["ice"] }, { leave: 1 },
+        { unload: { materials: 120, food: 30, oxygen: 50, water: 20 } },
+        { build: "solar", ...camp }, { build: "solar", ...camp }, { build: "battery", ...camp }, { build: "habitat", ...camp },
+        ...Array.from({ length: 8 }, haul).flat()],
+      // Stay home and put up more extractors on the dry ground.
+      warned: {
+        why: "no second outpost: more extractors at home",
+        moves: [{ build: "water" }, { build: "solar" }, { build: "water" }, { build: "water" }, { build: "solar" },
+          { build: "water" }, { build: "battery" }, { build: "water" }],
+      },
+    };
+  })(),
 };

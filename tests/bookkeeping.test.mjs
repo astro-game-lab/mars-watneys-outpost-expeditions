@@ -15,13 +15,15 @@ const { MISSIONS, RESOURCES, SIM_STEP } = loadSim();
 
 for (const m of MISSIONS) {
   test(`${m.name}: resources follow the rates`, () => {
-    let before, checked = 0;
+    let before, jobsBefore, checked = 0;
     play({
       mission: m.id, seed: m.seed ?? 7, moves: STRATEGIES[m.id].win, maxTicks: 6000,
       override: { events: null },
-      beforeStep: (sim) => { before = stores(sim); },
+      beforeStep: (sim) => { before = stores(sim); jobsBefore = sim.state.vehicles.reduce((n, v) => n + v.jobs.length, 0); },
       afterStep: (sim) => {
         const { state } = sim;
+        // A load or unload finishing moves stores outright, outside the rates.
+        if (state.vehicles.reduce((n, v) => n + v.jobs.length, 0) !== jobsBefore) return;
         const { outpost } = home(sim);
         const after = stores(sim);
         for (const { key } of RESOURCES) {
