@@ -20,7 +20,8 @@
 
 // 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
 // state.spreading. 4: outposts' radiation (both step 10). 5: sites' fog (step 11).
-const SAVE_FORMAT = 5;
+// 6: sites' next event kind (step 13).
+const SAVE_FORMAT = 6;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

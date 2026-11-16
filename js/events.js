@@ -8,6 +8,10 @@
 // The home site's timer draws from every kind. Other sites draw only the
 // local kinds (LOCAL_EVENTS): a flare covers the whole planet and a supply
 // drop lands at home, so neither should come more often with more sites.
+//
+// A timer's next event is decided when the timer is set, kind and all
+// (site.nextEvent), not when it fires, so a forecast (js/weather.js) can read
+// what's coming without drawing anything.
 
 const LOCAL_EVENTS = ["dust", "meteor", "failure", "devil"];
 
@@ -123,19 +127,31 @@ function updateEvents(dt) {
     EVENTS[e.kind](scriptedSite(e));
   }
 
-  const all = Object.entries(cfg.weights).filter(([, w]) => w > 0);
-  if (!all.length) return;
-  const local = all.filter(([k]) => LOCAL_EVENTS.includes(k));
-  const home = state.sites.indexOf(homeSite());
   state.sites.forEach((site, i) => {
-    if (site.nextEventIn === null) return;   // no outpost there: nothing to strike
-    const weights = i === home ? all : local;
-    if (!weights.length) return;
+    // No outpost there, or nothing the site's timer can draw: nothing to strike.
+    if (site.nextEventIn === null || !site.nextEvent) return;
     site.nextEventIn -= dt;
     if (site.nextEventIn <= TIME_EPS) {
+      const kind = site.nextEvent;
       const [min, max] = cfg.interval;
-      site.nextEventIn = (min + rand() * (max - min)) * difficulty().eventGap;
-      EVENTS[pickWeighted(state.rng, weights)](i);
+      scheduleEvent(i, (min + rand() * (max - min)) * difficulty().eventGap);
+      EVENTS[kind](i);
     }
   });
+}
+
+// The kinds a site's timer draws from, with their weights: every kind the
+// mission weights at home, only the local kinds elsewhere.
+function eventWeights(i) {
+  const all = Object.entries(state.events.weights).filter(([, w]) => w > 0);
+  return i === state.sites.indexOf(homeSite()) ? all : all.filter(([k]) => LOCAL_EVENTS.includes(k));
+}
+
+// Set a site's event timer: its next event comes in `seconds`, and its kind is
+// drawn now. A site whose timer has nothing to draw gets no kind, and its
+// timer stands still.
+function scheduleEvent(i, seconds) {
+  const site = state.sites[i], weights = eventWeights(i);
+  site.nextEventIn = seconds;
+  site.nextEvent = weights.length ? pickWeighted(state.rng, weights) : null;
 }

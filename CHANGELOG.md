@@ -19,6 +19,13 @@ they relied on has moved.
 
 ### Changed
 
+- Each random event's kind is now decided when its time is set, not when it arrives,
+  so a weather forecast can see what's coming without changing it. This reorders the
+  generator's draws, so every mission's events come out differently from before. Three
+  missions were retuned to keep their contracts: *Long Night* starts with one supply
+  drop's worth more (50 materials and 100 credits), since its Nuclear Generator had
+  waited on a lucky early drop; *Ice Line* and *Crew Rotation* have new seeds (2238 and
+  5502). Saves from before can't be continued.
 - Each site is 60 × 40 tiles, about 3.0 × 1.75 km (was 96 × 64): still several screens to
   pan, without being a slog to cross.
 - Acidalia, Ares Vallis and Arcadia have new backgrounds: AI-generated artwork in the style of

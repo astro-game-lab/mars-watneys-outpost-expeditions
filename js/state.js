@@ -64,8 +64,10 @@ function createState(mission, seed, difficulty = "normal") {
     createFog(site, Object.hasOwn(SITES, site.id) ? 0 : 1);
     if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed, { ...START_AREA, ...mission.startArea });
   });
-  // Each site with an outpost has its own event timer (js/events.js).
-  state.sites.forEach((site, i) => { site.nextEventIn = i === startSite ? events.first * diff.eventGap : null; });
+  // Each site with an outpost has its own event timer, and knows its next
+  // event's kind (js/events.js).
+  state.sites.forEach((site) => { site.nextEventIn = null; site.nextEvent = null; });
+  scheduleEvent(startSite, events.first * diff.eventGap);
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step

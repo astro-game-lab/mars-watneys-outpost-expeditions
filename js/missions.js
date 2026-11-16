@@ -84,7 +84,7 @@ const MISSIONS = [
       "Build a chain of useful buildings east, around the ridge, to reach the ice.",
       "Extractors need power, and they stop if the batteries run flat at night.",
     ],
-    seed: 2236,
+    seed: 2238,
     sites: ["acidalia"],
     // An ice field east of the outpost, its near edge just inside the starting
     // area, behind a ridge with a way round at each end. No scattered ice, so
@@ -174,7 +174,9 @@ const MISSIONS = [
     ],
     seed: 4601,
     sites: ["utopia"],
-    start: { crew: 2, resources: { food: 150, materials: 140 } },
+    // One supply drop's worth more than the defaults, so the Nuclear Generator
+    // doesn't wait on a lucky drop.
+    start: { crew: 2, resources: { food: 150, materials: 190, credits: 600 } },
     buildings: null,
     // Utopia in late northern winter (Ls 330°), from the Mars Climate Database,
     // in place of the site's own spring climate.
@@ -224,7 +226,7 @@ const MISSIONS = [
       "A landing is postponed if water, food or oxygen is running low. Keep all three green.",
       "Each extra crew member makes every Science Lab 25% more productive, and is another pair of hands for building and repairs.",
     ],
-    seed: 5501,
+    seed: 5502,
     sites: ["acidalia"],
     startArea: { rx: 7, ry: 5.3 },   // room for more Habitats
     buildings: null,

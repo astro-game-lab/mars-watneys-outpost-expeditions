@@ -94,6 +94,23 @@ test("the first random event fires `first` seconds in, scaled by the difficulty'
   }
 });
 
+test("a timer's next event is drawn when it's set, and that's the one that fires", () => {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("the-outpost"), events: { first: 5, interval: [5, 5], weights: { dust: 1, failure: 1, devil: 1 } } }, 7, "normal");
+  const site = home(sim).site;
+  const fired = [];
+  for (const kind of ["dust", "failure", "devil"]) {
+    const original = sim.EVENTS[kind];
+    sim.EVENTS[kind] = (i) => { fired.push(kind); return original(i); };
+  }
+  for (let n = 0; n < 20; n++) {
+    const due = site.nextEvent;
+    assert.ok(["dust", "failure", "devil"].includes(due));
+    while (fired.length === n) sim.updateGame();
+    assert.equal(fired[n], due, `event ${n}`);
+  }
+});
+
 test("a mission with no events never has one", () => {
   const sim = calm();
   const rng = { ...sim.state.rng };
@@ -136,7 +153,7 @@ function threeSites(weights) {
     events: { first: 5, interval: [5, 5], weights } };
   sim.createState(mission, 9, "normal");
   addOutpost(sim, [[30, 20, "habitat"], [31, 20, "solar"]], { water: 500, food: 500, oxygen: 500, power: 100 }, 1);
-  sim.state.sites[1].nextEventIn = 5;
+  sim.scheduleEvent(1, 5);
   return sim;
 }
 const run = (sim, seconds) => { for (let i = 0; i < seconds / sim.SIM_STEP; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
@@ -156,6 +173,7 @@ test("only the home site's timer draws flares and supply drops", () => {
   const before = sim.state.outposts[1].resources.materials;
   for (let i = 0; i < 40; i++) run(sim, 5);
   assert.equal(sim.state.sites[1].nextEventIn, 5, "Acidalia's timer has nothing local to draw, so it never runs");
+  assert.equal(sim.state.sites[1].nextEvent, null);
   assert.equal(sim.state.outposts[1].resources.materials, before, "no supply drop at Acidalia");
 });
 
