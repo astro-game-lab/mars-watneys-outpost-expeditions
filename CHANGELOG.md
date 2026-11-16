@@ -72,6 +72,10 @@ they relied on has moved.
 
 ### Changed
 
+- Crew can move between two rovers parked side by side, anywhere on a site: *To Rover N*
+  in the rover panel, or *Bring aboard* from the other rover's. The rover they move to
+  needs a free seat, room for it in the hold, and 20 s of supplies for everyone then
+  aboard, as boarding does. With more than one rover, each panel is titled *Rover N*.
 - Crew can't board a rover until it carries at least 20 s of water, food and oxygen for
   everyone who'd be aboard; the refusal says what to load. When a parked rover's water,
   food or oxygen runs out beside an outpost, the crew aboard step out onto the outpost's

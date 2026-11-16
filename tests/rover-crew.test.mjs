@@ -249,3 +249,63 @@ test("crew aboard a docked rover step out onto the outpost when its supplies run
   assert.ok(said.some((t) => /ran out of oxygen, so Watney stepped out at Home/.test(t)), said.join(" | "));
   assertEveryoneOnce(sim);
 });
+
+// Two rovers parked side by side out on the site, away from every outpost,
+// Watney aboard the first.
+function sideBySide() {
+  const sim = roverWorld(loadSim);
+  const a = addRover(sim), b = addRover(sim);
+  const { site } = home(sim);
+  const clear = (t) => t && sim.passable(site, t, {}) && !sim.neighbors(site, t).some((n) => n.building);
+  const at = site.tiles.filter((t) => sim.isDiscovered(site, t) && clear(t) && sim.neighbors(site, t).some(clear))
+    .sort((x, y) => sim.hexDistance(y, sim.vehicleTile(a)) - sim.hexDistance(x, sim.vehicleTile(a)))[0];
+  const next = sim.neighbors(site, at).find(clear);
+  a.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "board", vehicle: a.id, member: 0 }), null);
+  a.tile = sim.tileIndex(site, at);
+  b.tile = sim.tileIndex(site, next);
+  assert.equal(sim.dockOf(a), null);
+  assert.equal(sim.dockOf(b), null);
+  return { sim, a, b };
+}
+
+test("crew move between two rovers parked side by side, away from any outpost", () => {
+  const { sim, a, b } = sideBySide();
+  const w = watney(sim);
+  assert.equal(sim.leaveBlocker(a, w), "Not docked at an outpost: out here, the crew stay with the rover");
+  assert.deepEqual([...sim.roversBeside(a).map((o) => o.id)], [b.id]);
+  assert.equal(act(sim, { kind: "transfer", vehicle: a.id, to: b.id, member: 0 }),
+    "Rover 2 is short of supplies: it needs at least 6 water, 5 food, 10 oxygen more");
+  b.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "transfer", vehicle: a.id, to: b.id, member: 0 }), null);
+  assert.equal(w.location.kind, "vehicle");
+  assert.equal(w.location.vehicle, b.id);
+  assert.equal(sim.crewIn(a).length, 0);
+  assertEveryoneOnce(sim);
+  // And back, acted on from the rover they're in.
+  assert.equal(act(sim, { kind: "transfer", vehicle: b.id, to: a.id, member: 0 }), null);
+  assert.equal(w.location.vehicle, a.id);
+});
+
+test("a transfer needs both rovers parked side by side, the crew member aboard, and a seat", () => {
+  const { sim, a, b } = sideBySide();
+  const w = watney(sim);
+  b.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "transfer", vehicle: b.id, to: a.id, member: 0 }), "They're not aboard");
+  assert.equal(act(sim, { kind: "transfer", vehicle: a.id, to: a.id, member: 0 }), "Already aboard");
+  assert.equal(act(sim, { kind: "transfer", vehicle: a.id, to: 9, member: 0 }), "No such rover");
+  assert.equal(act(sim, { kind: "transfer", vehicle: a.id, to: "1", member: 0 }), "No such rover");
+  b.cargo.materials = sim.ROVER.hold - sim.ROVER.seatHold - sim.cargoMass(b) + 1;
+  assert.equal(sim.transferBlocker(a, b, w), "Rover 2's hold is too full for another seat");
+  b.cargo.materials = 0;
+  const { site } = home(sim);
+  const apart = sim.neighbors(site, sim.vehicleTile(b)).find((t) => sim.hexDistance(t, sim.vehicleTile(a)) === 2 && sim.passable(site, t, {}));
+  const keep = b.tile;
+  b.tile = sim.tileIndex(site, apart);
+  assert.equal(sim.transferBlocker(a, b, w), "The rovers have to be parked side by side");
+  b.tile = keep;
+  b.route = { path: [b.tile], progress: 0 };
+  assert.equal(sim.transferBlocker(a, b, w), "On the move: stop it first");
+  b.route = null;
+  assert.equal(sim.transferBlocker(a, b, w), null);
+});

@@ -100,3 +100,21 @@ test("the rover panel says how long the supplies aboard last one crew member, an
   assert.match(ui.roverCrewHtml(v), /1 min 00 s for one crew member, 30 s for the 2 aboard/);
   assert.equal(ui.fmtMinSec(125.9), "2 min 05 s");
 });
+
+test("beside another parked rover, the panel offers to move crew across, both ways", () => {
+  const ui = twoSites();
+  ui.state.credits = 9999;
+  ui.state.outposts[0].resources.materials = 999;
+  const a = addRover(ui), b = addRover(ui);
+  const site = ui.state.sites[0];
+  const clear = (t) => t && ui.passable(site, t, {}) && !ui.neighbors(site, t).some((n) => n.building);
+  const at = site.tiles.find((t) => ui.isDiscovered(site, t) && clear(t) && ui.hexDistance(t, ui.vehicleTile(a)) > 4 && ui.neighbors(site, t).some(clear));
+  a.cargo = { water: 50, food: 50, oxygen: 50 };
+  ui.state.crewMembers[0].location = { kind: "vehicle", vehicle: a.id };
+  a.tile = ui.tileIndex(site, at);
+  b.tile = ui.tileIndex(site, ui.neighbors(site, at).find(clear));
+  assert.match(ui.roverCrewHtml(a), /data-act="transfer" data-key="0" data-from="0" data-to="1" disabled title="Rover 2 is short of supplies[^"]*">To Rover 2</);
+  b.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.match(ui.roverCrewHtml(a), /data-from="0" data-to="1"  title="To Rover 2">To Rover 2</);
+  assert.match(ui.roverCrewHtml(b), /Watney · in Rover 1<\/span><button data-act="transfer" data-key="0" data-from="0" data-to="1"  title="Bring aboard">Bring aboard</);
+});

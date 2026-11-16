@@ -111,8 +111,45 @@ function boardBlocker(v, m) {
   if (m.health < ROVER.minHealth) return "Their health is too low to go out";
   if (holdFree(v) < ROVER.seatHold - 1e-9) return "Hold too full for another seat";
   const short = suppliesShort(v, crewIn(v).length + 1);
-  if (short.length) return `Load supplies first: at least ${short.map(([k, n]) => `${Math.ceil(n)} ${k}`).join(", ")} more`;
+  if (short.length) return `Load supplies first: at least ${shortText(short)} more`;
   return null;
+}
+
+const shortText = (short) => short.map(([k, n]) => `${Math.ceil(n)} ${k}`).join(", ");
+
+// A rover's name in the panel: "Rover 2". Ids never change, so neither do names.
+const roverName = (v) => `Rover ${v.id + 1}`;
+
+// The parked rovers on the tiles next to a parked rover, in id order.
+function roversBeside(v) {
+  if (v.route) return [];
+  const here = vehicleTile(v);
+  return state.vehicles.filter((o) => o !== v && o.site === v.site && !o.route && hexDistance(vehicleTile(o), here) === 1);
+}
+
+// Crew move between two rovers parked side by side, anywhere: suit to
+// suitport, as they'd step out at a dock. The rover they move to needs a
+// seat, room for it in the hold, and supplies for everyone then aboard.
+function transferBlocker(from, to, m) {
+  if (!from || !to) return "No such rover";
+  if (!m) return "No such crew member";
+  if (m.location.kind !== "vehicle" || m.location.vehicle !== from.id) return "They're not aboard";
+  if (from === to) return "Already aboard";
+  if (from.route || to.route) return "On the move: stop it first";
+  if (!roversBeside(from).includes(to)) return "The rovers have to be parked side by side";
+  if (crewIn(to).length >= ROVER.seats) return `${roverName(to)}'s seats are full`;
+  if (holdFree(to) < ROVER.seatHold - 1e-9) return `${roverName(to)}'s hold is too full for another seat`;
+  const short = suppliesShort(to, crewIn(to).length + 1);
+  if (short.length) return `${roverName(to)} is short of supplies: it needs at least ${shortText(short)} more`;
+  return null;
+}
+
+function transfer(from, to, m) {
+  if (transferBlocker(from, to, m)) return false;
+  m.location = { kind: "vehicle", vehicle: to.id };
+  m.job = null;
+  m.bed = null;
+  return true;
 }
 
 // How long one of water, food or oxygen aboard lasts `crew` crew members,

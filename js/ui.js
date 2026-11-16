@@ -524,7 +524,7 @@ function renderRoverPanel(panel) {
   panel.hidden = false;
   const b = spec("rover");
   panel.innerHTML = `
-    <div class="ptitle">${b.icon} ${b.name}<button class="close" data-act="close">✕</button></div>
+    <div class="ptitle">${b.icon} ${state.vehicles.length > 1 ? roverName(v) : b.name}<button class="close" data-act="close">✕</button></div>
     <div class="sub" id="rover-where"></div>
     <div id="live"></div>
     ${state.mission.priorities === false ? "" : `<div class="prio"><div class="kv"><span>Charging priority in a shortage</span></div><div class="prio-row">${
@@ -563,8 +563,15 @@ function roverCrewHtml(v) {
   const btn = (act, m, label, blocker) =>
     `<button data-act="${act}" data-key="${m.arrival}" ${blocker ? "disabled" : ""} title="${blocker || label}">${label}</button>`;
   const aboard = crewIn(v);
-  const rows = aboard.map((m) => `<div class="orow rover-row"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${btn("leave", m, "Leave", leaveBlocker(v, m))}</div>`);
+  // Beside another parked rover, crew can move across: from here to it, or
+  // from it to here.
+  const beside = roversBeside(v);
+  const move = (m, from, to, label) =>
+    `<button data-act="transfer" data-key="${m.arrival}" data-from="${from.id}" data-to="${to.id}" ${transferBlocker(from, to, m) ? "disabled" : ""} title="${transferBlocker(from, to, m) || label}">${label}</button>`;
+  const rows = aboard.map((m) => `<div class="orow rover-row"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>` +
+    `<span class="cargo-btns">${beside.map((o) => move(m, v, o, `To ${roverName(o)}`)).join("")}${btn("leave", m, "Leave", leaveBlocker(v, m))}</span></div>`);
   if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow rover-row"><span>${m.name} · at the outpost</span>${btn("board", m, "Board", boardBlocker(v, m))}</div>`);
+  for (const o of beside) for (const m of crewIn(o)) rows.push(`<div class="orow rover-row"><span>${m.name} · in ${roverName(o)}</span>${move(m, o, v, "Bring aboard")}</div>`);
   // How long the supplies last one crew member, the same whoever's aboard,
   // and with two aboard, half that.
   const one = suppliesLast(v, 1);
@@ -694,7 +701,7 @@ function updatePanelLive() {
 // The command layer refuses actions where nobody's there (presenceBlocker()
 // in js/commands.js). The panel says so up front: a banner, and every action
 // greyed out with the reason. Looking, explaining and renaming stay open.
-const FREE_ACTIONS = ["close", "why", "rename", "stop"];
+const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer"];  // a transfer is acted on by the crew moving, wherever the panel is
 
 function viewOnlyReason() {
   if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
@@ -870,6 +877,7 @@ function roverAction(action, btn) {
     : action === "survey" ? { kind: "survey", vehicle: v.id }
     : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
     : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }
+    : action === "transfer" ? { kind: "transfer", vehicle: Number(btn.dataset.from), to: Number(btn.dataset.to), member: Number(btn.dataset.key) }
     : action === "cargo" ? { kind: btn.dataset.kind, vehicle: v.id, resource: btn.dataset.key, amount: amount(btn.dataset.key) }
     : action === "cancel-cargo" ? { kind: "cancel-cargo", vehicle: v.id }
     : null;

@@ -7,6 +7,7 @@
 //   act({ kind: "drive", vehicle: 0, site: 0, tile: 80 })   // a rover, by id
 //   act({ kind: "stop", vehicle: 0 })
 //   act({ kind: "board", vehicle: 0, member: 0 })            // crew, by arrival number
+//   act({ kind: "transfer", vehicle: 0, to: 1, member: 0 })  // from one rover to the one beside it
 //   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
 //   act({ kind: "rename", outpost: 1, name: "Ice Field" })   // an outpost, by id
 //
@@ -70,6 +71,11 @@ const COMMANDS = {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => leaveBlocker(v, memberByArrival(c.member)),
     apply: (c, site, t, v) => leave(v, memberByArrival(c.member)),
+  },
+  transfer: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => transferBlocker(v, Number.isInteger(c.to) ? state.vehicles[c.to] : null, memberByArrival(c.member)),
+    apply: (c, site, t, v) => transfer(v, state.vehicles[c.to], memberByArrival(c.member)),
   },
   load: {
     vehicle: true, tile: false,
