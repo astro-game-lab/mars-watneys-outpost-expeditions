@@ -108,6 +108,19 @@ Each outpost has its own stores, so the HUD shows one at a time: the outpost of 
 
 A click on a rover selects it, in or out of drive mode; a click elsewhere outside drive mode selects that tile, as before.
 
+### Chapter 2: Exploring
+
+Four missions teach the rover, one idea each, and each has a warned-against strategy that loses (`tests/strategies.mjs`):
+
+| Mission | Site | Teaches | Win | Warned against |
+| --- | --- | --- | --- | --- |
+| *Field Trip* | Acidalia | Rovers and the fog; packing for the way back | Find the ice field out to the south-east, and bring everyone home before Sol 4 | Setting out with nothing packed |
+| *Ice Run* | Acidalia, a dry start | Founding an outpost where the water is, and hauling | Two outposts, at least 80 water at home, until Sol 5 | Staying home and building extractors on dry ground |
+| *Outpost Two* | Ares Vallis | A second outpost needs its own life support | Two crewed outposts on Sol 5 | A second outpost without a Habitat |
+| *Supply Line* | Oxia Planum, with a mining camp | Robotic rovers run a route the crew have explored | Both outposts crewed until Sol 5, with 300 units delivered by robotic rovers | A crewed rover only |
+
+A chapter's difficulty tiers unlock when its last mission is won. The mission list groups the missions by chapter.
+
 ### Sites, focus and view-only
 
 - **The sites panel** (`Tab`, or 🛰️ in the HUD) lists every site the mission knows: a thumbnail of what's explored there (buildings white, rovers orange, the landing zone ringed), its name and badges (🌪️ a storm, 📡🌪️ one forecast, 🚙 a rover driving), its local time, crew and share explored, or *Not yet reached*; then each of its outposts with its crew, its worst store, and 🔧 if something's waiting for repair. A click on a site shows it, where the player last left the view, or its outpost, or its landing zone; a click on an outpost also brings its stores into the HUD.

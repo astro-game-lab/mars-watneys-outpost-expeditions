@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An [astro-game-lab](https://github.com/astro-game-lab) game, and an unofficial fan work inspired by *The Martian*. Its science is life support on the Martian surface, and in later stages ISRU propellant and the rocket equation.
 
-**Status: starting point.** This repo began as a copy of `mars-watneys-outpost` 0.1.0 (commit `56b58d9`), with a fresh history. Its eight-mission campaign now plays on real sites as chapter 1 (step 12): each mission in its starting area, with the fog around it, eleven buildings and six events. No build step. The simulation runs headless under Node, with tests and CI. `README.md` describes what exists and is kept honest. Trust it over assumptions.
+**Status: starting point.** This repo began as a copy of `mars-watneys-outpost` 0.1.0 (commit `56b58d9`), with a fresh history. Its eight-mission campaign now plays on real sites as chapter 1 (step 12): each mission in its starting area, with the fog around it, eleven buildings and six events. Chapter 2 (step 19) adds four exploring missions with rovers. A mission's `chapter` groups it; each chapter's difficulty tiers unlock when its last mission is won. No build step. The simulation runs headless under Node, with tests and CI. `README.md` describes what exists and is kept honest. Trust it over assumptions.
 
 **The plan.** *Expeditions* is built in stages from a plan kept outside the repo, in `files/projects/mars-watneys-outpost-expeditions/` in the workspace. Its decisions (D1–D13) are made. Read it before starting a stage, and don't re-open its decisions without asking. The original repo is finished: it gets fixes only, and a fix that applies to both is made in each separately.
 

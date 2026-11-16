@@ -189,4 +189,36 @@ export const STRATEGIES = {
       },
     };
   })(),
+
+  "outpost-two": (() => {
+    // Found the outpost from the rover's cargo with a Solar Array, unload,
+    // then a Water Extractor, a Habitat for air, more power and a battery,
+    // and a Greenhouse: its crew member lives off it.
+    const camp = { outpost: 1 };
+    const setup = [{ build: "rover" }, { load: { materials: 160, food: 120, oxygen: 50, water: 30 } }, { board: 1 },
+      { drive: [41, 24] }, { build: "solar", near: "rover" }, { leave: 1 }, { unload: "all" }];
+    return {
+      win: [...setup, { build: "water", ...camp }, { build: "habitat", ...camp }, { build: "solar", ...camp }, { build: "battery", ...camp },
+        { build: "greenhouse", ...camp }],
+      warned: {
+        why: "a second outpost with no Habitat: its crew live on what was brought",
+        moves: [...setup, { build: "water", ...camp }, { build: "solar", ...camp }, { build: "battery", ...camp }],
+      },
+    };
+  })(),
+
+  "supply-line": (() => {
+    // One crewed trip to explore the way and drop off water, then a robotic
+    // rover runs the route: home loads it, the camp unloads it.
+    const camp = { outpost: 1 };
+    const robotic = () => [{ load: { water: 120 } }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }];
+    const crewed = () => [{ load: { water: 120, oxygen: 30, food: 10 } }, { board: 1 }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }, { leave: 1 }];
+    return {
+      win: [{ build: "rover" }, ...crewed(), ...Array.from({ length: 3 }, robotic).flat()],
+      warned: {
+        why: "a crewed rover only",
+        moves: [{ build: "rover" }, ...Array.from({ length: 7 }, crewed).flat()],
+      },
+    };
+  })(),
 };

@@ -19,6 +19,8 @@
 //   start        overrides for DEFAULT_START (resources merge key by key)
 //   buildings    the buildings the player may build, or null for all but the Rover
 //   rovers       true to allow the Rover when `buildings` is null (chapter 1 has none)
+//   camp         a second outpost to start with, on the home site: { name, at:
+//                [col, row], outpost: [types], crew, resources, startArea }
 //   overrides    per-building changes to BUILDINGS for this mission, merged
 //                over the defaults, such as { habitat: { produces: {} } }
 //   climate      overrides for the outside temperature curve: OUTSIDE_K, or
@@ -325,6 +327,60 @@ const MISSIONS = [
     events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, failure: 1 } },
     objectives: [{ type: "outposts", value: 2 }, { type: "sol", value: 5 }],
     failures: [{ type: "stockBelow", resource: "water", value: 80 }],
+  },
+  {
+    id: "outpost-two",
+    chapter: 2,
+    name: "Outpost Two",
+    lesson: "Every outpost needs its own life support. Stores run out; a Habitat and a water supply keep going.",
+    briefing: [
+      "Ares Vallis, where Pathfinder landed. NASA wants a second crewed outpost here, out past the edge of ours, so the science can reach further down the channel.",
+      "A new outpost has stores of its own, and they start empty: whatever its crew eat, drink and breathe has to be brought, or made there. Supplies carried out in a rover only last so long.",
+      "Have two outposts, each with crew living in it, on Sol 5.",
+    ],
+    tips: [
+      "Load the rover with materials for a Habitat, a Water Extractor, power and a battery, and food for whoever moves out.",
+      "Drive out, found the outpost beside the rover, step out and unload. A Habitat makes air from water, and an extractor makes the water.",
+      "Food doesn't make itself: bring plenty, or build a Greenhouse.",
+    ],
+    seed: 9301,
+    sites: ["ares-vallis"],
+    rovers: true,
+    buildings: null,
+    start: { crew: 3, outpost: ["habitat", "habitat", "water", "greenhouse", "solar", "solar", "battery"],
+      resources: { water: 600, food: 500, materials: 250, credits: 900 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, meteor: 1 } },
+    objectives: [{ type: "outposts", value: 2, crewed: true }, { type: "sol", value: 5 }],
+    failures: [{ type: "deadline", sol: 6 }],
+  },
+  {
+    id: "supply-line",
+    chapter: 2,
+    name: "Supply Line",
+    lesson: "Over ground the crew have explored, a robotic rover can do the hauling, and leave the crew free for everything else.",
+    briefing: [
+      "Oxia Planum. The clays here are why we came, and NASA has set up a mining camp out to the south-east to dig into them. It has no water of its own: everything it drinks comes from home.",
+      "Nobody has driven the way between the two. Once a crewed rover has, a rover with nobody aboard can run it on its own: loaded at one end, unloaded at the other, by whoever's there.",
+      "Keep both outposts crewed until Sol 5, with robotic rovers delivering at least 300 units to wherever they're needed.",
+    ],
+    tips: [
+      "The first trip needs crew aboard: a robotic rover can only drive over explored ground.",
+      "Load, choose Drive…, and send the rover with nobody aboard. The crew at the other end unload it, and send it back.",
+      "Water is heavy. A robotic rover, with no seats to carry, takes the most.",
+    ],
+    seed: 9401,
+    sites: ["oxia-planum"],
+    rovers: true,
+    buildings: null,
+    start: { crew: 2, outpost: ["habitat", "habitat", "water", "water", "solar", "solar", "battery"],
+      resources: { water: 400, food: 500, materials: 200, credits: 900 } },
+    camp: { name: "Clay Camp", at: [46, 26], crew: 1, outpost: ["habitat", "solar", "solar", "battery", "mine"],
+      resources: { water: 150, food: 250, oxygen: 200, power: 100 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, meteor: 1 } },
+    objectives: [{ type: "outposts", value: 2, crewed: true }, { type: "delivered", value: 300 }, { type: "sol", value: 5 }],
+    failures: [{ type: "deadline", sol: 6 }],
   },
 ];
 

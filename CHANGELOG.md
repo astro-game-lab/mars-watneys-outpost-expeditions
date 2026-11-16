@@ -13,6 +13,13 @@ they relied on has moved.
 
 ### Added
 
+- Chapter 2, *Exploring*: four missions about rovers. *Field Trip* (Acidalia): find an ice
+  field out in the fog and bring everyone home. *Ice Run* (a dry corner of Acidalia):
+  found an outpost on the ice and haul water home. *Outpost Two* (Ares Vallis): a second
+  crewed outpost with its own life support. *Supply Line* (Oxia Planum): a robotic rover
+  keeps a mining camp supplied. Each has its own lesson, a warned-against strategy that
+  loses, and Watney's tips for rovers. Difficulty tiers now unlock chapter by chapter.
+  The mission list is grouped by chapter.
 - Surveying for buried ice. Some regolith hides ice: round every ice field, and across
   Arcadia's plains, where radar from orbit has mapped it and it glows faintly through the
   fog. A parked rover with crew aboard can run a radar survey, which finds the ice within

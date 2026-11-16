@@ -77,8 +77,22 @@ function createState(mission, seed, difficulty = "normal") {
   scheduleEvent(startSite, events.first * diff.eventGap);
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
+  if (mission.camp) placeCamp(mission.camp, startSite, seed);
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
   state.checkpoints.push({ tick: 0, hash: stateHash() });
+}
+
+// A second outpost a mission starts with (`camp`): its buildings round a
+// tile on the home site, its own stores and crew, and its own starting area
+// revealed. The ground between the two stays fogged.
+function placeCamp(camp, siteIndex, seed) {
+  const site = state.sites[siteIndex];
+  const outpost = createOutpost(state.outposts.length, siteIndex,
+    { water: 0, food: 0, oxygen: 0, power: 0, materials: 0, ...camp.resources }, camp.name);
+  state.outposts.push(outpost);
+  placeStartingOutpost(site, outpost, camp.outpost, camp.at);
+  revealStartArea(site, camp.at, seed, { ...START_AREA, ...camp.startArea });
+  for (let i = 0; i < (camp.crew || 0); i++) addCrewMember(outpost);
 }
 
 // What a mission sets and nothing changes during play: its event settings,

@@ -34,6 +34,7 @@ function missionUnlocked(i) {
 // The campaign comes in chapters. A chapter's difficulty tiers unlock once
 // its last mission is won.
 const chapterOf = (m) => m.chapter || 1;
+const CHAPTER_NAMES = { 1: "Surviving", 2: "Exploring" };
 const chapterLast = (ch) => MISSIONS.filter((m) => chapterOf(m) === ch).at(-1);
 function chapterComplete(ch) {
   return isWon(chapterLast(ch).id);
@@ -141,12 +142,14 @@ function missionSiteName(m) {
 
 function renderMissions() {
   $("mission-list").innerHTML = MISSIONS.map((m, i) => {
+    const heading = i === 0 || chapterOf(MISSIONS[i - 1]) !== chapterOf(m)
+      ? `<li class="chapter-head">Chapter ${chapterOf(m)}: ${CHAPTER_NAMES[chapterOf(m)]}</li>` : "";
     const locked = !missionUnlocked(i);
     const won = progress.won[m.id];
     const mark = won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "";
     return `<li><button class="mission-btn ${m.id === shownMission ? "selected" : ""}" data-mission="${m.id}"
       ${locked ? `disabled title="Win ${MISSIONS[i - 1].name} to unlock"` : ""}>
-      <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`;
+      <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`.replace(/^/, heading);
   }).join("");
 
   const ch = chapterOf(missionById(shownMission));
