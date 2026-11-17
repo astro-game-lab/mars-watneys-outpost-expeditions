@@ -1110,7 +1110,7 @@ function shipFlyHtml(ship) {
       ` · ${ICON.methane} ${Math.ceil(plan.need.methane)} ${ICON.lox} ${Math.ceil(plan.need.lox)}</span>${actBtn("ship-fly", i, "Fly", plan.blocker)}</div>` +
       (plan.blocker ? `<div class="ocost warn-text">${plan.blocker}</div>` : "");
   });
-  return `<div class="kv"><span>Fly to…</span><span></span></div>${rows.join("") || `<div class="ocost">No other site in this mission.</div>`}`;
+  return `<div class="kv"><span>Fly to…</span><span><button data-act="ship-map" title="See the hops on the world map (G)">🌍 Pick on the map</button></span></div>${rows.join("") || `<div class="ocost">No other site in this mission.</div>`}`;
 }
 
 // The pad's pump: on or off, and what it's doing.
@@ -1132,6 +1132,7 @@ function shipAction(btn) {
   const ship = shipOn(focusSite(), ui.selected);
   if (!ship) return;
   const key = Number(btn.dataset.key);
+  if (btn.dataset.act === "ship-map") return openWorldMap(ship.id);
   const command = {
     "ship-board": { kind: "board-ship", ship: ship.id, member: key },
     "ship-leave": { kind: "leave-ship", ship: ship.id, member: key },

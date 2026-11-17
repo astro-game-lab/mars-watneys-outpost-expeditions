@@ -889,6 +889,7 @@ function render(time) {
   if (ui.selected) drawHighlight(ui.selected, "#ffd27a", 3, 14);
   if (ui.hovered && ui.hovered !== ui.selected) drawHighlight(ui.hovered, "#ffffff", 2, 12);
   drawMinimap(performance.now());
+  if (typeof drawWorldMap === "function" && worldmap.open) drawWorldMap();   // ships move along their arcs
 }
 
 // ---------- Minimap ----------

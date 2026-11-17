@@ -231,6 +231,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.key === "Home") { ui.follow = null; recentre(); e.preventDefault(); return; }
   if (e.key === "Tab") { toggleSitesPanel(); e.preventDefault(); return; }
+  if (e.key === "g" || e.key === "G") { toggleWorldMap(); return; }
   if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;

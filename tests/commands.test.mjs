@@ -139,7 +139,7 @@ test("the UI changes the simulation only through act()", () => {
   ];
   const call = new RegExp(`(?<![\\w.$])(${MUTATORS.join("|")})\\s*\\(`);
   const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-  for (const file of ["js/render.js", "js/ui.js", "js/panels.js", "js/screens.js", "js/main.js"]) {
+  for (const file of ["js/render.js", "js/worldmap.js", "js/ui.js", "js/panels.js", "js/screens.js", "js/main.js"]) {
     const lines = code(fs.readFileSync(path.join(ROOT, file), "utf8")).split("\n");
     const bad = lines.findIndex((l) => call.test(l));
     assert.equal(bad, -1, `${file}:${bad + 1} changes the simulation directly: ${lines[bad]?.trim()}`);

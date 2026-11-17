@@ -60,6 +60,7 @@ The numbers are a game economy, not a life-support model. [`docs/PHYSICS.md`](do
 | `1` / `2` / `3` | Speed 1× / 2× / 4× (and `4`: 16×, while watching a replay) |
 | Drag the map, arrow keys or `W` `A` `S` `D` | Pan a map bigger than the screen; the minimap in the corner shows where you are, and a click on it jumps there |
 | `Home` | Back to the outpost |
+| `G` | The world map: Mars, the mission's sites, the night side, and ships in flight. From a ship's panel, *Pick on the map* chooses where to fly |
 | `Tab` | The sites panel: every site and outpost, and a click to look at it. A message about a place, or a crew member in the roster, can be clicked to go there too |
 | Click a rover, then **Drive…** | Plan a drive: the map previews the path to the tile under the pointer, a click picks it, and **Drive here** sets off. `Esc` leaves drive mode. **Follow** keeps the rover in view |
 | Rover panel: **Board** / **Leave**, **To Rover N** / **Bring aboard**, **+50** / **−50**, **Upgrade** | Crew in and out at the dock, or across to a rover parked alongside; load and unload supplies or materials; buy the *Robotic* upgrade. A drive the supplies aboard won't cover asks for a second click |

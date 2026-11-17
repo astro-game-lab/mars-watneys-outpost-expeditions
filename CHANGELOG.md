@@ -22,6 +22,9 @@ they relied on has moved.
   beside the ship, paid from its cargo, and must build a Landing Pad under it before it
   can fly again. A tip notes the change of local time. Saves from before can't be
   continued.
+- The world map (`G`, or 🌍 in the sites panel): Mars from MOLA topography, with the
+  mission's sites, the night side, and ships flying between sites along their arcs. A
+  ship's *Pick on the map* chooses a destination there and shows the hop's cost.
 - Propellant. The Methane Plant turns water and power, with carbon dioxide from the air,
   into methane and liquid oxygen at the real reaction's 1 : 4 by mass. Propellant Tanks
   keep them, and boil them off slowly without power; what the tanks can't hold fills the

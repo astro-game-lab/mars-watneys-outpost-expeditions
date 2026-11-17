@@ -295,3 +295,9 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .crew-row { cursor: pointer; }
 .view-only { margin: 6px 0; padding: 4px 6px; border-radius: 4px; background: rgba(90, 160, 255, 0.18); font-size: 12px; }
 .chapter-head { list-style: none; margin: 10px 0 4px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: #ffd27a; }
+
+/* The world map (js/worldmap.js) */
+.wm-box { max-width: calc(100vw - 32px); }
+#wm-canvas { display: block; position: static; border-radius: 4px; cursor: pointer; }   /* not the map's full-screen canvas rule */
+#wm-info { min-height: 22px; margin: 6px 0 2px; font-size: 13px; }
+#worldmap[hidden] { display: none; }

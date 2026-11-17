@@ -51,7 +51,7 @@
 
   <div id="panel" class="box" hidden></div>
   <div id="sites-panel" class="box" hidden aria-label="Sites and outposts">
-    <div class="ptitle">🛰️ Sites<button id="sites-close" class="close" title="Close (Tab)" aria-label="Close">✕</button></div>
+    <div class="ptitle">🛰️ Sites<button id="btn-worldmap" class="linkbtn" title="World map (G)">🌍 Map</button><button id="sites-close" class="close" title="Close (Tab)" aria-label="Close">✕</button></div>
     <div id="sites-list"></div>
   </div>
   <div id="replay-bar" class="box" hidden aria-label="Replay controls">
@@ -71,6 +71,14 @@
   <div id="messages"></div>
   <canvas id="minimap" hidden aria-label="Minimap: click or drag to move the view" title="Click or drag to move the view"></canvas>
 
+  <div id="worldmap" class="overlay" hidden aria-label="World map">
+    <div class="box wm-box">
+      <div class="ptitle">🌍 Mars<button id="wm-close" class="close" title="Close (G)" aria-label="Close">✕</button></div>
+      <canvas id="wm-canvas" aria-label="Map of Mars with the mission's sites"></canvas>
+      <div id="wm-info"></div>
+      <div class="sub">Base map: MOLA topography (NASA/GSFC, Smith et al.), hillshaded.</div>
+    </div>
+  </div>
   <div id="intro" class="overlay" hidden>
     <div class="box screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <h2 id="intro-title">🚀 Mars: Watney's Outpost – Expeditions</h2>
@@ -149,6 +157,7 @@
   <script src="js/render.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/panels.js"></script>
+  <script src="js/worldmap.js"></script>
   <script src="js/screens.js"></script>
   <script src="js/main.js"></script>
 </body>
