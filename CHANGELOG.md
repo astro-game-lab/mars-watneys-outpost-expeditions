@@ -77,9 +77,11 @@ they relied on has moved.
   where it had been a fixed 34). A site keeps all its tiles, so there's more to pan. Building
   sprites are sharp: they're rasterised from their SVGs at the size they're shown, and the
   map is placed on whole screen pixels, so nothing is scaled or blurred on the way.
-- Chryse Planitia has a full-resolution background: 6800 × 4478 px of ground made from the
-  original game's background, as sharp as it, loaded in tiles as you pan. It's a texture,
-  not the real site's layout.
+- Acidalia Planitia, Ares Vallis and Chryse Planitia have full-resolution backgrounds:
+  6800 × 4478 px of ground in each site's character (a calm plain of pitted mounds, a
+  boulder-strewn flood plain, and the original game's ground for Chryse), as sharp as the
+  original game's background, loaded in tiles as you pan. They're textures, not the real
+  sites' layouts.
 - The fog over unexplored ground is a light veil instead of a dark shade: a dark grey at
   10% opacity, so the orbital image shows through almost as it is.
 - Loading and unloading a rover are instant. The loading queue and *Cancel loading* are

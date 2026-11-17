@@ -70,6 +70,7 @@ const SITES = {
       { kind: "deposit", count: 1, radius: [2, 3] },
     ],
     background: "assets/sites/acidalia.webp",
+    backgroundTiles: { dir: "assets/sites/acidalia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [34, 24],
     blurb: "The plain where Ares 3 landed in The Martian.",
@@ -92,6 +93,7 @@ const SITES = {
       { kind: "ridge", count: 1, radius: [4, 8] },
     ],
     background: "assets/sites/ares-vallis.webp",
+    backgroundTiles: { dir: "assets/sites/ares-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [26, 16],
     pois: [{
