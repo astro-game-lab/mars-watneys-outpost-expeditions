@@ -215,6 +215,9 @@ they relied on has moved.
 
 ### Fixed
 
+- The mission screen listed buildings a mission doesn't offer: the Rover in chapter 1, and
+  the Control Center, Landing Pad, Methane Plant and Propellant Tank everywhere. It now
+  lists what the build menu offers in play.
 - The HUD stayed on the outpost a selected rover had left, through the drive and after it
   docked somewhere else, until a building was clicked. While the selected rover is docked
   nowhere, the HUD now shows its own stores, charge, crew aboard and exposure; once it

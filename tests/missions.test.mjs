@@ -104,3 +104,17 @@ test("a mission's climate overrides its home site's, and no other site's", () =>
   assert.equal(sim.climateOf(home).max, sim.SITES.utopia.climate.max, "the rest is the site's");
   assert.deepEqual({ ...sim.climateOf(other) }, { ...sim.OUTSIDE_K, ...sim.SITES.chryse.climate });
 });
+
+test("no campaign mission offers pads or propellant yet, and only rover missions offer the Rover", () => {
+  const sim = loadSim();
+  const flight = sim.BUILD_ORDER.filter((k) => sim.BUILDINGS[k].flight);
+  assert.deepEqual([...flight], ["control", "pad", "methane", "tank"]);
+  for (const m of sim.MISSIONS) {
+    const allowed = sim.BUILD_ORDER.filter((k) => sim.missionAllows(m, k));
+    for (const k of flight) assert.ok(!allowed.includes(k), `${m.id} offers the ${k}`);
+    assert.equal(allowed.includes("rover"), m.rovers === true || !!(m.buildings && m.buildings.includes("rover")), m.id);
+    // What's offered in play is what the mission screen lists.
+    sim.createState(m, m.seed ?? 1, "normal");
+    assert.deepEqual([...sim.BUILD_ORDER.filter(sim.buildingUnlocked)], [...allowed], m.id);
+  }
+});

@@ -347,9 +347,14 @@ function difficulty() {
 // with a mission that lists it or sets `rovers` (chapter 1 has none), and the
 // Control Center and Landing Pad only with one that sets `pads`.
 function buildingUnlocked(type) {
-  if (state.mission.buildings) return state.mission.buildings.includes(type);
-  if (BUILDINGS[type].vehicle) return state.mission.rovers === true;
-  if (BUILDINGS[type].flight) return state.mission.pads === true;
+  return missionAllows(state.mission, type);
+}
+
+// The same rule for any mission, playing or not (the mission screen's list).
+function missionAllows(mission, type) {
+  if (mission.buildings) return mission.buildings.includes(type);
+  if (BUILDINGS[type].vehicle) return mission.rovers === true;
+  if (BUILDINGS[type].flight) return mission.pads === true;
   return true;
 }
 

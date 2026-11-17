@@ -183,7 +183,7 @@ function renderMissions() {
     <h4>You lose if</h4>
     <ul><li>A crew member dies</li><li>Watney reaches the career radiation dose limit</li>${m.failures.map((f) => `<li>${failureLabel(f)}</li>`).join("")}</ul>
     <h4>Buildings</h4>
-    <div class="chips">${(m.buildings || BUILD_ORDER).map((k) =>
+    <div class="chips">${BUILD_ORDER.filter((k) => missionAllows(m, k)).map((k) =>
       `<span class="chip">${BUILDINGS[k].icon} ${BUILDINGS[k].name}</span>`).join("")}</div>
     <h4>First moves</h4>
     <ul>${m.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
