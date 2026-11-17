@@ -13,6 +13,14 @@ they relied on has moved.
 
 ### Added
 
+- Chapter 3, *Flying*: five missions about ships. *Pad* (a Landing Pad, an order from
+  Earth, unloading), *Fill It Up* (making a ship's propellant on Mars), *First Hop* (a
+  pioneer landing at Ares Vallis), *Going Home* (flying a retired crew member up to the
+  station) and *Sample Return* (samples from two sites, sold at the station). Then *Mars
+  Base*, the sandbox: Acidalia and three to five other sites chosen by the seed, one of
+  them far, everything unlocked, and evacuation as a way out. Watney has tips for tanks
+  boiling off and a retired crew member waiting for a ride, and the debrief names a ship
+  stranded on bare ground.
 - The communications relay: a relay satellite, ordered from Earth and set up in orbit by
   the station. Once it's there, outposts with nobody at them can be switched from
   anywhere: priorities, an Oxygen Plant's output, a Lab's analysis, the pumps, a ship's

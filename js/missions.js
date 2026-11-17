@@ -19,6 +19,12 @@
 //   start        overrides for DEFAULT_START (resources merge key by key)
 //   buildings    the buildings the player may build, or null for all but the Rover
 //   rovers       true to allow the Rover when `buildings` is null (chapter 1 has none)
+//   startPad     true to start with a Control Center and a Landing Pad on the outpost's edge (step 25)
+//   startShip    { tanks: share, cargo }: a ship on that pad   startRover: { cargo }: a rover beside it
+//   start.retired  how many of the starting crew are already at the dose limit (the last ones)
+//   camp.site    a camp at another of the mission's sites (at its start), with `pad: true` for a pad
+//   moreSites    { from, far, count: [min, max] }: sites the seed adds to `sites`, one always far (the sandbox)
+//   evacuation   true: lifting every crew member to the station ends the run (the sandbox)
 //   pads         true to allow the Control Center and Landing Pad when `buildings` is null (from chapter 3)
 //   camp         a second outpost to start with, on the home site: { name, at:
 //                [col, row], outpost: [types], crew, resources, startArea }
@@ -386,6 +392,186 @@ const MISSIONS = [
     events: { first: 60, interval: [60, 90], weights: { devil: 1, supply: 1, meteor: 1 } },
     objectives: [{ type: "outposts", value: 2, crewed: true }, { type: "delivered", value: 300 }, { type: "sol", value: 5 }],
     failures: [{ type: "deadline", sol: 6 }],
+  },
+
+  // ---------- Chapter 3: Flying ----------
+  // Ships, pads and propellant (steps 20-24). Every chapter 3 mission has
+  // supplies and crew come by ship (`deliveries: "pad"`), and pads unlocked.
+  {
+    id: "pad",
+    chapter: 3,
+    name: "Pad",
+    lesson: "Nothing lands on bare ground twice: deliveries need a Landing Pad, run from a Control Center, and the plumes need room.",
+    briefing: [
+      "Acidalia again. NASA can send down whatever we pay for now, but only onto a Landing Pad. A rocket landing blasts dust and stones outwards, so a pad goes beside a Control Center or another pad, and nothing else.",
+      "Order a crate of materials, have it land, and unload it before Sol 3.",
+    ],
+    tips: [
+      "Build a Control Center at the edge of the outpost, then a Landing Pad beside it, on flat ground.",
+      "Order from Earth (📦 Order). The ship comes down about a minute later on a free pad.",
+      "Click the pad with the ship on it to unload the cargo.",
+    ],
+    seed: 9501,
+    sites: ["acidalia"],
+    pads: true,
+    deliveries: "pad",
+    buildings: null,
+    start: { crew: 2, outpost: ["habitat", "habitat", "water", "solar", "solar", "battery", "lab"],
+      resources: { water: 400, food: 300, materials: 150, credits: 600 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { dust: 1, devil: 1, meteor: 1 } },
+    objectives: [{ type: "unloaded", value: 200 }],
+    failures: [{ type: "deadline", sol: 3 }],
+  },
+  {
+    id: "fill-it-up",
+    chapter: 3,
+    name: "Fill It Up",
+    lesson: "A ship that lands with empty tanks can only leave on propellant made from Martian water and air: the plant needs ice, power, and patience.",
+    briefing: [
+      "A ship stands on our pad with its tanks nearly empty. That's how Mars Direct planned it in 1991: a ship can afford to land only because the propellant to leave is made here.",
+      "A Methane Plant splits water and turns its hydrogen and carbon dioxide from the air into methane, with oxygen to burn it. It's thirsty: it needs water of its own, not the crew's.",
+      "Fuel the ship for the climb to the station in orbit before Sol 6.",
+    ],
+    tips: [
+      "Build Water Extractors first: the plant drinks 1.5 water a second, and so do the Habitats and the crew.",
+      "A Methane Plant needs 12 power: a Nuclear Generator's worth.",
+      "Click the pad and switch the pump on: it fills the ship as fast as the plant makes propellant.",
+    ],
+    seed: 9601,
+    sites: ["acidalia"],
+    pads: true,
+    deliveries: "pad",
+    buildings: null,
+    startPad: true,
+    startShip: { tanks: 0.05 },
+    start: { crew: 2, outpost: ["habitat", "habitat", "solar", "solar", "battery", "battery", "nuclear"],
+      resources: { water: 300, food: 400, materials: 400, credits: 1200 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { dust: 1, devil: 1, meteor: 1 } },
+    objectives: [{ type: "fuelled" }],
+    failures: [{ type: "deadline", sol: 6 }],
+  },
+  {
+    id: "first-hop",
+    chapter: 3,
+    name: "First Hop",
+    lesson: "The first landing anywhere is on bare ground. Everything to make it a place ships can come back to has to travel with it.",
+    briefing: [
+      "Ares Vallis is 760 km away: a short hop for a rocket, and far beyond any rover. Opportunity holds the record: about 45 km in all. Nobody has landed there yet, so there's no pad: the first ship comes down on bare ground, on the landing zone picked out from orbit.",
+      "It can't take off again until it stands on a pad. Whoever flies out has to build a Control Center beside it and a Landing Pad under it, from what the ship carries.",
+      "Build a Landing Pad at Ares Vallis before Sol 4.",
+    ],
+    tips: [
+      "Load the ship with materials for a Control Center and a pad (70 at least), and supplies for whoever flies.",
+      "Board one crew member. The rover can come too: park it beside the pad and load it.",
+      "Fly to Ares Vallis, then build a Control Center beside the ship, and the pad under it.",
+    ],
+    seed: 9701,
+    sites: ["acidalia", "ares-vallis"],
+    pads: true,
+    rovers: true,
+    deliveries: "pad",
+    buildings: null,
+    startPad: true,
+    startShip: { tanks: 1, cargo: { water: 40, food: 40, oxygen: 80 } },
+    startRover: {},
+    start: { crew: 3, outpost: ["habitat", "habitat", "water", "solar", "solar", "battery", "nuclear"],
+      resources: { water: 500, food: 400, materials: 300, credits: 900 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { dust: 1, devil: 1, meteor: 1 } },
+    objectives: [{ type: "padAt", site: "ares-vallis" }],
+    failures: [{ type: "deadline", sol: 4 }],
+  },
+  {
+    id: "going-home",
+    chapter: 3,
+    name: "Going Home",
+    lesson: "A crew member at the career dose limit stays a mouth to feed until a ship flies them up: crew rotation is a logistics job.",
+    briefing: [
+      "Okafor has reached the career radiation dose limit and stopped work. NASA wants them home: the station in orbit will take them the rest of the way, if we can get them up there.",
+      "Our ship's tanks hold a fifth of what the climb needs. The rest has to be made here.",
+      "Fly Okafor up to the station before Sol 6.",
+    ],
+    tips: [
+      "Build a Methane Plant and the power to run it, and switch the pump on.",
+      "When the ship has enough for the climb, board Okafor and fly to the station. The station refuels the ship for its way back down.",
+    ],
+    seed: 9801,
+    sites: ["acidalia"],
+    pads: true,
+    deliveries: "pad",
+    buildings: null,
+    startPad: true,
+    startShip: { tanks: 0.2, cargo: { water: 30, food: 30, oxygen: 60 } },
+    start: { crew: 3, retired: 1, outpost: ["habitat", "habitat", "water", "water", "solar", "solar", "battery", "battery", "nuclear", "nuclear"],
+      resources: { water: 500, food: 900, materials: 400, credits: 1200 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { dust: 1, devil: 1, meteor: 1 } },
+    objectives: [{ type: "flownHome", value: 1 }],
+    failures: [{ type: "deadline", sol: 6 }],
+  },
+  {
+    id: "sample-return",
+    chapter: 3,
+    name: "Sample Return",
+    lesson: "Rock samples are worth most in Earth's labs, and more from several places than from one.",
+    briefing: [
+      "Ares Vallis is an old flood channel; Oxia Planum is rich in clays. NASA's labs on Earth want samples from both, and the station in orbit can send them on.",
+      "We have a rover, a ship on the pad, and a camp at Oxia Planum with a pad of its own and propellant in its tanks.",
+      "Sell 20 samples from two sites at the station before Sol 8.",
+    ],
+    tips: [
+      "Drive the rover with a crew member to an outcrop (🪨) and take samples. Then park it beside the pad.",
+      "Load the rover into the ship, board its driver, and fly to Oxia Planum. Sample an outcrop there too.",
+      "Refuel at the camp, load everything, and fly up to the station: it buys the samples.",
+    ],
+    seed: 9901,
+    sites: ["ares-vallis", "oxia-planum"],
+    pads: true,
+    rovers: true,
+    deliveries: "pad",
+    buildings: null,
+    startPad: true,
+    startShip: { tanks: 1, cargo: { water: 60, food: 60, oxygen: 120 } },
+    startRover: { cargo: { water: 90, food: 80, oxygen: 160 } },
+    start: { crew: 2, outpost: ["habitat", "habitat", "water", "solar", "solar", "battery", "nuclear", "lab"],
+      resources: { water: 500, food: 400, materials: 300, credits: 900 } },
+    camp: { site: "oxia-planum", name: "Clay Camp", crew: 1, pad: true,
+      outpost: ["habitat", "water", "solar", "solar", "battery", "nuclear", "tank", "tank"],
+      resources: { water: 300, food: 300, oxygen: 300, power: 100, methane: 2000, lox: 7000 } },
+    crewArrivals: false,
+    events: { first: 60, interval: [60, 90], weights: { dust: 1, devil: 1, meteor: 1 } },
+    objectives: [{ type: "samples", value: 20, sites: 2 }],
+    failures: [{ type: "deadline", sol: 8 }],
+  },
+
+  // ---------- Mars Base: the sandbox ----------
+  {
+    id: "mars-base",
+    chapter: 4,
+    name: "Mars Base",
+    lesson: "Everything at once: an outpost, its supplies, its crew, and the ships and propellant that tie Mars together.",
+    briefing: [
+      "Acidalia, with every site we know of within reach, and a few far ones. Everything's unlocked: rovers, pads, ships, propellant, the station.",
+      "Keep everyone alive until Sol 8 and earn 4,000 credits of science. If it all goes wrong, a fuelled ship on a pad is a lifeboat: lift everyone to the station and the run ends as an evacuation.",
+    ],
+    tips: [
+      "Life support first, as ever: water, food and air for the crew you have.",
+      "A Control Center and a pad let supply ships and new crew land.",
+      "Samples sold at the station pay well, more from several sites.",
+    ],
+    seed: null,
+    sites: ["acidalia"],
+    startArea: { rx: 6.5, ry: 5 },   // as The Outpost's
+    moreSites: { from: ["ares-vallis", "oxia-planum", "mawrth-vallis", "chryse"], far: ["arcadia", "utopia"], count: [3, 5] },
+    pads: true,
+    rovers: true,
+    deliveries: "pad",
+    evacuation: true,
+    buildings: null,
+    objectives: [{ type: "sol", value: 8 }, { type: "credits", value: 4000 }],
+    failures: [],
   },
 ];
 

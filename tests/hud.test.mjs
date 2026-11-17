@@ -47,6 +47,8 @@ test("every mission is on a real site, and the mission screen names it", () => {
     "crew-rotation": "Acidalia Planitia", "the-outpost": "Acidalia Planitia",
     "field-trip": "Acidalia Planitia", "ice-run": "Acidalia Planitia",
     "outpost-two": "Ares Vallis", "supply-line": "Oxia Planum",
+    pad: "Acidalia Planitia", "fill-it-up": "Acidalia Planitia", "first-hop": "Acidalia Planitia",
+    "going-home": "Acidalia Planitia", "sample-return": "Ares Vallis", "mars-base": "Acidalia Planitia",
   };
   assert.deepEqual(Object.fromEntries(ui.MISSIONS.map((m) => [m.id, ui.missionSiteName(m)])), want);
   ui.run(`progress.won = Object.fromEntries(MISSIONS.map((m) => [m.id, "normal"])); showMissions("dust-season")`);

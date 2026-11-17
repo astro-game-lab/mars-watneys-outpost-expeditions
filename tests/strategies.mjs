@@ -229,4 +229,91 @@ export const STRATEGIES = {
       },
     };
   })(),
+
+  // ---------- Chapter 3 ----------
+
+  pad: {
+    // A Control Center on the outpost's west edge, a pad beside it, then an
+    // order of materials, unloaded as soon as it lands.
+    win: [{ build: "control", toward: [24, 20] }, { build: "pad", toward: [22, 20] }, { order: { crate: 1 } }, { shipUnload: { materials: 200 } }],
+    warned: {
+      why: "ordering with no pad to land on",
+      moves: [{ order: { crate: 1 } }],
+    },
+  },
+
+  "fill-it-up": {
+    // Water for the plant first, then the plant and the power for it, and the pump on.
+    win: [{ build: "water", prefer: ["ice"] }, { build: "water", prefer: ["ice"] }, { build: "nuclear" }, { build: "methane" },
+      { fuel: true }, { build: "water", prefer: ["ice"] }],
+    warned: {
+      why: "a Methane Plant with no water of its own",
+      moves: [{ build: "nuclear" }, { build: "methane" }, { fuel: true }],
+    },
+  },
+
+  "first-hop": {
+    // Materials for a Control Center and a pad, one crew member and the rover
+    // aboard, the hop, then the Control Center beside the ship and the pad under it.
+    win: [{ shipLoad: { materials: 100 } }, { shipBoard: 1 }, { loadRover: true }, { fly: "ares-vallis" },
+      { build: "control", near: "ship" }, { build: "pad", under: "ship" }],
+    warned: {
+      why: "a pioneer hop without the pad's materials",
+      moves: [{ shipBoard: 1 }, { loadRover: true }, { fly: "ares-vallis" },
+        { build: "control", near: "ship" }, { build: "pad", under: "ship" }],
+    },
+  },
+
+  "going-home": {
+    // A Methane Plant and its power, the pump on, then Okafor up to the station.
+    win: [{ build: "nuclear" }, { build: "methane" }, { fuel: true }, { build: "water", prefer: ["ice"] },
+      { until: (sim) => sim.hasClimbPropellant(sim.state.ships[0]) },
+      { shipBoard: "retired" }, { fly: "orbit" }],
+    warned: {
+      why: "no Methane Plant: flying on what's in the tanks",
+      moves: [{ shipBoard: "retired" }, { fly: "orbit" }],
+    },
+  },
+
+  "sample-return": (() => {
+    // The driver takes the rover out to an outcrop at home, samples it, and
+    // parks beside the pad (where the rover is docked at the outpost, so the
+    // driver can step out); the rover goes into the hold, its samples with it,
+    // and the driver into a seat.
+    const homeSamples = [{ board: 1 }, { drive: { beside: "outcrop" } }, { sample: true }, { drive: "pad" }, { leave: "all" },
+      { loadRover: true }, { shipBoard: 1 }];
+    return {
+      // The hop to Oxia Planum's camp, a second outcrop, the camp's tanks
+      // pumped into the ship, and up to the station with both sites' samples.
+      win: [...homeSamples, { fly: "oxia-planum" },
+        { unloadRover: true }, { shipLeave: "all" }, { board: 1 }, { drive: { beside: "outcrop" } }, { sample: true },
+        { drive: "pad" }, { leave: "all" }, { loadRover: true }, { shipBoard: 1 }, { fuel: true },
+        { until: (sim) => sim.hasClimbPropellant(sim.state.ships[0]) }, { fly: "orbit" }],
+      warned: {
+        why: "samples from one site only",
+        moves: [...homeSamples, { until: (sim) => sim.hasClimbPropellant(sim.state.ships[0]) }, { fly: "orbit" }],
+      },
+    };
+  })(),
+
+  // ---------- Mars Base ----------
+
+  "mars-base": (() => {
+    const water = { build: "water", prefer: ["ice"] }, mine = { build: "mine", prefer: ["resource", "rocky"] };
+    return {
+      // The Outpost's order, with a Control Center and a pad after the first
+      // shield (sooner, and the dose gets ahead of it on some seeds), so
+      // supply ships and new crew can land.
+      win: [{ build: "greenhouse" }, water, { build: "solar" }, mine, { priority: "mine", to: "normal" },
+        { build: "nuclear" }, { build: "shield" }, { build: "control", toward: [24, 20] }, { build: "pad", toward: [22, 20] }, { build: "lab" }, { priority: "lab", to: "normal" },
+        { build: "battery" }, { build: "habitat" }, { build: "greenhouse" }, water, { build: "shield" },
+        { build: "lab" }, { priority: "lab", to: "normal" }, { reinforce: "habitat" }, { reinforce: "habitat" },
+        { build: "nuclear" }, { build: "greenhouse" }, water, { build: "habitat" }, { build: "lab" },
+        { priority: "lab", to: "normal" }, { reinforce: "lab" }],
+      warned: {
+        why: "power and science, but no Greenhouse or Water Extractor",
+        moves: [{ build: "solar" }, { build: "lab" }, { build: "solar" }, { build: "battery" }, { build: "lab" }],
+      },
+    };
+  })(),
 };

@@ -102,8 +102,22 @@ function drawWorldMap() {
     c.fillText("🚀", q.x, q.y);
   }
 
-  // The sites: filled once there's an outpost, hollow before.
+  // The sites: filled once there's an outpost, hollow before. Each label goes
+  // where it fits: right of its marker, else left, else a line above or below.
   const from = worldmap.ship === null ? null : state.ships[worldmap.ship];
+  const placed = [];
+  c.font = "bold 12px system-ui";
+  const labelAt = (p, text) => {
+    const tw = c.measureText(text).width, th = 14;
+    for (const [dx, dy] of [[10, 0], [-10 - tw, 0], [10, -14], [10, 14], [-10 - tw, -14], [-10 - tw, 14]]) {
+      const box = { x: p.x + dx, y: p.y + dy - th / 2, w: tw, h: th };
+      if (box.x < 2 || box.x + tw > w - 2) continue;
+      if (placed.some((b) => box.x < b.x + b.w && b.x < box.x + box.w && box.y < b.y + b.h && b.y < box.y + box.h)) continue;
+      placed.push(box);
+      return { x: box.x, y: p.y + dy };
+    }
+    return { x: Math.min(p.x + 10, w - tw - 2), y: p.y };
+  };
   for (const { site, i } of wmSites()) {
     const def = SITES[site.id], p = wmXY(def.lat_deg, def.lon_deg, w, h);
     const reached = liveOutposts().some((o) => o.site === i);
@@ -119,10 +133,11 @@ function drawWorldMap() {
     c.font = "bold 12px system-ui";
     c.textAlign = "left";
     c.textBaseline = "middle";
-    c.fillStyle = "#fff";
+    c.fillStyle = reached ? "#fff" : "rgba(255, 255, 255, 0.8)";
     c.shadowColor = "rgba(0, 0, 0, 0.9)";
     c.shadowBlur = 3;
-    c.fillText(`${def.name}${reached ? "" : " (not reached)"}`, p.x + 10, p.y);
+    const at = labelAt(p, def.name);
+    c.fillText(def.name, at.x, at.y);
     c.shadowBlur = 0;
   }
   setHtml($("wm-info"), worldMapInfo());
@@ -132,7 +147,7 @@ function drawWorldMap() {
 // picked; otherwise how to use the map.
 function worldMapInfo() {
   const ship = worldmap.ship === null ? null : state.ships[worldmap.ship];
-  if (!ship) return `<span class="sub">Click a site to go there. Shaded longitudes are in night or twilight now.</span>`;
+  if (!ship) return `<span class="sub">Click a site to go there. Filled markers have an outpost; hollow ones haven't been reached. Shaded longitudes are in night or twilight now.</span>`;
   if (worldmap.picked === null) return `<span class="sub">${shipName(ship)} at ${siteLabel(ship.site)}: click a site to see the hop there.</span>`;
   const plan = flightPlan(ship, worldmap.picked);
   if (!plan.dv) return `<span class="warn-text">${plan.blocker}</span>`;

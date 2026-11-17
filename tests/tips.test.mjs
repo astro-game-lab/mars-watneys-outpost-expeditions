@@ -88,6 +88,21 @@ const cases = {
       tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: sim.state.tick, label: "ship", rovers: [], from: 0, pioneer: true });
     return pad;
   },
+  boilOff: (sim) => {
+    const { site, outpost } = home(sim);
+    sim.state.mission = { ...sim.state.mission, pads: true };
+    const t = sim.tilesNearOutpost(outpost, 1).find((x) => !x.building && !sim.buildBlocker(site, "tank", x));
+    sim.build(site, "tank", t);
+    t.building.construct = 0;
+    delete t.building.queued.construct;
+    t.building.priority = "off";
+    outpost.resources.methane = 100;
+    sim.refreshFlows(outpost);
+    return t;
+  },
+  retiredWaiting: (sim) => {
+    sim.state.crewMembers[0].retired = true;
+  },
   padBlocked: (sim) => {
     sim.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: null, cargo: {}, crew: 0, credits: 0, tanks: { methane: 0, lox: 0 },
       status: "orbit", eta: sim.state.tick + 100, landedAt: null, label: "supply ship" });

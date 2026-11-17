@@ -657,6 +657,28 @@ const TIPS = [
     },
   },
   {
+    id: "boilOff",
+    when: (s) => {
+      for (const o of liveOutposts()) {
+        if (!PROPELLANT.some((k) => o.resources[k] > 1)) continue;
+        const warm = buildings(o).find((t) => t.building.type === "tank" && !(t.building.construct > 0) && (t.building.level || 0) < 0.99);
+        if (warm) return warm;
+      }
+      return false;
+    },
+    text: "The Propellant Tanks are warming up. Without power for their coolers, methane and oxygen boil away. Keep them powered, at a higher priority if power's short.",
+  },
+  {
+    id: "retiredWaiting",
+    when: (s) => {
+      const m = s.crewMembers.find((x) => x.retired && x.location.kind === "outpost");
+      if (!m) return false;
+      const ship = s.ships.find((sh) => sh.status === "landed");
+      return ship ? s.sites[ship.site].tiles[ship.pad] : true;
+    },
+    text: "Someone who's hit the career dose limit is still eating our food and breathing our air. Fuel a ship, board them, and fly them up to the station: it'll get them home.",
+  },
+  {
     id: "padBlocked",
     when: (s) => s.ships.some((sh) => sh.status === "orbit"),
     text: "A ship is circling overhead with nowhere to land. Every pad is taken, or there's no working Control Center. Build another Landing Pad beside the Control Center, or check its power.",

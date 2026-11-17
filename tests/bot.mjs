@@ -31,6 +31,24 @@
 //   { survey: true }                         run the radar, and wait till it's done
 //   { automate: true }                       buy the Robotic upgrade (waits until it can)
 //
+// Ships (chapter 3), ship 0 unless the move says `ship: id`:
+//   { order: { crate: 1 } }                  order from Earth (waits until it can)
+//   { shipUnload: { materials: 200 } }       unload up to that, once the ship has landed
+//   { shipLoad: { materials: 100 } }         load that into the ship
+//   { shipSamples: "load" | "unload" }       move every sample between ship and dock
+//   { fuel: true }                           switch the pump on (waits until it can)
+//   { shipBoard: 1 } / { shipBoard: "retired" }  crew from the dock: newest first, or the retired
+//   { shipLeave: "all" }                     crew out, into the dock
+//   { loadRover: true } / { unloadRover: true }  rover 0 (or `rover`) into or out of the hold
+//   { fly: "orbit" } / { fly: "ares-vallis" }  wait until it can, fly, and wait to land again
+//   { build: "control", near: "ship" }       beside a ship on bare ground (a pioneer landing)
+//   { build: "pad", under: "ship" }          under it
+// Samples:
+//   { drive: { beside: "outcrop" } }         to the tile nearest the rover beside an unsampled outcrop
+//   { drive: "pad" }                         to a free tile beside ship 0's pad, to load the rover
+//   { sample: true }                         take samples from the outcrop beside the rover, and wait
+//   { analyse: true }                        switch every Science Lab's analysis on
+//
 // A move may also carry `after: tick` to hold it back until that tick.
 // Moves are a script; each one turns into commands through act(), exactly as
 // the UI's clicks do, so a bot's run is in state.log.
@@ -129,6 +147,33 @@ function dockSpot(sim, v, outpost) {
   return best;
 }
 
+// The tile beside an unsampled outcrop a crewed rover can drive to, nearest
+// it: fogged ground included, as a crewed rover plans through fog. (The
+// strategy knows where the outcrops are; a player would find them.)
+function besideOutcrop(sim, v) {
+  const site = sim.state.sites[v.site], here = sim.vehicleTile(v);
+  let best = null;
+  for (const t of site.tiles) {
+    if (t.building || (t !== here && !sim.passable(site, t, sim.routeOpts(v)))) continue;
+    if (!sim.neighbors(site, t).some((n) => site.outcrops[sim.tileIndex(site, n)] === 1)) continue;
+    if (!best || hexDistance(t, here) < hexDistance(best, here)) best = t;
+  }
+  return best;
+}
+
+// A free tile beside ship 0's pad a rover can drive to, nearest it.
+function besidePad(sim, v) {
+  const ship = sim.state.ships[0], site = sim.state.sites[v.site], here = sim.vehicleTile(v);
+  if (!ship || ship.site !== v.site) return null;
+  let best = null;
+  for (const t of sim.neighbors(site, site.tiles[ship.pad])) {
+    if (t === here) return t;
+    if (t.building || !sim.isDiscovered(site, t) || !sim.passable(site, t, sim.routeOpts(v))) continue;
+    if (!best || hexDistance(t, here) < hexDistance(best, here)) best = t;
+  }
+  return best;
+}
+
 // The discovered tile beside a terrain a rover can drive to, nearest it.
 function besideTerrain(sim, v, terrain) {
   const site = sim.state.sites[v.site], here = sim.vehicleTile(v);
@@ -154,15 +199,27 @@ function once(sim, move, issue) {
   return true;
 }
 
-const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "fill", "survey", "automate"];
+const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "fill", "survey", "automate", "sample"];
 function roverMove(sim, move) {
   if (!ROVER_MOVES.some((k) => move[k] !== undefined)) return null;   // not a rover move
   const v = rover(sim, move);
   if (!v) return false;   // no rover yet: wait for one
   const site = sim.state.sites[v.site];
+  if (move.drive && move.drive.beside === "outcrop") {
+    // Re-aim as the ground shows itself: done once the rover is parked beside
+    // an unsampled outcrop.
+    const besideOne = () => sim.neighbors(site, sim.vehicleTile(v)).some((n) => site.outcrops[sim.tileIndex(site, n)] === 1);
+    if (v.route) return false;
+    if (besideOne()) return true;
+    const t = besideOutcrop(sim, v);
+    if (t && t !== sim.vehicleTile(v)) sim.act({ kind: "drive", vehicle: v.id, site: v.site, tile: sim.tileIndex(site, t) });
+    return false;
+  }
   if (move.drive) {
     const sent = once(sim, move, () => {
       const t = Array.isArray(move.drive) ? sim.tileAt(site, move.drive[0], move.drive[1])
+        : move.drive === "pad" ? besidePad(sim, v)
+        : move.drive.beside === "outcrop" ? besideOutcrop(sim, v)
         : move.drive.beside ? besideTerrain(sim, v, move.drive.beside)
         : dockSpot(sim, v, move.drive === "home" ? home(sim).outpost : outpostById(sim, move.drive.outpost));
       if (!t) return false;
@@ -202,7 +259,73 @@ function roverMove(sim, move) {
     const sent = once(sim, move, () => sim.act({ kind: "survey", vehicle: v.id }) === null);
     return sent && !v.survey;
   }
+  if (move.sample) {
+    const sent = once(sim, move, () => {
+      const t = sim.neighbors(site, sim.vehicleTile(v)).find((n) => site.outcrops[sim.tileIndex(site, n)] === 1);
+      return !!t && sim.act({ kind: "sample", vehicle: v.id, site: v.site, tile: sim.tileIndex(site, t) }) === null;
+    });
+    return sent && !v.sampling;
+  }
   return null;   // not a rover move
+}
+
+// ---------- Ships ----------
+
+const SHIP_MOVES = ["order", "shipUnload", "shipLoad", "shipSamples", "fuel", "shipBoard", "shipLeave", "loadRover", "unloadRover", "fly", "analyse"];
+function shipMove(sim, move) {
+  if (!SHIP_MOVES.some((k) => move[k] !== undefined)) return null;
+  const { state } = sim;
+  if (move.order) return sim.act({ kind: "order", items: move.order }) === null;
+  if (move.analyse) {
+    for (const o of sim.liveOutposts()) for (const t of sim.buildings(o)) {
+      if (t.building.type === "lab" && !t.building.analyse) sim.act({ kind: "analyse", site: o.site, tile: sim.tileIndex(sim.siteOf(o), t), on: true });
+    }
+    return true;
+  }
+  const ship = state.ships[move.ship ?? 0];
+  if (!ship || ship.status !== "landed") return false;   // wait for it to land
+  if (move.shipUnload || move.shipLoad) {
+    const kind = move.shipUnload ? "ship-unload" : "ship-load";
+    const want = move.shipUnload || move.shipLoad;
+    return once(sim, move, () => {
+      for (const [r, n] of Object.entries(want)) {
+        const amount = kind === "ship-unload" ? Math.min(n, ship.cargo[r] || 0) : n;
+        if (amount <= 1e-9) continue;
+        if (sim.act({ kind, ship: ship.id, resource: r, amount })) return false;
+      }
+      return true;
+    });
+  }
+  if (move.shipSamples) return sim.act({ kind: move.shipSamples === "load" ? "ship-load" : "ship-unload", ship: ship.id, resource: "samples", amount: 1 }) === null;
+  if (move.fuel) return ship.fuelling || sim.act({ kind: "fuel", ship: ship.id, on: true }) === null;
+  if (move.shipBoard !== undefined || move.shipLeave !== undefined) {
+    const dock = sim.shipDock(ship);
+    if (!dock) return false;
+    const leaving = move.shipLeave !== undefined;
+    let pool = leaving ? [...sim.crewAboardShip(ship)] : [...sim.crewAt(dock)].reverse();
+    if (move.shipBoard === "retired") pool = pool.filter((m) => m.retired);
+    const want = leaving ? move.shipLeave : move.shipBoard;
+    const n = want === "all" || want === "retired" ? pool.length : Math.min(pool.length, want);
+    if (!n) return false;
+    for (const m of pool.slice(0, n)) {
+      if (sim.act({ kind: leaving ? "leave-ship" : "board-ship", ship: ship.id, member: m.arrival })) return false;
+    }
+    return true;
+  }
+  if (move.loadRover || move.unloadRover) {
+    const v = rover(sim, move);
+    if (!v) return false;
+    return sim.act({ kind: move.loadRover ? "load-rover" : "unload-rover", ship: ship.id, vehicle: v.id }) === null;
+  }
+  if (move.fly) {
+    const to = move.fly === "orbit" ? "orbit" : state.sites.findIndex((s) => s.id === move.fly);
+    const sent = once(sim, move, () => {
+      if (ship.fuelling) sim.act({ kind: "fuel", ship: ship.id, on: false });
+      return sim.act({ kind: "fly", ship: ship.id, to }) === null;
+    });
+    return sent && ship.status === "landed";
+  }
+  return null;
 }
 
 // Try the move now. Returns true once it's done.
@@ -215,8 +338,18 @@ function tryMove(sim, move) {
   if (move.until) return !!move.until(sim);
   const r = roverMove(sim, move);
   if (r !== null) return r;
+  const sr = shipMove(sim, move);
+  if (sr !== null) return sr;
+  if (move.build && (move.near === "ship" || move.under === "ship")) {
+    // Beside or under a ship on bare ground, at whatever site it's at.
+    const ship = state.ships[move.ship ?? 0];
+    if (!ship || ship.status !== "landed") return false;
+    const s = state.sites[ship.site], pad = s.tiles[ship.pad];
+    const t = move.under ? pad : sim.neighbors(s, pad).filter((n) => !sim.buildBlocker(s, move.build, n)).sort((a, b) => sim.tileIndex(s, a) - sim.tileIndex(s, b))[0];
+    return !!t && sim.act({ kind: "build", site: ship.site, tile: sim.tileIndex(s, t), type: move.build }) === null;
+  }
   if (move.build) {
-    if (move.near !== "rover" && !sim.canAfford(outpostFor(sim, move), move.build)) return false;
+    if (move.near !== "rover" && !sim.canAfford(outpostFor(sim, move), move.build) && !(outpostFor(sim, move).kits[move.build] > 0)) return false;
     const t = chooseTile(sim, site, move);
     return !!t && sim.act({ kind: "build", ...at(t), type: move.build }) === null;
   }

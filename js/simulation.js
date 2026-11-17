@@ -581,7 +581,32 @@ const OBJECTIVE_TYPES = {
   outposts:  { value: (o) => liveOutposts().filter((x) => !o.crewed || crewAt(x).length).length, met: (o, v) => v >= o.value },
   // Units unloaded from rovers that drove there with nobody aboard.
   delivered: { value: () => state.stats.delivered,             met: (o, v) => v >= o.value },
+  // Chapter 3 (step 25). Units unloaded from ships into outposts.
+  unloaded:  { value: () => state.stats.unloaded,              met: (o, v) => v >= o.value },
+  // A landed ship at home with the propellant for the climb to the station.
+  fuelled:   { value: () => (state.ships.some((sh) => sh.status === "landed" && sh.site === state.sites.indexOf(homeSite()) && hasClimbPropellant(sh)) ? 1 : 0),
+               met: (o, v) => v >= 1 },
+  // A finished Landing Pad at a site.
+  padAt:     { value: (o) => padsAt(o.site),                   met: (o, v) => v >= 1 },
+  // Retired crew flown up to the station, and home.
+  flownHome: { value: () => state.stats.flownHome,             met: (o, v) => v >= o.value },
+  // Samples sold at the station, and from how many sites.
+  samples:   { value: () => state.stats.samplesSold,           met: (o, v) => v >= o.value && state.stats.sampleSites.length >= (o.sites || 1) },
 };
+
+// Whether a ship's tanks hold the propellant for the climb to the station,
+// for what's aboard now (whatever else might stop it lifting off).
+function hasClimbPropellant(ship) {
+  const need = orbitPlan({ ...ship, status: "landed", fuelling: false }).need;
+  return !!need && ship.tanks.methane >= need.methane - 1e-9 && ship.tanks.lox >= need.lox - 1e-9;
+}
+
+// Finished Landing Pads at a site, by its key.
+function padsAt(key) {
+  const i = state.sites.findIndex((s) => s.id === key);
+  return liveOutposts().filter((o) => o.site === i)
+    .reduce((n, o) => n + buildings(o).filter((t) => t.building.type === "pad" && !(t.building.construct > 0)).length, 0);
+}
 
 // Whether a `discover` objective's feature or point of interest has been found.
 function discovered(o) {

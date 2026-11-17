@@ -225,6 +225,7 @@ function moveShipCargo(ship, kind, resource, amount) {
   } else {
     ship.cargo[resource] -= amount;
     dock.resources[resource] += amount;
+    state.stats.unloaded += amount;
   }
   return true;
 }
@@ -647,6 +648,7 @@ function backFromStation(ship) {
   const home = crewAboardShip(ship).filter((m) => m.retired);
   for (const m of home) {
     state.stats.left.push({ name: m.name, time: state.time });
+    state.stats.flownHome++;
     removeCrewMember(m);
   }
   if (home.length) emit(`${home.map((m) => m.name).join(" and ")} ${home.length === 1 ? "is" : "are"} on the way home from the station. Crew is now ${state.crew}.`, "good");
@@ -669,6 +671,8 @@ function sellSamples(ship) {
   const n = samplesCount(ship.samples), sites = samplesSites(ship.samples);
   if (!n) return;
   const value = Math.round(n * SAMPLE_VALUE * (1 + VARIETY_BONUS * (sites - 1)));
+  state.stats.samplesSold += n;
+  for (const k of Object.keys(ship.samples)) if (ship.samples[k] > 0 && !state.stats.sampleSites.includes(Number(k))) state.stats.sampleSites.push(Number(k));
   state.credits += value;
   state.creditsEarned += value;
   ship.samples = {};
@@ -731,4 +735,28 @@ function updateRelay() {
   if (state.relayAt !== null && state.tick === state.relayAt) {
     emit("The relay satellite is in orbit. Outposts with nobody there can now be switched from here: priorities, outputs, the pumps and launches.", "good");
   }
+}
+
+// ---------- Mission starts (step 25) ----------
+
+// A ship already on a mission's starting pad: tanks filled to a share of
+// their capacity (`tanks`), and `cargo` aboard.
+function startShip(outpost, pad, { tanks = ARRIVAL_PROPELLANT, cargo = {} } = {}) {
+  const site = siteOf(outpost), cap = SHIPS.cargo.tankCap;
+  state.ships.push({
+    id: state.ships.length, kind: "cargo", site: outpost.site, pad: tileIndex(site, pad),
+    cargo: { ...cargo }, crew: 0, credits: 0, kits: {}, samples: {},
+    tanks: { methane: cap.methane * tanks, lox: cap.lox * tanks },
+    fuelling: false, pumpRate: { methane: 0, lox: 0 },
+    status: "landed", eta: 0, landedAt: -1000, label: "ship", rovers: [], from: null, pioneer: false,
+  });
+}
+
+// A rover a mission starts with, parked beside its pad, with `cargo` aboard.
+function startRover(site, pad, { cargo = {} } = {}) {
+  const t = neighbors(site, pad).find((n) => !n.building && !vehicleOn(site, n) && passable(site, n, { fog: "block" }));
+  if (!t) throw new Error("No room for the starting rover");
+  const v = makeVehicle(state.sites.indexOf(site), tileIndex(site, t));
+  v.cargo = { ...cargo };
+  return v;
 }

@@ -60,9 +60,14 @@ function spawnVehicle(site, t) {
   const outpost = outpostOf(site, t);
   removeOutpostTile(outpost, tileIndex(site, t));
   t.building = null;
+  return makeVehicle(state.sites.indexOf(site), tileIndex(site, t));
+}
+
+// A new rover on a tile: fully charged, warm, empty and crew-operated.
+function makeVehicle(siteIndex, tileIdx) {
   const v = {
     id: state.vehicles.length, type: "rover",
-    site: state.sites.indexOf(site), tile: tileIndex(site, t),
+    site: siteIndex, tile: tileIdx,
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
     cargo: {}, autonomous: false, tempK: SETPOINT_K, radiation: 0, survey: null,
     aboard: null,            // the ship whose hold it's in (js/flight.js), with no site or tile

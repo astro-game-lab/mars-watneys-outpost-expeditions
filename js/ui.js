@@ -87,6 +87,11 @@ function objectiveLabel(o) {
     case "crewHome": return "Bring everyone home 🏠";
     case "outposts": return `Run ${o.value} ${o.crewed ? "crewed " : ""}outposts 🏠`;
     case "delivered": return `Robotic rovers deliver ${fmt(o.value)} units 🚙`;
+    case "unloaded": return `Unload ${fmt(o.value)} units from a ship 🛬`;
+    case "fuelled": return "Fuel the ship for the climb to the station ⛽";
+    case "padAt": return `Build a Landing Pad at ${SITES[o.site].name} 🛬`;
+    case "flownHome": return `Fly ${o.value === 1 ? "a retired crew member" : `${o.value} retired crew`} up to the station 🛰️`;
+    case "samples": return `Sell ${fmt(o.value)} samples from ${o.sites || 1} site${(o.sites || 1) > 1 ? "s" : ""} at the station 🧪`;
   }
 }
 
@@ -96,6 +101,8 @@ function objectiveProgress(o) {
   if (o.type === "radiation") return `now ${Math.round(v)}%`;
   if (o.type === "discover") return v ? "found" : "not yet";
   if (o.type === "crewHome") return `${v} of ${state.crew} home`;
+  if (o.type === "fuelled" || o.type === "padAt") return v ? "done" : "not yet";
+  if (o.type === "samples") return `${fmt(v)}, from ${state.stats.sampleSites.length} site${state.stats.sampleSites.length === 1 ? "" : "s"}`;
   return fmt(v);
 }
 

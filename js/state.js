@@ -46,7 +46,8 @@ function createState(mission, seed, difficulty = "normal") {
     nextScripted: 0,           // index into events.scripted
     // For the debrief: health lost to each cause, and when each need first ran out.
     jobSeq: 0,                 // order jobs were queued in, for who does what first
-    stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0 }, firstEmpty: {}, lost: null, left: [], delivered: 0 },
+    stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0 }, firstEmpty: {}, lost: null, left: [], delivered: 0,
+      unloaded: 0, flownHome: 0, samplesSold: 0, sampleSites: [] },   // chapter 3: ships unloaded, crew sent home, samples sold and their sites
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
@@ -55,7 +56,7 @@ function createState(mission, seed, difficulty = "normal") {
     relayAt: null,             // the tick a relay satellite is in orbit from (step 24), or null
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
-      ? mission.sites.map((key, i) => {
+      ? [...mission.sites, ...moreSitesFor(mission, seed)].map((key, i) => {
           const features = [];   // where each feature was laid, for outposts' names and discoveries
           return { ...generateSite(key, seed, "all", features, i === startSite ? mission : null), features };
         })
@@ -80,21 +81,75 @@ function createState(mission, seed, difficulty = "normal") {
   addCrewMember(state.outposts[0], "Watney");
   for (let i = 1; i < start.crew; i++) addCrewMember(state.outposts[0]);
   if (mission.camp) placeCamp(mission.camp, startSite, seed);
+  // Chapter 3 starts: a pad (and a ship on it), a rover beside it, crew
+  // already at the dose limit.
+  if (mission.startPad) {
+    const pad = placeStartPad(state.outposts[0]);
+    if (mission.startShip) startShip(state.outposts[0], pad, mission.startShip);
+    if (mission.startRover) startRover(state.sites[startSite], pad, mission.startRover);
+  }
+  for (let i = 0; i < (start.retired || 0); i++) {
+    const m = state.crewMembers[state.crewMembers.length - 1 - i];
+    m.dose = DOSE_LIMIT;
+    m.retired = true;
+  }
   for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
   state.checkpoints.push({ tick: 0, hash: stateHash() });
+}
+
+// The sites a sandbox adds to its own, chosen by the seed (`moreSites`):
+// `count` of `from`, one of them always from `far`. Its own generator, so the
+// choice never touches anything else the seed decides.
+function moreSitesFor(mission, seed) {
+  const more = mission.moreSites;
+  if (!more) return [];
+  const rng = createRng(siteSeed(seed, "more-sites"));
+  const pick = (list) => list.splice(Math.floor(rngNext(rng) * list.length), 1)[0];
+  const far = [...more.far], near = more.from.filter((k) => !mission.sites.includes(k) && !more.far.includes(k));
+  const chosen = [pick(far)];
+  const count = more.count[0] + Math.floor(rngNext(rng) * (more.count[1] - more.count[0] + 1));
+  while (chosen.length < count && near.length) chosen.push(pick(near));
+  return chosen;
 }
 
 // A second outpost a mission starts with (`camp`): its buildings round a
 // tile on the home site, its own stores and crew, and its own starting area
 // revealed. The ground between the two stays fogged.
-function placeCamp(camp, siteIndex, seed) {
+function placeCamp(camp, homeIndex, seed) {
+  // At another of the mission's sites, if it says which (step 25).
+  const siteIndex = camp.site ? state.mission.sites.indexOf(camp.site) : homeIndex;
   const site = state.sites[siteIndex];
   const outpost = createOutpost(state.outposts.length, siteIndex,
     { water: 0, food: 0, oxygen: 0, power: 0, materials: 0, ...camp.resources }, camp.name);
   state.outposts.push(outpost);
-  placeStartingOutpost(site, outpost, camp.outpost, camp.at);
-  revealStartArea(site, camp.at, seed, { ...START_AREA, ...camp.startArea });
+  const at = camp.at || (Object.hasOwn(SITES, site.id) ? SITES[site.id].start : undefined);   // another site's own start, by default
+  placeStartingOutpost(site, outpost, camp.outpost, at);
+  revealStartArea(site, at, seed, { ...START_AREA, ...camp.startArea });
   for (let i = 0; i < (camp.crew || 0); i++) addCrewMember(outpost);
+  if (siteIndex !== homeIndex && site.nextEventIn === null) scheduleEvent(siteIndex, state.events.first * difficulty().eventGap);
+  if (camp.pad) placeStartPad(outpost);
+}
+
+// A Control Center and a Landing Pad on an outpost's edge (step 25): the
+// first free tile beside the outpost, nearest its first building, with a
+// free tile beside it that touches nothing else for the pad. Both are
+// cleared to regolith. Returns the pad's tile.
+function placeStartPad(outpost) {
+  const site = siteOf(outpost), centre = buildings(outpost)[0];
+  const free = (t) => t && !t.building && t.terrain !== "impassable" && isDiscovered(site, t);
+  const candidates = site.tiles.filter((t) => free(t) && neighbors(site, t).some((n) => n.building && outpostOf(site, n) === outpost))
+    .sort((a, b) => hexDistance(a, centre) - hexDistance(b, centre) || tileIndex(site, a) - tileIndex(site, b));
+  for (const c of candidates) {
+    const p = neighbors(site, c).find((n) => free(n) && neighbors(site, n).every((m) => m === c || !m.building));
+    if (!p) continue;
+    for (const [t, type] of [[c, "control"], [p, "pad"]]) {
+      t.terrain = "regolith";
+      t.building = makeBuilding(type);
+      addOutpostTile(outpost, tileIndex(site, t));
+    }
+    return p;
+  }
+  throw new Error(`No room for a starting pad at ${outpost.name}`);
 }
 
 // What a mission sets and nothing changes during play: its event settings,

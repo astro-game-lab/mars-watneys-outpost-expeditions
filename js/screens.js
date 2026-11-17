@@ -34,7 +34,7 @@ function missionUnlocked(i) {
 // The campaign comes in chapters. A chapter's difficulty tiers unlock once
 // its last mission is won.
 const chapterOf = (m) => m.chapter || 1;
-const CHAPTER_NAMES = { 1: "Surviving", 2: "Exploring" };
+const CHAPTER_NAMES = { 1: "Surviving", 2: "Exploring", 3: "Flying", 4: "Mars Base" };
 const chapterLast = (ch) => MISSIONS.filter((m) => chapterOf(m) === ch).at(-1);
 function chapterComplete(ch) {
   return isWon(chapterLast(ch).id);
@@ -322,11 +322,12 @@ function lossDebrief(cause) {
   }
   if (cause === "deadline") {
     const missing = state.mission.objectives.filter((o) => !objectiveMet(o));
-    return {
-      text: `Sol ${state.sol} started and the mission wasn't done.`,
-      hints: [`Still missing: ${missing.map((o) => `${objectiveLabel(o)} (${objectiveProgress(o)})`).join("; ")}.`,
-        "The objective list in the HUD shows how far along you are."],
-    };
+    const hints = [`Still missing: ${missing.map((o) => `${objectiveLabel(o)} (${objectiveProgress(o)})`).join("; ")}.`,
+      "The objective list in the HUD shows how far along you are."];
+    // A ship still on bare ground after a pioneer landing: stranded.
+    const stranded = state.ships.find((sh) => sh.status === "landed" && sh.pioneer && !state.sites[sh.site].tiles[sh.pad].building);
+    if (stranded) hints.unshift(`${shipName(stranded)} is stranded on bare ground at ${siteLabel(stranded.site)}. A pioneer landing has to carry what it takes to build a Control Center beside the ship and a Landing Pad under it: at least 70 materials.`);
+    return { text: `Sol ${state.sol} started and the mission wasn't done.`, hints };
   }
   if (cause === "dosecap") {
     const o = state.stats.overdosed;
@@ -354,6 +355,9 @@ function lossDebrief(cause) {
   const hint = NEED_HINTS[worst];
   const hints = [typeof hint === "function" ? hint() : hint,"A big stockpile means nothing if it's falling fast. Watch the rates."];
   const dosed = state.crewMembers.find((m) => lost && m.name === lost.name);
+  if (dosed && dosed.location.kind === "ship") {   // aboard a ship, on its supplies
+    hints.unshift(`${lost.name} was aboard ${shipName(state.ships[dosed.location.ship])}, living on what it carried. A ship that can't take off, or has nowhere to step out to, needs supplies for as long as that takes.`);
+  }
   if (dosed && dosed.location.kind === "vehicle") {   // lost out on the road
     hints.unshift(worst === "cold"
       ? `${lost.name} was out in a rover whose battery went flat, and the cabin froze. Keep charge for the heater and the way home: parked away from the outpost, a rover only charges in daylight.`
