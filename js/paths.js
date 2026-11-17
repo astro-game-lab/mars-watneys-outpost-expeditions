@@ -18,8 +18,8 @@ function passable(site, t, opts = {}) {
   if (!isDiscovered(site, t)) return opts.fog === "assume";
   if (t.terrain === "rocky" || t.terrain === "impassable") return false;
   if (t.building && !BUILDINGS[t.building.type].rovable) return false;
-  const ship = t.building && BUILDINGS[t.building.type].pad && shipOn(site, t);
-  if (ship && ship.status === "landed") return false;   // a ship stands on the pad
+  const ship = shipOn(site, t);
+  if (ship && ship.status === "landed") return false;   // a ship stands there, on its pad or bare ground
   const v = vehicleOn(site, t);
   return !v || v === opts.self;
 }

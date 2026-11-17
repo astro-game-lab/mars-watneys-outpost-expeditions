@@ -203,17 +203,17 @@ function outpostName(site, t, id) {
 // Found an outpost with its first building on tile t, paid for from the
 // founding rover's cargo (credits come from Earth, as ever). It starts with
 // empty stores and its own built-in battery.
-function foundOutpost(site, t, type, rover) {
+function foundOutpost(site, t, type, hold) {
   const cost = BUILDINGS[type].cost;
   for (const [k, v] of Object.entries(cost)) {
     if (k === "credits") state.credits = Math.max(0, state.credits - v);
-    else rover.cargo[k] = Math.max(0, (rover.cargo[k] || 0) - v);
+    else hold.cargo[k] = Math.max(0, (hold.cargo[k] || 0) - v);
   }
   const s = state.sites.indexOf(site), id = state.outposts.length;
   const outpost = createOutpost(id, s, { water: 0, food: 0, oxygen: 0, power: 0, materials: 0 }, outpostName(site, t, id));
   state.outposts.push(outpost);
   if (site.nextEventIn === null) scheduleEvent(s, state.events.first * difficulty().eventGap);   // a new site's first outpost
-  emit(`${outpost.name} is founded: a new outpost, with its own stores. They're empty, so unload what it needs from the rover.`, "good",
+  emit(`${outpost.name} is founded: a new outpost, with its own stores. They're empty, so unload what it needs from the ${holdName(hold)}.`, "good",
     { site: s, tile: tileIndex(site, t) });
   return outpost;
 }
@@ -509,6 +509,11 @@ function buildBlocker(site, type, t) {
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
   if (t && vehicleOn(site, t)) return "A rover is parked there";
+  const ship = t ? shipOn(site, t) : null;
+  if (ship && !(ship.pioneer && BUILDINGS[type].pad)) return ship.pioneer ? "The ship is standing there: only its Landing Pad goes under it" : "A ship is standing there";
+  if (t && type !== "control" && !BUILDINGS[type].pad && neighbors(site, t).some((n) => { const s2 = shipOn(site, n); return s2 && s2.pioneer && !n.building; })) {
+    return "Keep clear of the ship: only a Control Center goes beside it, and its Landing Pad under it";
+  }
   if (!canPlaceOn(site, t)) return "Must be next to an outpost, or next to a crewed rover";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
   const ground = padGroundBlocker(type, t);
@@ -517,12 +522,12 @@ function buildBlocker(site, type, t) {
   if (plume) return plume;
   const joins = outpostNear(site, t);
   if (joins) return canAfford(joins, type) ? null : "Not enough resources";
-  // A new outpost, founded beside a crewed rover: paid from its cargo.
+  // A new outpost, founded beside a crewed rover or a pioneer ship: paid from its cargo.
   if (BUILDINGS[type].vehicle) return "A Rover has to be built at an outpost";
-  const rover = foundingRover(site, t), cost = BUILDINGS[type].cost;
+  const hold = foundingHold(site, t), cost = BUILDINGS[type].cost;
   if ((cost.credits || 0) > state.credits * (1 + AFFORD_TOLERANCE)) return "Not enough credits";
-  const short = Object.entries(cost).filter(([k, v]) => k !== "credits" && (rover.cargo[k] || 0) < v * (1 - AFFORD_TOLERANCE));
-  if (short.length) return `A new outpost is built from the rover's cargo: it needs ${short.map(([k, v]) => `${v} ${k}`).join(" and ")} aboard`;
+  const short = Object.entries(cost).filter(([k, v]) => k !== "credits" && (hold.cargo[k] || 0) < v * (1 - AFFORD_TOLERANCE));
+  if (short.length) return `A new outpost is built from the ${holdName(hold)}'s cargo: it needs ${short.map(([k, v]) => `${v} ${k}`).join(" and ")} aboard`;
   return null;
 }
 
@@ -530,7 +535,7 @@ function build(site, type, t) {
   if (buildBlocker(site, type, t)) return false;
   const near = outpostsNear(site, t);
   let outpost = near[0];
-  const founder = outpost ? null : foundingRover(site, t);
+  const founder = outpost ? null : foundingHold(site, t);
   if (outpost) spend(outpost, BUILDINGS[type].cost);
   else outpost = foundOutpost(site, t, type, founder);
   t.building = makeBuilding(type);
@@ -541,16 +546,16 @@ function build(site, type, t) {
   return true;
 }
 
-// Nobody at the outpost to do the work, but crew in a rover beside it (the one
-// that founded it, or one docked there): the first of them steps out to build
-// it, and stays, living off the outpost and the rovers docked at it.
+// Nobody at the outpost to do the work, but crew in a rover or ship beside it
+// (the one that founded it, or one docked there): the first of them steps out
+// to build it, and stays, living off the outpost and the holds docked at it.
 function stepOutToBuild(site, t, outpost, founder) {
   if (crewAt(outpost).length) return;
-  const v = founder || dockedAt(outpost).find((x) => crewIn(x).length);
-  if (!v) return;
-  const m = crewIn(v)[0];
+  const h = founder || holdsAt(outpost).find((x) => crewAboard(x).length);
+  if (!h) return;
+  const m = crewAboard(h)[0];
   m.location = { kind: "outpost", outpost: outpost.id };
-  emit(`${m.name} stepped out of the rover to build the ${BUILDINGS[t.building.type].name}.`, "", { site: state.sites.indexOf(site), tile: tileIndex(site, t) });
+  emit(`${m.name} stepped out of the ${holdName(h)} to build the ${BUILDINGS[t.building.type].name}.`, "", { site: state.sites.indexOf(site), tile: tileIndex(site, t) });
 }
 
 // Reason a construction site can't be cancelled, or null if it can.

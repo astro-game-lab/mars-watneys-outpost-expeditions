@@ -69,7 +69,7 @@ function staysConnected(site, removed) {
 // done, so nothing may depend on it to connect.
 function canPlaceOn(site, t) {
   if (!t || t.building || t.terrain === "impassable" || !isDiscovered(site, t)) return false;
-  return neighbors(site, t).some((n) => n.building && !BUILDINGS[n.building.type].vehicle) || !!foundingRover(site, t);
+  return neighbors(site, t).some((n) => n.building && !BUILDINGS[n.building.type].vehicle) || !!foundingHold(site, t);
 }
 
 function canDemolish(site, t) {

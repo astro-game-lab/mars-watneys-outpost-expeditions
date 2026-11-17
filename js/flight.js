@@ -86,6 +86,7 @@ function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, label = "supply s
     label,
     rovers: [],
     from: null,
+    pioneer: false,        // on bare ground after a pioneer landing, until it flies
   };
   state.ships.push(ship);
   const where = pad ? ` It's bound for a pad at ${pad.outpost.name}.` : " There's no free Landing Pad for it yet.";
@@ -151,11 +152,19 @@ function land(ship, { outpost, tile }) {
     "good", { site: ship.site, tile: ship.pad, pulse: true });
 }
 
-// The outpost a landed ship is docked at: its pad's.
+// The outpost a landed ship is docked at: its pad's. A ship on bare ground,
+// after a pioneer landing, docks as a rover does: at the outpost of a
+// building beside it, the lowest id if there are several.
 function shipDock(ship) {
   if (!ship || ship.status !== "landed") return null;
-  const site = state.sites[ship.site];
-  return outpostOf(site, site.tiles[ship.pad]);
+  const site = state.sites[ship.site], t = site.tiles[ship.pad];
+  if (t.building) return outpostOf(site, t);
+  let dock = null;
+  for (const n of neighbors(site, t)) {
+    const o = n.building && outpostOf(site, n);
+    if (o && (!dock || o.id < dock.id)) dock = o;
+  }
+  return dock;
 }
 
 // The ships landed at an outpost, by id.
@@ -499,7 +508,8 @@ function flightPlan(ship, to) {
 
 function flyBlocker(ship, to, plan) {
   if (ship.fuelling) return "Stop fuelling first";
-  if (ship.pioneer) return "Needs a Landing Pad under it before it can take off";
+  const under = state.sites[ship.site].tiles[ship.pad];
+  if (!under.building || !BUILDINGS[under.building.type].pad || under.building.construct > 0) return "Needs a Landing Pad under it before it can take off";
   const { methane, lox } = plan.need;
   if (ship.tanks.methane < methane - 1e-9 || ship.tanks.lox < lox - 1e-9) {
     return `Needs ${Math.ceil(methane)} methane and ${Math.ceil(lox)} LOX, has ${Math.floor(ship.tanks.methane)} and ${Math.floor(ship.tanks.lox)}`;
@@ -508,8 +518,36 @@ function flyBlocker(ship, to, plan) {
   return null;
 }
 
-// Pioneer landings come in the next commit; until then, none.
-function pioneerAllowed(to) { return false; }
+// ---------- Pioneer landings (D7) ----------
+// The first ship to a site with no outpost may land on bare ground: on its
+// landing zone, chosen from orbit, with nothing standing within
+// PIONEER_CLEAR tiles of it. Landing reveals the ground round it. The ship
+// can't take off again until a pad is built under it, which takes a Control
+// Center beside it first: the crew found the outpost with it, from the ship's
+// cargo, as a rover's crew would (foundingShip(), js/vehicles.js).
+const PIONEER_CLEAR = 2;
+
+const landingZoneTile = (site) => tileAt(site, ...SITES[site.id].landingZone);
+
+function pioneerAllowed(to) {
+  const site = state.sites[to];
+  if (!site || !Object.hasOwn(SITES, site.id)) return false;
+  if (liveOutposts().some((o) => o.site === to)) return false;
+  if (state.ships.some((sh) => sh.site === to && ["landed", "hop"].includes(sh.status))) return false;
+  const zone = landingZoneTile(site);
+  return tilesWithin(site, zone, PIONEER_CLEAR).every((t) => !t.building && !vehicleOn(site, t));
+}
+
+// A pioneer ship with crew aboard, on bare ground beside tile t: it can found
+// an outpost there.
+function foundingShip(site, t) {
+  const s = state.sites.indexOf(site);
+  for (const n of neighbors(site, t)) {
+    const ship = shipOn(site, n);
+    if (ship && ship.status === "landed" && ship.site === s && ship.pioneer && !n.building && crewAboardShip(ship).length) return ship;
+  }
+  return null;
+}
 
 function fly(ship, to) {
   const plan = flightPlan(ship, to);
@@ -519,7 +557,8 @@ function fly(ship, to) {
   const pad = padAtSite(to);
   ship.from = ship.site;
   ship.site = to;
-  ship.pad = pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null;
+  ship.pioneer = !pad;   // no pad there: a pioneer landing (flightPlan() checked it's allowed)
+  ship.pad = pad ? tileIndex(siteOf(pad.outpost), pad.tile) : tileIndex(state.sites[to], landingZoneTile(state.sites[to]));
   ship.status = "hop";
   ship.eta = state.tick + Math.max(1, Math.round(plan.time / SIM_STEP));
   ship.pumpRate = { methane: 0, lox: 0 };
@@ -533,6 +572,12 @@ function arriveFromHop(ship) {
   const site = state.sites[ship.site];
   ship.status = "landed";
   ship.landedAt = state.tick;
+  if (ship.pioneer) {
+    revealLanding(site);
+    emit(`${shipName(ship)} made the first landing at ${siteLabel(ship.site)}, on bare ground. To fly again it needs a Landing Pad under it: build a Control Center beside the ship first.`,
+      "good", { site: ship.site, tile: ship.pad, pulse: true });
+    return;
+  }
   const outpost = ship.pad === null ? null : outpostOf(site, site.tiles[ship.pad]);
   const crew = crewAboardShip(ship).length;
   emit(`${shipName(ship)} touched down at ${siteLabel(ship.site)}${outpost ? `, ${outpost.name}` : ""}` +

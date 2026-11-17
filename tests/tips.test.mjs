@@ -80,6 +80,14 @@ const cases = {
     sim.refreshFlows(outpost);
     return t;
   },
+  hopTime: (sim) => {
+    // Acidalia and Arcadia, about 140° apart: never the same time of day.
+    sim.createState({ ...sim.missionById("the-outpost"), sites: ["acidalia", "arcadia"], events: null }, 1, "normal");
+    const site = sim.state.sites[1], pad = sim.tileAt(site, 20, 20);
+    sim.state.ships.push({ id: 0, kind: "cargo", site: 1, pad: sim.tileIndex(site, pad), cargo: {}, crew: 0, credits: 0,
+      tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: sim.state.tick, label: "ship", rovers: [], from: 0, pioneer: true });
+    return pad;
+  },
   padBlocked: (sim) => {
     sim.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: null, cargo: {}, crew: 0, credits: 0, tanks: { methane: 0, lox: 0 },
       status: "orbit", eta: sim.state.tick + 100, landedAt: null, label: "supply ship" });

@@ -13,6 +13,15 @@ they relied on has moved.
 
 ### Added
 
+- Hops between sites. A landed ship takes crew aboard from its pad's outpost (a seat each,
+  and supplies in its hold, as a rover) and rovers parked beside its pad, and flies to
+  another site's free pad: its *Fly to…* list gives each site's distance, Δv and the
+  methane and LOX it takes for the ship and everything aboard, by the rocket equation.
+  The first ship to a site with no outpost makes a pioneer landing on its landing zone,
+  which reveals the ground round it; its crew found the outpost with a Control Center
+  beside the ship, paid from its cargo, and must build a Landing Pad under it before it
+  can fly again. A tip notes the change of local time. Saves from before can't be
+  continued.
 - Propellant. The Methane Plant turns water and power, with carbon dioxide from the air,
   into methane and liquid oxygen at the real reaction's 1 : 4 by mass. Propellant Tanks
   keep them, and boil them off slowly without power; what the tanks can't hold fills the

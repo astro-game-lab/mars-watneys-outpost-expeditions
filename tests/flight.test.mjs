@@ -326,8 +326,9 @@ test("the rocket equation: Δv = Isp g0 ln(m0/mf), split 3.5 : 1", () => {
 
 // Acidalia (home) and Ares Vallis, each with a Control Center and a pad, a
 // ship landed at home with full tanks and a week of supplies, and a rover
-// parked beside its pad, empty of crew.
-function twoSites() {
+// parked beside its pad, empty of crew. With `far: false`, Ares Vallis is
+// untouched: nobody has landed there.
+function twoSites({ far: withFar = true } = {}) {
   const sim = loadSim();
   sim.createState({ ...sim.missionById("the-outpost"), sites: ["acidalia", "ares-vallis"], events: null, rovers: true, pads: true }, 3, "normal");
   const { site, outpost } = home(sim);
@@ -344,14 +345,17 @@ function twoSites() {
   sim.refreshFlows(outpost);
   // Ares Vallis: an outpost of its own with a Control Center and a pad.
   const away = sim.state.sites[1];
-  const far = addOutpost(sim, [[20, 20, "control"], [21, 20, "pad"], [19, 20, "solar"]], { power: 100 }, 1);
-  // Its ground round the pad explored and flat, as a pioneer landing leaves it.
-  for (const t of sim.tilesWithin(away, sim.tileAt(away, 21, 20), 3)) {
-    away.fog[sim.tileIndex(away, t)] = 1;
-    if (!t.building) t.terrain = "regolith";
+  let far = null;
+  if (withFar) {
+    far = addOutpost(sim, [[20, 20, "control"], [21, 20, "pad"], [19, 20, "solar"]], { power: 100 }, 1);
+    // Its ground round the pad explored and flat, as a pioneer landing leaves it.
+    for (const t of sim.tilesWithin(away, sim.tileAt(away, 21, 20), 3)) {
+      away.fog[sim.tileIndex(away, t)] = 1;
+      if (!t.building) t.terrain = "regolith";
+    }
+    sim.refreshFlows(far);
+    assert.ok(sim.landingControl(far));
   }
-  sim.refreshFlows(far);
-  assert.ok(sim.landingControl(far));
   // The ship lands at home, and gets full tanks and supplies.
   const ship = sim.scheduleDelivery({ cargo: { water: 100, food: 100, oxygen: 200 } }, 1);
   steps(sim, Math.round(1 / sim.SIM_STEP));
@@ -454,4 +458,67 @@ test("a save keeps crew and rovers aboard a ship in flight", () => {
   assert.equal(JSON.stringify(restored.ships), JSON.stringify(sim.state.ships));
   assert.equal(JSON.stringify(restored.vehicles), JSON.stringify(sim.state.vehicles));
   assert.equal(restored.crewMembers[0].location.kind, "ship");
+});
+
+// ---------- Pioneer landings (step 22) ----------
+
+// Two sites, Acidalia with a fuelled ship on its pad, and Ares Vallis untouched.
+function pioneerWorld() {
+  const w = twoSites({ far: false });
+  w.ship.cargo.materials = 500;
+  return w;
+}
+
+test("a pioneer landing: once, on the landing zone, revealing it; then a Control Center founds the outpost from the ship's cargo", () => {
+  const { sim, ship, away } = pioneerWorld();
+  const watney = sim.state.crewMembers[0];
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: watney.arrival }), null);
+  assert.equal(sim.pioneerAllowed(1), true);
+  const plan = sim.flightPlan(ship, 1);
+  assert.equal(plan.blocker, null);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  const zone = sim.landingZoneTile(away);
+  assert.equal(ship.pad, sim.tileIndex(away, zone));
+  assert.equal(sim.pioneerAllowed(1), false, "only one at a time");
+  steps(sim, Math.round(plan.time / sim.SIM_STEP) + 1);
+  assert.equal(ship.status, "landed");
+  assert.equal(ship.pioneer, true);
+  assert.ok(sim.isDiscovered(away, zone));
+  assert.ok(sim.tilesWithin(away, zone, 4).every((t) => sim.isDiscovered(away, t)), "radius 4 revealed");
+  assert.equal(sim.shipDock(ship), null);
+  assert.equal(sim.leaveShipBlocker(ship, watney), "There's no outpost here yet: the crew stay with the ship");
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  assert.equal(sim.flightPlan(ship, 0).blocker, "Needs a Landing Pad under it before it can take off");
+  // Beside the ship, only a Control Center; under it, only a pad.
+  for (const t of sim.neighbors(away, zone)) t.terrain = "regolith";
+  const beside = sim.neighbors(away, zone)[0];
+  assert.equal(sim.buildBlocker(away, "habitat", beside), "Keep clear of the ship: only a Control Center goes beside it, and its Landing Pad under it");
+  assert.equal(sim.buildBlocker(away, "solar", zone), "The ship is standing there: only its Landing Pad goes under it");
+  const materials = ship.cargo.materials;
+  assert.equal(sim.buildBlocker(away, "control", beside), null);
+  assert.equal(sim.act({ kind: "build", site: 1, tile: sim.tileIndex(away, beside), type: "control" }), null);
+  const outpost = sim.outpostOf(away, beside);
+  assert.ok(outpost, "founded");
+  assert.equal(ship.cargo.materials, materials - sim.BUILDINGS.control.cost.materials, "paid from the ship's cargo");
+  assert.equal(watney.location.kind, "outpost", "stepped out to build it");
+  assert.equal(sim.shipDock(ship), outpost, "docked beside it, as a rover");
+  // The pad under the ship, paid from the docked ship's cargo too.
+  assert.equal(sim.buildBlocker(away, "pad", zone), null);
+  assert.equal(sim.act({ kind: "build", site: 1, tile: sim.tileIndex(away, zone), type: "pad" }), null);
+  assert.equal(sim.flightPlan(ship, 0).blocker, "Needs a Landing Pad under it before it can take off", "until it's finished");
+  finish(beside); finish(zone);
+  outpost.resources.power = 100;
+  sim.refreshFlows(outpost);
+  assert.equal(sim.flightPlan(ship, 0).blocker, null, "and now it can fly home");
+});
+
+test("no pioneer landing where anything stands within two tiles of the zone, or an outpost exists", () => {
+  const { sim, away } = pioneerWorld();
+  const zone = sim.landingZoneTile(away);
+  const near = sim.tilesWithin(away, zone, 2).find((t) => t !== zone);
+  near.building = sim.makeBuilding("solar");
+  assert.equal(sim.pioneerAllowed(1), false);
+  near.building = null;
+  assert.equal(sim.pioneerAllowed(1), true);
+  assert.equal(sim.pioneerAllowed(0), false, "home has an outpost");
 });

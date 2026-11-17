@@ -604,6 +604,22 @@ const TIPS = [
     text: "The propellant's going to waste: there's nowhere to keep it. Build Propellant Tanks, dock a rover with room in its hold, or fuel a ship to make room.",
   },
   {
+    id: "hopTime",
+    when: (s) => {
+      const ship = s.ships.find((sh) => sh.status === "landed" && sh.from !== null && sh.from !== undefined &&
+        (s.tick - sh.landedAt) * SIM_STEP < 20 &&
+        dayPhase(localSolTime(s.sites[sh.site])) !== dayPhase(localSolTime(s.sites[sh.from])));
+      return ship ? s.sites[ship.site].tiles[ship.pad] : false;
+    },
+    text: (t) => {
+      const ship = state.ships.find((sh) => sh.status === "landed" && sh.from !== null && state.sites[sh.site].tiles[sh.pad] === t);
+      if (!ship) return "Each site keeps its own time: the further east, the later in the day.";
+      const here = dayPhase(localSolTime(state.sites[ship.site])).split(" ").slice(1).join(" ").toLowerCase();
+      const there = dayPhase(localSolTime(state.sites[ship.from])).split(" ").slice(1).join(" ").toLowerCase();
+      return `It's ${here} here, and ${there} back at ${siteLabel(ship.from)}. Each site keeps its own time: 15° of longitude is an hour of the day.`;
+    },
+  },
+  {
     id: "padBlocked",
     when: (s) => s.ships.some((sh) => sh.status === "orbit"),
     text: "A ship is circling overhead with nowhere to land. Every pad is taken, or there's no working Control Center. Build another Landing Pad beside the Control Center, or check its power.",

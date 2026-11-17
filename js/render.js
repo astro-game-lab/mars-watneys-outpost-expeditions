@@ -1041,7 +1041,8 @@ function drawPois(site) {
 // since it's where a pioneer landing can still set down (step 22).
 function landingZoneShown(site) {
   const s = state.sites.indexOf(site);
-  return Object.hasOwn(SITES, site.id) && !liveOutposts().some((o) => o.site === s);
+  return Object.hasOwn(SITES, site.id) && !liveOutposts().some((o) => o.site === s) &&
+    !state.ships.some((sh) => sh.site === s && sh.status === "landed");
 }
 
 // A site's landing zone, marked through the fog: a dashed ring and a label.

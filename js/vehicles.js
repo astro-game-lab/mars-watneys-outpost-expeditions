@@ -85,6 +85,17 @@ function foundingRover(site, t) {
   return found;
 }
 
+// What could found an outpost on tile t: a crewed rover beside it, or else a
+// ship with crew aboard standing beside it on bare ground, after a pioneer
+// landing (js/flight.js). Either pays from its cargo.
+function foundingHold(site, t) {
+  return foundingRover(site, t) || foundingShip(site, t);
+}
+
+// The crew aboard a rover or a ship.
+const crewAboard = (h) => (h.type === "rover" ? crewIn(h) : crewAboardShip(h));
+const holdName = (h) => (h.type === "rover" ? "rover" : "ship");
+
 // ---------- The hold ----------
 
 const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);

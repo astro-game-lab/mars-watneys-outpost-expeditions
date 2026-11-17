@@ -190,7 +190,7 @@ function presenceBlocker(c, site, t, v, ship) {
   if (!t) return null;
   if (c.kind === "build") {
     const near = outpostsNear(site, t);
-    return !near.length || near.some(crewPresent) || foundingRover(site, t) ? null : NOBODY_HERE;
+    return !near.length || near.some(crewPresent) || foundingHold(site, t) ? null : NOBODY_HERE;
   }
   const o = outpostOf(site, t);
   return !o || crewPresent(o) ? null : NOBODY_HERE;
