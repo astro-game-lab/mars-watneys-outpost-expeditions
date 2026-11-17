@@ -641,6 +641,29 @@ function drawTrack(site, start, path, color, dash) {
   ctx.restore();
 }
 
+// In drive mode, the explored tiles in view the selected rover can't drive
+// onto (rock, impassable ground, buildings, other rovers) are tinted red.
+// Fog is left alone: a crewed rover plans through it, and it reads as unknown.
+function drawUndrivable(site, vt) {
+  const v = selectedVehicle();
+  if (!ui.driving || !v || v.site !== state.sites.indexOf(site)) return;
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 70, 50, 0.3)";
+  ctx.strokeStyle = "rgba(255, 90, 70, 0.55)";
+  ctx.lineWidth = 1;
+  for (let row = vt.row0; row < vt.row1; row++) {
+    for (let col = vt.col0; col < vt.col1; col++) {
+      const t = site.tiles[row * site.cols + col];
+      if (!isDiscovered(site, t) || passable(site, t, { self: v })) continue;
+      const { x, y } = tileCenter(t);
+      hexPath(x, y, view.size - 1.5);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 // The selected rover's route, and in drive mode the drive being planned.
 function drawRoutes() {
   const v = selectedVehicle();
@@ -675,6 +698,7 @@ function render(time) {
   }
   drawLandingZone(site);
   drawPois(site);
+  drawUndrivable(site, vt);
   drawRoutes();
   drawVehicles();
   drawNight(w, h);
