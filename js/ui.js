@@ -330,6 +330,12 @@ function workText(b, kind, verb) {
 
 // ---------- Side panel: build menu / building info ----------
 let openWhy = null;
+
+// A selected building's or rover's science note, behind a Why? button as in
+// the build list; it closes again when something else is selected.
+const whyToggle = (text) =>
+  `<div class="actions"><button data-act="why" data-key="self" class="whybtn" aria-expanded="${openWhy === "self"}">Why?</button></div>` +
+  (openWhy === "self" ? `<div class="why">${text}</div>` : "");
 let panelKind = null;   // the layout the panel was drawn for (panelKindOf)
 
 // Which layout a tile's panel needs. When it changes under an open panel (a
@@ -403,7 +409,7 @@ function drawPanel() {
       <div id="live"></div>
       <div class="kv"><span>When finished</span><span>${makesText(b)}</span></div>
       ${priorityControl(t)}
-      <div class="why">${b.why}</div>
+      ${whyToggle(b.why)}
       <div class="actions">
         <button data-act="cancel" ${cancelBlocker(focusSite(), t) ? "disabled" : ""}
           title="${cancelBlocker(focusSite(), t) || "Refunds the full cost"}">Cancel (full refund)</button>
@@ -419,7 +425,7 @@ function drawPanel() {
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${priorityControl(t)}
-      <div class="why">${b.why}</div>
+      ${whyToggle(b.why)}
       <div class="opt">
         <div class="orow">
           <b>🧱 Regolith shielding</b>
@@ -541,7 +547,7 @@ function renderRoverPanel(panel) {
     <div id="drive-plan"></div>
     <div id="rover-crew"></div>
     <div id="rover-cargo"></div>
-    <div class="why">${b.why}</div>`;
+    ${whyToggle(b.why)}`;
   updateRoverLive();
 }
 

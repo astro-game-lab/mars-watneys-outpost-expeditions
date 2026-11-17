@@ -72,6 +72,8 @@ they relied on has moved.
 
 ### Changed
 
+- A selected building's or rover's science note is hidden behind a *Why?* button, as in
+  the build list, instead of always showing at the foot of its panel.
 - Crew can move between two rovers parked side by side, anywhere on a site: *To Rover N*
   in the rover panel, or *Bring aboard* from the other rover's. The rover they move to
   needs a free seat, room for it in the hold, and 20 s of supplies for everyone then

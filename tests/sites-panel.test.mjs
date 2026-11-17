@@ -118,3 +118,16 @@ test("beside another parked rover, the panel offers to move crew across, both wa
   assert.match(ui.roverCrewHtml(a), /data-from="0" data-to="1"  title="To Rover 2">To Rover 2</);
   assert.match(ui.roverCrewHtml(b), /Watney · in Rover 1<\/span><button data-act="transfer" data-key="0" data-from="0" data-to="1"  title="Bring aboard">Bring aboard</);
 });
+
+test("a selected rover's or building's science note waits behind Why?", () => {
+  const ui = twoSites();
+  addRover(ui);
+  ui.selectVehicle(0);
+  const html = () => ui.$el("panel").innerHTML;
+  assert.match(html(), /data-act="why" data-key="self"/);
+  assert.ok(!html().includes(ui.spec("rover").why), "hidden at first");
+  ui.run('openWhy = "self"; renderPanel();');
+  assert.ok(html().includes(ui.spec("rover").why), "shown once asked");
+  ui.selectTile(ui.buildings(ui.state.outposts[0])[0]);
+  assert.ok(!html().includes('class="why"'), "closed again for the next selection");
+});
