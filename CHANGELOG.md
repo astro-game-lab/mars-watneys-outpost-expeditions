@@ -13,6 +13,11 @@ they relied on has moved.
 
 ### Added
 
+- Outcrops and samples. Every site has outcrops (🪨) to find, most at Mawrth Vallis and
+  Oxia Planum. A crewed rover parked beside one takes samples from it, once. Samples
+  remember the site they came from; rovers, ships and outposts carry them (*+all* /
+  *−all*); a Science Lab analyses them for credits, and the station buys them for
+  Earth's labs, paying more for samples from several sites.
 - Orders from Earth (📦 *Order*, in missions with ships): materials, food, water, oxygen, a
   crew member, and kits for a Nuclear Generator or a Rover, paid in credits and sent down
   together in one ship to a free pad. A kit goes into the outpost it lands at, and

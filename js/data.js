@@ -171,7 +171,7 @@ const SUPPLY_TIERS = ["critical", "normal", "low"];   // served in this order
 // JOB_ORDER, oldest first within a kind.
 const JOB_ORDER = ["repair", "construct", "clean", "reinforce"];
 const JOB_FIELD = { repair: "disabled", construct: "construct", clean: "cleaning", reinforce: "reinforcing" };
-const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", survey: "surveying" };
+const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", survey: "surveying", sample: "sampling" };
 
 // Buildings. produces/consumes are per second at 100% efficiency. `priority`
 // is the default shortage priority; `alwaysOn` buildings can't be switched off.
@@ -439,7 +439,20 @@ const ORDERS = {
   nuclear: { name: "Nuclear Generator kit", icon: "☢️", credits: 450, kit: "nuclear", mass: 300 },
   rover:   { name: "Rover kit",             icon: "🚙", credits: 250, kit: "rover", mass: 400 },
 };
-const ORDER_TRANSIT = 40;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
+const ORDER_TRANSIT = 40;
+
+// Samples (step 23). A crewed rover parked beside an outcrop takes `yield`
+// samples from it in `work` seconds of its crew's time; each weighs `mass` in
+// a hold. They're counted by the site they came from. A working Science Lab
+// analyses LAB_SAMPLES a second of its outpost's samples for LAB_SAMPLE_CREDITS
+// each. Sold at the station for Earth's labs, each is worth SAMPLE_VALUE, times
+// 1 + VARIETY_BONUS for each site beyond the first in the shipment. Balance
+// values.
+const SAMPLE = { work: 10, yield: 10, mass: 2 };
+const LAB_SAMPLES = 0.1;
+const LAB_SAMPLE_CREDITS = 10;
+const SAMPLE_VALUE = 40;
+const VARIETY_BONUS = 0.5;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds

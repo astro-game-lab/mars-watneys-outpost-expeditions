@@ -104,6 +104,11 @@ const COMMANDS = {
     blocker: (c) => renameBlocker(Number.isInteger(c.outpost) ? state.outposts[c.outpost] : null, c.name),
     apply: (c) => renameOutpost(state.outposts[c.outpost], c.name),
   },
+  sample: {
+    vehicle: true,
+    blocker: (c, site, t, v) => sampleBlocker(v, site, t),
+    apply: (c, site, t, v) => sample(v, site, t),
+  },
   survey: {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => surveyBlocker(v),

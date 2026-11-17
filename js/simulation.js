@@ -403,6 +403,7 @@ function updateGame() {
   const flowsOf = outposts.map((o) => refreshFlows(o));
   for (const o of outposts) updateTemperatures(o, dt);
   for (const o of outposts) integrateStores(o, dt);
+  for (const o of outposts) analyseSamples(o, dt);   // Labs turn samples into credits (js/vehicles.js)
   updateVehicles(dt);   // after the flows, which set each docked rover's share of power
   updateShipCrew(dt);   // crew aboard ships live off their cargo (js/flight.js)
 

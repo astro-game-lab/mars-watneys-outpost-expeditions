@@ -328,7 +328,8 @@ function updateHud() {
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
   $("btn-order").hidden = state.mission.deliveries !== "pad";
-  const ships = shipsHudText();
+  const kept = rover ? samplesCount(rover.samples) : samplesCount(o.samples);
+  const ships = [kept ? `🧪 ${Math.round(kept)} samples here` : "", shipsHudText()].filter(Boolean).join("<br>");
   if (ships) $("arrival").innerHTML += `<br>${ships}`;
   const rad = $("radiation");
   const exposure = (rover || o).radiation;   // at the outpost in view, or in the rover
@@ -406,6 +407,7 @@ function renderRoster() {
     const tip = `${m.name}${where ? ` (${where})` : ""}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
       (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
       (m.job && m.job.kind === "survey" ? " · running the rover's radar"
+        : m.job && m.job.kind === "sample" ? " · taking samples"
         : m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
         : m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
@@ -565,6 +567,14 @@ function drawPanel() {
 // radar could tell (step 18).
 function surveyNote(t) {
   const site = focusSite();
+  const out = site.outcrops ? site.outcrops[tileIndex(site, t)] : 0;
+  const outcrop = !out ? "" : out === 2 ? `<div class="ocost">🪨 Outcrop: sampled.</div>`
+    : `<div class="ocost">🪨 Outcrop: layered rock worth sampling. Park a crewed rover beside it and take samples.</div>`;
+  return outcrop + groundNote(t);
+}
+
+function groundNote(t) {
+  const site = focusSite();
   if (t.terrain !== "regolith" || !buildingUnlocked("rover") || !Object.hasOwn(SITES, site.id)) return "";
   return site.fog[tileIndex(site, t)] === 2
     ? `<div class="ocost">📡 Surveyed: no ice down here.</div>`
@@ -666,6 +676,7 @@ function renderRoverPanel(panel) {
         : `<button data-act="drive-mode">🧭 Drive…</button>`}
       <button data-act="stop">⏹ Stop</button>
       <button data-act="survey">📡 Survey</button>
+      <button data-act="sample">🧪 Sample</button>
       <label class="follow"><input type="checkbox" data-act="follow" ${ui.follow === v.id ? "checked" : ""}> Follow</label>
     </div>
     <div id="drive-plan"></div>
@@ -778,7 +789,26 @@ function roverCargoHtml(v) {
   return `<div class="opt"><div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(ROVER.hold)}${crewIn(v).length ? ` (${crewIn(v).length * ROVER.seatHold} for seats)` : ""}</span></div>
     <div class="bar"><div class="fill ${pct > 95 ? "warn" : ""}" style="width:${pct}%"></div></div>
     ${rows.join("")}
+    ${samplesRowHtml(v, "cargo", cargoBlocker(v, "load", "samples", 1), cargoBlocker(v, "unload", "samples", 1))}
     ${dock ? "" : `<div class="ocost">Park next to an outpost's building to load or unload.</div>`}</div>`;
+}
+
+// The first unsampled outcrop next to a parked rover, or null.
+function outcropBeside(v) {
+  if (!onMap(v) || v.route) return null;
+  const site = vehicleSite(v);
+  return neighbors(site, vehicleTile(v)).find((n) => site.outcrops[tileIndex(site, n)] === 1 && isDiscovered(site, n)) || null;
+}
+
+// A hold's samples: how many, from how many sites, and buttons to move them all.
+function samplesRowHtml(h, act, loadBlocker, unloadBlocker) {
+  if (!buildingUnlocked("rover")) return "";
+  const n = samplesCount(h.samples), sites = samplesSites(h.samples);
+  return `<div class="orow rover-row"><span>🧪 Samples ${Math.round(n)}${n ? ` from ${sites === 1 ? "one site" : `${sites} sites`}` : ""}</span>
+    <span class="cargo-btns">
+      <button data-act="${act}" data-kind="load" data-key="samples" ${loadBlocker ? "disabled" : ""} title="${loadBlocker || "Load every sample at the outpost"}">+all</button>
+      <button data-act="${act}" data-kind="unload" data-key="samples" ${unloadBlocker ? "disabled" : ""} title="${unloadBlocker || "Unload every sample"}">−all</button>
+    </span></div>`;
 }
 
 // "about 12 s" for game seconds.
@@ -818,6 +848,13 @@ function updateRoverLive() {
     const blocker = surveyBlocker(v);
     surveyBtn.disabled = !!blocker;
     surveyBtn.title = blocker || `Map the ground within ${SURVEY.radius} tiles for buried ice: ${SURVEY.work}s of crew time, ${chargePct(SURVEY.energy)}% of the charge`;
+  }
+  const sampleBtn = document.querySelector('#panel button[data-act="sample"]');
+  if (sampleBtn) {
+    const t = outcropBeside(v);
+    const blocker = t ? sampleBlocker(v, vehicleSite(v), t) : "Park next to an outcrop (🪨)";
+    sampleBtn.disabled = !!blocker;
+    sampleBtn.title = blocker || `Take ${SAMPLE.yield} samples from the outcrop beside it: ${SAMPLE.work}s of crew time`;
   }
   const stopBtn = document.querySelector('#panel button[data-act="stop"]');
   if (stopBtn) { stopBtn.disabled = !!stopBlocker(v); stopBtn.title = stopBlocker(v) || "Stops at the next tile"; }
@@ -1084,6 +1121,7 @@ function shipHtml(ship) {
     ${pumpHtml(ship)}
     <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}
     ${rows.join("")}
+    ${samplesRowHtml(ship, "ship-cargo", shipCargoBlocker(ship, "load", "samples", 1), shipCargoBlocker(ship, "unload", "samples", 1))}
     <div class="ocost">What's aboard counts as the outpost's stores: it's drawn on once the outpost's own runs out.</div>
     ${shipCrewHtml(ship)}
     ${shipRoversHtml(ship)}
@@ -1171,7 +1209,7 @@ function shipAction(btn) {
     return updateHud();
   }
   const k = btn.dataset.key;
-  const amount = btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, ship.cargo[k] || 0);
+  const amount = k === "samples" ? 1 : btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, ship.cargo[k] || 0);
   const refused = act({ kind: btn.dataset.kind === "load" ? "ship-load" : "ship-unload", ship: ship.id, resource: k, amount });
   if (refused) say(refused, "bad");
   updatePanelLive();
@@ -1229,11 +1267,12 @@ function roverAction(action, btn) {
     ui.override = true;
     return renderDrivePlan();
   }
-  const amount = (k) => (btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, v.cargo[k] || 0));
+  const amount = (k) => (k === "samples" ? 1 : btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, v.cargo[k] || 0));
   const command =
     action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
     : action === "stop" ? { kind: "stop", vehicle: v.id }
     : action === "survey" ? { kind: "survey", vehicle: v.id }
+    : action === "sample" && outcropBeside(v) ? { kind: "sample", vehicle: v.id, site: v.site, tile: tileIndex(vehicleSite(v), outcropBeside(v)) }
     : action === "automate" ? { kind: "automate", vehicle: v.id }
     : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
     : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }

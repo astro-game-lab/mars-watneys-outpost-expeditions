@@ -76,7 +76,7 @@ function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, kits = {}, label 
     id: state.ships.length, kind: "cargo",
     site: pad ? pad.outpost.site : home.site,
     pad: pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null,
-    cargo: { ...cargo }, crew, credits, kits: { ...kits },
+    cargo: { ...cargo }, crew, credits, kits: { ...kits }, samples: {},
     tanks: { methane: 0, lox: 0 },
     fuelling: false,
     pumpRate: { methane: 0, lox: 0 },
@@ -180,7 +180,7 @@ function shipsAt(outpost) {
   return state.ships.filter((sh) => sh.status === "landed" && shipDock(sh) === outpost);
 }
 
-const shipCargoMass = (ship) => Object.entries(ship.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
+const shipCargoMass = (ship) => Object.entries(ship.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0) + samplesCount(ship.samples) * SAMPLE.mass;
 // The hold carries cargo and rovers, each rover at its own mass plus its cargo.
 const roversMass = (ship) => (ship.rovers || []).reduce((n, id) => n + ROVER.mass + cargoMass(state.vehicles[id]), 0);
 const shipHoldFree = (ship) => SHIPS[ship.kind].hold - shipCargoMass(ship) - roversMass(ship);
@@ -192,6 +192,7 @@ const shipName = (ship) => `${SHIPS[ship.kind].name} ${ship.id + 1}`;
 function shipCargoBlocker(ship, kind, resource, amount) {
   if (!ship) return "No such ship";
   if (ship.status !== "landed") return "It hasn't landed";
+  if (resource === "samples") return samplesMoveBlocker(ship, kind, shipDock(ship), shipHoldFree(ship), false);
   if (!Object.hasOwn(MASS, resource)) return "A ship can't carry that";
   if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
   const dock = shipDock(ship);
@@ -212,6 +213,11 @@ function shipCargoBlocker(ship, kind, resource, amount) {
 function moveShipCargo(ship, kind, resource, amount) {
   if (shipCargoBlocker(ship, kind, resource, amount)) return false;
   const dock = shipDock(ship);
+  if (resource === "samples") {
+    if (kind === "load") moveAllSamples(dock, ship);
+    else moveAllSamples(ship, dock);
+    return true;
+  }
   if (kind === "load") {
     dock.resources[resource] -= amount;
     ship.cargo[resource] = (ship.cargo[resource] || 0) + amount;
@@ -653,8 +659,18 @@ function backFromStation(ship) {
   emit(`${shipName(ship)} is back from the station.`, "good", { site: ship.site, tile: ship.pad, pulse: true });
 }
 
-// Samples come in the next commit.
-function sellSamples(ship) {}
+// Samples aboard go to Earth's labs: SAMPLE_VALUE each, with a bonus for
+// every site beyond the first among them. It's science: it counts towards
+// creditsEarned.
+function sellSamples(ship) {
+  const n = samplesCount(ship.samples), sites = samplesSites(ship.samples);
+  if (!n) return;
+  const value = Math.round(n * SAMPLE_VALUE * (1 + VARIETY_BONUS * (sites - 1)));
+  state.credits += value;
+  state.creditsEarned += value;
+  ship.samples = {};
+  emit(`${Math.round(n)} samples from ${sites === 1 ? "one site" : `${sites} sites`} are on their way to Earth's labs: ${value} credits.`, "good");
+}
 
 // ---------- Orders from Earth (step 23) ----------
 // `items` is { [ORDERS key]: how many }. The whole order goes in one ship: it

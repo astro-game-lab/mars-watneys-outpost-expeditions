@@ -1,0 +1,97 @@
+// Outcrops and samples (step 23): outcrops are laid by their own generator,
+// a crewed rover parked beside one takes samples, samples keep the site they
+// came from through every move, a Science Lab analyses them, and the station
+// buys them with a bonus for variety.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { home, roverWorld, addRover } from "./helpers.mjs";
+import { loadSim } from "./load-sim.mjs";
+
+const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
+
+test("each site lays its outcrops from its own generator: the same every time, as many as it says", () => {
+  const a = loadSim(), b = loadSim();
+  for (const key of Object.keys(a.SITES)) {
+    const s1 = a.generateSite(key, 77), s2 = b.generateSite(key, 77);
+    assert.equal(s1.outcrops.join(""), s2.outcrops.join(""), key);
+    assert.equal(s1.outcrops.filter((x) => x === 1).length, a.SITES[key].outcrops, key);
+    // Terrain is the seed's alone: generating it again, outcrops and all, gives the same tiles.
+    assert.equal(s1.tiles.map((t) => t.terrain).join(), s2.tiles.map((t) => t.terrain).join());
+  }
+});
+
+// A crewed rover parked in the open at home, with an outcrop beside it.
+function atOutcrop() {
+  const sim = roverWorld(loadSim, { open: true });
+  const { site } = home(sim);
+  const v = addRover(sim);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(sim.act({ kind: "board", vehicle: v.id, member: 0 }), null);
+  const t = sim.neighbors(site, sim.vehicleTile(v)).find((n) => !n.building && sim.isDiscovered(site, n));
+  site.outcrops[sim.tileIndex(site, t)] = 1;
+  return { sim, site, v, t };
+}
+
+const at = (sim, site, t) => ({ site: 0, tile: sim.tileIndex(site, t) });
+
+test("a crewed rover parked beside an outcrop takes samples from it, once", () => {
+  const { sim, site, v, t } = atOutcrop();
+  assert.equal(sim.act({ kind: "sample", vehicle: v.id, ...at(sim, site, t) }), null);
+  steps(sim, Math.round(sim.SAMPLE.work / sim.SIM_STEP) + 1);
+  assert.equal(v.samples[0], sim.SAMPLE.yield);
+  assert.equal(site.outcrops[sim.tileIndex(site, t)], 2);
+  assert.equal(sim.sampleBlocker(v, site, t), "Already sampled");
+});
+
+test("sampling needs crew aboard, a parked rover, and an outcrop beside it", () => {
+  const { sim, site, v, t } = atOutcrop();
+  const far = site.tiles.find((x) => sim.hexDistance(x, sim.vehicleTile(v)) > 3 && sim.isDiscovered(site, x));
+  site.outcrops[sim.tileIndex(site, far)] = 1;
+  assert.equal(sim.sampleBlocker(v, site, far), "Park next to the outcrop");
+  const bare = sim.neighbors(site, sim.vehicleTile(v)).find((n) => n !== t && !site.outcrops[sim.tileIndex(site, n)]);
+  assert.equal(sim.sampleBlocker(v, site, bare), "There's no outcrop there");
+  sim.state.crewMembers[0].location = { kind: "outpost", outpost: 0 };
+  assert.equal(sim.sampleBlocker(v, site, t), "Needs crew aboard to take samples");
+});
+
+test("samples keep their sites through every move, and the station pays more for variety", () => {
+  const { sim, v } = atOutcrop();
+  const { outpost } = home(sim);
+  v.samples = { 0: 10, 3: 5 };
+  // Drive home and unload them: all of them, with their sites.
+  const { site } = home(sim);
+  const dock = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.neighbors(site, x).some((n) => n.building));
+  v.tile = sim.tileIndex(site, dock);
+  assert.equal(sim.dockOf(v), outpost);
+  assert.equal(sim.act({ kind: "unload", vehicle: v.id, resource: "samples", amount: 15 }), null);
+  assert.equal(JSON.stringify(outpost.samples), JSON.stringify({ 0: 10, 3: 5 }));
+  assert.equal(sim.samplesCount(v.samples), 0);
+  assert.equal(sim.cargoBlocker(v, "unload", "samples", 1), "No samples aboard");
+  // Sold: 15 × 40 × (1 + 0.5 for the second site) = 900.
+  const ship = { samples: { 0: 10, 3: 5 } };
+  const credits = sim.state.credits, earned = sim.state.creditsEarned;
+  sim.sellSamples(ship);
+  assert.equal(sim.state.credits - credits, 15 * sim.SAMPLE_VALUE * (1 + sim.VARIETY_BONUS));
+  assert.equal(sim.state.creditsEarned - earned, 900, "it's science");
+  assert.equal(sim.samplesCount(ship.samples), 0);
+});
+
+test("samples weigh in a rover's hold", () => {
+  const { sim, v } = atOutcrop();
+  const before = sim.holdFree(v);
+  v.samples = { 0: 10 };
+  assert.ok(Math.abs(before - sim.holdFree(v) - 10 * sim.SAMPLE.mass) < 1e-9);
+});
+
+test("a working Science Lab analyses its outpost's samples for credits", () => {
+  const sim = roverWorld(loadSim, { open: true });
+  const { outpost } = home(sim);
+  outpost.samples = { 0: 1 };
+  const credits = sim.state.credits;
+  sim.analyseSamples(outpost, 1);
+  const labs = sim.buildings(outpost).filter((t) => t.building.type === "lab").length;
+  assert.ok(labs > 0);
+  assert.ok(Math.abs(outpost.samples[0] - (1 - labs * sim.LAB_SAMPLES)) < 1e-9);
+  assert.ok(Math.abs(sim.state.credits - credits - labs * sim.LAB_SAMPLES * sim.LAB_SAMPLE_CREDITS) < 1e-9);
+});

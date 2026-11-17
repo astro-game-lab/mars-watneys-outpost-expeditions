@@ -66,6 +66,8 @@ function spawnVehicle(site, t) {
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
     cargo: {}, autonomous: false, tempK: SETPOINT_K, radiation: 0, survey: null,
     aboard: null,            // the ship whose hold it's in (js/flight.js), with no site or tile
+    samples: {},             // site index → samples aboard (step 23)
+    sampling: null,          // null, or { tile, work, total }: taking samples from an outcrop beside it
   };
   state.vehicles.push(v);
   return v;
@@ -98,7 +100,7 @@ const holdName = (h) => (h.type === "rover" ? "rover" : "ship");
 
 // ---------- The hold ----------
 
-const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
+const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0) + samplesCount(v.samples) * SAMPLE.mass;
 
 // Game mass free in the hold: less the cargo, a seat for each crew member
 // aboard, and whatever is waiting to be loaded.
@@ -287,6 +289,7 @@ function leave(v, m) {
 
 function cargoBlocker(v, kind, resource, amount) {
   if (!v) return "No such rover";
+  if (resource === "samples") return samplesMoveBlocker(v, kind, dockOf(v), holdFree(v), v.route);
   if (!Object.hasOwn(MASS, resource)) return "A rover can't carry that";
   if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
   const dock = dockOf(v);
@@ -311,6 +314,11 @@ function cargoBlocker(v, kind, resource, amount) {
 function moveCargo(v, kind, resource, amount) {
   if (cargoBlocker(v, kind, resource, amount)) return false;
   const dock = dockOf(v);
+  if (resource === "samples") {
+    if (kind === "load") moveAllSamples(dock, v);
+    else moveAllSamples(v, dock);
+    return true;
+  }
   if (kind === "load") {
     dock.resources[resource] -= amount;
     v.cargo[resource] = (v.cargo[resource] || 0) + amount;
@@ -456,6 +464,7 @@ function surveyBlocker(v) {
 
 function survey(v) {
   if (surveyBlocker(v)) return false;
+  if (v.sampling) return false;
   v.charge -= SURVEY.energy;
   v.survey = { work: SURVEY.work, total: SURVEY.work };
   return true;
@@ -513,6 +522,7 @@ function updateVehicles(dt) {
     }
     const crew = crewIn(v).length;
     surveyStep(v, site, dt);
+    samplingStep(v, site, dt);
     if (crew) {
       for (const k of ["water", "food", "oxygen"]) {
         v.cargo[k] = Math.max(0, (v.cargo[k] || 0) - CREW_NEEDS[k] * crew * difficulty().needs * dt);
@@ -618,4 +628,80 @@ function nearestReachable(site, from, target, opts) {
     }
   }
   return best;
+}
+
+// Why a holder's samples can't all move between it and the outpost it's
+// docked at (`kind` "load" into the holder, "unload" out of it).
+function samplesMoveBlocker(h, kind, dock, free, moving) {
+  if (!dock) return moving ? "On the move: stop it first" : "Not docked at an outpost";
+  if (kind === "load") {
+    const n = samplesCount(dock.samples);
+    if (!n) return "No samples at the outpost";
+    if (n * SAMPLE.mass > free + 1e-9) return "No room in the hold for them all";
+  } else if (!samplesCount(h.samples)) return "No samples aboard";
+  return null;
+}
+
+// ---------- Samples (step 23) ----------
+// Samples are counted by the site they came from, { [site index]: n }, on
+// outposts, rovers and ships (`samples`). They aren't a store: they move all
+// at once, never feed anything but a Science Lab, and are sold at the station.
+
+const samplesCount = (s) => Object.values(s || {}).reduce((n, x) => n + x, 0);
+const samplesSites = (s) => Object.values(s || {}).filter((x) => x > 0).length;
+
+// Move every sample from one holder to another, keeping their sites.
+function moveAllSamples(from, to) {
+  for (const [k, n] of Object.entries(from.samples)) to.samples[k] = (to.samples[k] || 0) + n;
+  from.samples = {};
+}
+
+function sampleBlocker(v, site, t) {
+  if (!v || !onMap(v)) return "No such rover here";
+  if (!crewIn(v).length) return "Needs crew aboard to take samples";
+  if (v.route) return "The rover has to be parked";
+  if (v.survey || v.sampling) return "The crew are busy";
+  if (!t || state.sites.indexOf(site) !== v.site || hexDistance(vehicleTile(v), t) !== 1) return "Park next to the outcrop";
+  const i = tileIndex(site, t);
+  if (!isDiscovered(site, t) || site.outcrops[i] === 0) return "There's no outcrop there";
+  if (site.outcrops[i] === 2) return "Already sampled";
+  if (SAMPLE.yield * SAMPLE.mass > holdFree(v) + 1e-9) return "No room in the hold";
+  return null;
+}
+
+function sample(v, site, t) {
+  if (sampleBlocker(v, site, t)) return false;
+  v.sampling = { tile: tileIndex(site, t), work: SAMPLE.work, total: SAMPLE.work };
+  return true;
+}
+
+function samplingStep(v, site, dt) {
+  if (!v.sampling) return;
+  const crew = crewIn(v);
+  if (!crew.length) return;
+  crew[0].job = { vehicle: v.id, kind: "sample" };
+  v.sampling.work = Math.max(0, v.sampling.work - dt);
+  if (v.sampling.work >= TIME_EPS) return;
+  const i = v.sampling.tile;
+  v.sampling = null;
+  site.outcrops[i] = 2;
+  v.samples[v.site] = (v.samples[v.site] || 0) + SAMPLE.yield;
+  emit(`${SAMPLE.yield} samples taken from the outcrop, sealed and stowed.`, "good", { site: v.site, tile: i });
+}
+
+// Science Labs analyse their outpost's samples for credits, lowest site
+// index first. Credits are science: they count towards creditsEarned.
+function analyseSamples(outpost, dt) {
+  const labs = buildings(outpost).filter((t) => t.building.type === "lab" && !offline(t.building) && (t.building.level || 0) > 0).length;
+  let want = labs * LAB_SAMPLES * dt;
+  if (!want) return;
+  for (const k of Object.keys(outpost.samples).sort((a, b) => a - b)) {
+    if (want <= 0) break;
+    const n = Math.min(want, outpost.samples[k]);
+    outpost.samples[k] -= n;
+    if (outpost.samples[k] <= 1e-9) delete outpost.samples[k];
+    want -= n;
+    state.credits += n * LAB_SAMPLE_CREDITS;
+    state.creditsEarned += n * LAB_SAMPLE_CREDITS;
+  }
 }

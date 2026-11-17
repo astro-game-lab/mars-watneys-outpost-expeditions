@@ -556,6 +556,17 @@ function drawTileDynamic(t) {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
+  // An outcrop on discovered ground (step 23): a marker, faded once sampled.
+  const site = focusSite(), oi = tileIndex(site, t);
+  if (site.outcrops && site.outcrops[oi] && isDiscovered(site, t) && !t.building) {
+    ctx.save();
+    ctx.globalAlpha = site.outcrops[oi] === 2 ? 0.35 : 0.95;
+    ctx.font = `${Math.round(size * 0.45)}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🪨", x, y);
+    ctx.restore();
+  }
   if (!t.building) return;
   // One status marker per building, top-right of its hex: the most pressing
   // first. Every crew job (construction, repair, cleaning, reinforcing) has a

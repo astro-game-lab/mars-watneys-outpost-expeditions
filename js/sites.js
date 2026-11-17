@@ -25,6 +25,8 @@
 //                (resource), ridge (an impassable line)
 //   start        where a mission's outpost starts, unless the mission says
 //   landingZone  where a pioneer landing sets down (step 22)
+//   outcrops     how many outcrop tiles to lay, in small clusters (step 23): exposed rock
+//                layers to sample, most where old water left clays and sediments
 //   buriedIce    zones of ice under the regolith: { count, radius: [min, max] },
 //                scattered by the seed. Ice is also buried round every ice
 //                field. A rover's radar survey finds it (js/vehicles.js).
@@ -73,6 +75,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/acidalia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [34, 24],
+    outcrops: 6,
     blurb: "The plain where Ares 3 landed in The Martian.",
   },
   "ares-vallis": {
@@ -96,6 +99,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/ares-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [26, 16],
+    outcrops: 12,
     pois: [{
       id: "pathfinder", name: "Mars Pathfinder", at: [42, 14], science: 300,
       // NASA/JPL, "Mars Pathfinder Winds Down After Phenomenal Mission", Nov. 1997.
@@ -124,6 +128,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/oxia-planum", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
     start: [30, 20],
     landingZone: [36, 18],
+    outcrops: 20,
     blurb: "A plain chosen as the landing site of ESA's Rosalind Franklin rover.",
   },
   "mawrth-vallis": {
@@ -146,6 +151,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/mawrth-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
     start: [30, 20],
     landingZone: [24, 22],
+    outcrops: 24,
     blurb: "A valley that was a candidate landing site for NASA's Curiosity rover.",
   },
   chryse: {
@@ -168,6 +174,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/chryse", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [32, 16],
+    outcrops: 8,
     pois: [{
       id: "viking-1", name: "Viking 1", at: [18, 26], science: 300,
       // NASA Science, Viking 1: landed 20 July 1976, "operated until Nov. 11, 1982".
@@ -195,6 +202,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/utopia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
     start: [30, 20],
     landingZone: [28, 24],
+    outcrops: 4,
     pois: [{
       id: "viking-2", name: "Viking 2", at: [40, 27], science: 300,
       // NASA Science, Viking 2: landed at Utopia Planitia on 3 Sept. 1976; "The
@@ -227,6 +235,7 @@ const SITES = {
     backgroundTiles: { dir: "assets/sites/arcadia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
     start: [30, 20],
     landingZone: [34, 18],
+    outcrops: 3,
     blurb: "A northern plain about 2 200 km across.",
   },
 };
@@ -323,7 +332,23 @@ function generateSite(key, missionSeed, layers = "all", placed = null, shape = n
   clearArea(site, def.landingZone);
   for (const poi of def.pois || []) clearArea(site, poi.at);
   buryIce(site, def, missionSeed, placed);
+  layOutcrops(site, def, missionSeed);
   return site;
+}
+
+// Outcrops (step 23): site.outcrops, 1 on a tile with exposed rock layers worth
+// sampling, 2 once sampled. Laid by their own generator in clusters of 2 to 4,
+// so they never change terrain or anything else the seed decides.
+function layOutcrops(site, def, missionSeed) {
+  const rng = createRng(siteSeed(missionSeed, `${site.id}:outcrops`));
+  site.outcrops = new Array(site.tiles.length).fill(0);
+  let left = def.outcrops || 0, guard = 0;
+  while (left > 0 && guard++ < 1000) {
+    const centre = tileAt(site, Math.floor(rngNext(rng) * site.cols), Math.floor(rngNext(rng) * site.rows));
+    const size = Math.min(left, 2 + Math.floor(rngNext(rng) * 3));
+    const spots = [centre, ...neighbors(site, centre)].filter((t) => t.terrain !== "impassable" && !site.outcrops[tileIndex(site, t)]);
+    for (const t of spots.slice(0, size)) { site.outcrops[tileIndex(site, t)] = 1; left--; }
+  }
 }
 
 // The hidden layer (step 18): site.buried, 1 where ice lies under regolith.

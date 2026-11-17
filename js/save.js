@@ -52,11 +52,12 @@ function serialize(s, ui = {}) {
   const body = {};
   for (const [k, v] of Object.entries(s)) if (!NOT_SAVED.includes(k)) body[k] = v;
   body.rng = rngState(s.rng);
-  body.sites = s.sites.map(({ tiles, fog, buried, ...rest }) => ({
+  body.sites = s.sites.map(({ tiles, fog, buried, outcrops, ...rest }) => ({
     ...rest,   // id, cols, rows, and anything else a site keeps, such as its event timer
     terrain: tiles.map((t) => TERRAIN_CHAR_OF[t.terrain]).join(""),
     fog: fog.join(""),   // one digit a tile
     buried: buried.join(""),
+    outcrops: outcrops.join(""),   // a digit a tile: 0, 1 an outcrop, 2 sampled
     buildings: tiles.flatMap((t, i) => (t.building ? [[i, t.building]] : [])),
   }));
   return JSON.stringify({
@@ -88,11 +89,12 @@ function restore(json) {
     throw new SaveError(SAVE_DAMAGED);
   }
   const restoredSites = sites.map((site) => {
-    const { cols, rows, terrain, buildings, fog, buried, ...rest } = site || {};
+    const { cols, rows, terrain, buildings, fog, buried, outcrops, ...rest } = site || {};
     if (!Number.isInteger(cols) || !Number.isInteger(rows) || typeof terrain !== "string" ||
         terrain.length !== cols * rows || !Array.isArray(buildings) ||
         typeof fog !== "string" || !/^[0-9]*$/.test(fog) || fog.length !== cols * rows ||
-        typeof buried !== "string" || !/^[01]*$/.test(buried) || buried.length !== cols * rows) throw new SaveError(SAVE_DAMAGED);
+        typeof buried !== "string" || !/^[01]*$/.test(buried) || buried.length !== cols * rows ||
+        typeof outcrops !== "string" || !/^[012]*$/.test(outcrops) || outcrops.length !== cols * rows) throw new SaveError(SAVE_DAMAGED);
     const tiles = [...terrain].map((c, i) => {
       if (!TERRAIN_CHARS[c]) throw new SaveError(SAVE_DAMAGED);
       return { col: i % cols, row: Math.floor(i / cols), terrain: TERRAIN_CHARS[c], building: null };
@@ -101,7 +103,7 @@ function restore(json) {
       if (!tiles[i] || !building || !BUILDINGS[building.type]) throw new SaveError(SAVE_DAMAGED);
       tiles[i].building = building;
     }
-    return { ...rest, cols, rows, tiles, fog: [...fog].map(Number), buried: [...buried].map(Number) };
+    return { ...rest, cols, rows, tiles, fog: [...fog].map(Number), buried: [...buried].map(Number), outcrops: [...outcrops].map(Number) };
   });
   const { events, specs, climate } = missionConfig(mission);
   state = {

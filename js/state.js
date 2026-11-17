@@ -115,7 +115,7 @@ function missionConfig(mission) {
 // from the mission's own generator, COLS × ROWS.
 function createSite(rng, map) {
   const tiles = createTiles(rng, map, COLS, ROWS);
-  return { id: "home", cols: COLS, rows: ROWS, tiles, features: [], buried: new Array(tiles.length).fill(0), iceZones: [] };
+  return { id: "home", cols: COLS, rows: ROWS, tiles, features: [], buried: new Array(tiles.length).fill(0), iceZones: [], outcrops: new Array(tiles.length).fill(0) };
 }
 
 // An outpost: a connected group of buildings on one site, with its own stores
@@ -135,6 +135,7 @@ function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
     powerCapacity: POWER_CAPACITY,
     tankCapacity: { methane: 0, lox: 0 },   // what its Propellant Tanks hold (step 21)
     kits: {},                  // building type → kits from Earth waiting to be built (step 23)
+    samples: {},               // site index → samples kept here (step 23)
     efficiency: 1,             // power-limited operating fraction
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
@@ -230,6 +231,7 @@ function mergeOutposts(target, other) {
   target.baseCapacity += other.baseCapacity;
   for (const [k, n] of Object.entries(other.kits || {})) target.kits[k] = (target.kits[k] || 0) + n;
   other.kits = {};
+  moveAllSamples(other, target);
   for (const m of state.crewMembers) if (m.location.kind === "outpost" && m.location.outpost === other.id) m.location.outpost = target.id;
   other.mergedInto = target.id;
   other.rates = {};
