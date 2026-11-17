@@ -93,6 +93,8 @@ test("a survey maps only discovered ground in range, turns buried ice to ice, an
 test("an extractor on buried ice gets the ice bonus only once it's surveyed", () => {
   const { sim, v, site, spot } = surveyor();
   assert.ok(buildNow(sim, "water", spot));
+  // Nobody was at home, so Watney stepped out to build it; back aboard to survey.
+  assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
   const { outpost } = home(sim);
   assert.equal(sim.outputMultiplier(outpost, spot), 1, "unsurveyed: a regolith rate");
   assert.equal(sim.act({ kind: "survey", vehicle: 0 }), null);

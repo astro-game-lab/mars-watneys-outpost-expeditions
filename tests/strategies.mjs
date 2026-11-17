@@ -178,7 +178,7 @@ export const STRATEGIES = {
     const haul = () => [
       { until: (sim) => sim.state.outposts[1].resources.water >= 120 },
       { load: { water: 120 } }, { board: 1 }, { drive: "home" },
-      { unload: { water: 120 } }, { fill: { food: 40, oxygen: 40, water: 15 } }, { drive: camp }, { leave: 1 },
+      { unload: { water: 110 } }, { fill: { food: 40, oxygen: 40, water: 15 } }, { drive: camp }, { leave: 1 },   // the camp may have drunk some of it while docked
       { unload: { food: 25, oxygen: 15 } },   // less than was loaded: the rest is for the trips
     ];
     return {

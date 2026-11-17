@@ -483,13 +483,27 @@ function build(site, type, t) {
   if (buildBlocker(site, type, t)) return false;
   const near = outpostsNear(site, t);
   let outpost = near[0];
+  const founder = outpost ? null : foundingRover(site, t);
   if (outpost) spend(outpost, BUILDINGS[type].cost);
-  else outpost = foundOutpost(site, t, type, foundingRover(site, t));
+  else outpost = foundOutpost(site, t, type, founder);
   t.building = makeBuilding(type);
   addOutpostTile(outpost, tileIndex(site, t));
   for (const other of near.slice(1)) mergeOutposts(outpost, other);   // it joins them into one
   startJob(t, "construct", BUILDINGS[type].work);   // a construction site until the crew finish it
+  stepOutToBuild(site, t, outpost, founder);
   return true;
+}
+
+// Nobody at the outpost to do the work, but crew in a rover beside it (the one
+// that founded it, or one docked there): the first of them steps out to build
+// it, and stays, living off the outpost and the rovers docked at it.
+function stepOutToBuild(site, t, outpost, founder) {
+  if (crewAt(outpost).length) return;
+  const v = founder || dockedAt(outpost).find((x) => crewIn(x).length);
+  if (!v) return;
+  const m = crewIn(v)[0];
+  m.location = { kind: "outpost", outpost: outpost.id };
+  emit(`${m.name} stepped out of the rover to build the ${BUILDINGS[t.building.type].name}.`, "", { site: state.sites.indexOf(site), tile: tileIndex(site, t) });
 }
 
 // Reason a construction site can't be cancelled, or null if it can.

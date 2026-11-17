@@ -118,8 +118,10 @@ test("crew move between outposts by rover, and each outpost's stores are its own
   const { sim, v, site, spot } = outThere();
   assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "solar" }), null);
   const camp = sim.state.outposts[1];
-  assert.equal(sim.act({ kind: "leave", vehicle: 0, member: 0 }), null);
+  // With nobody at the new outpost, the driver stepped out to build it.
+  assert.equal(sim.state.crewMembers[0].location.kind, "outpost");
   assert.equal(sim.state.crewMembers[0].location.outpost, camp.id);
+  assert.equal(sim.crewIn(v).length, 0);
   assert.equal(sim.act({ kind: "unload", vehicle: 0, resource: "water", amount: 25 }), null);
   while (v.jobs.length) steps(sim, 1);
   assert.ok(camp.resources.water > 20, `the camp's water: ${camp.resources.water}`);
@@ -172,6 +174,8 @@ test("found, unload, drive home with cargo: a save mid-haul carries on exactly",
   const run = (saveAt) => {
     const { sim, v, site, spot } = outThere();
     assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "solar" }), null);
+    // The driver stepped out to build it; back aboard for the haul home.
+    assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
     // Head home along the explored swath, past the outpost's edge.
     const homeEdge = site.tiles.find((t) => sim.isDiscovered(site, t) && !t.building && sim.outpostNear(site, t) === home(sim).outpost &&
       !sim.routeBlocker(v, site, t));
@@ -185,4 +189,35 @@ test("found, unload, drive home with cargo: a save mid-haul carries on exactly",
     return sim.canonicalJson(played);
   };
   assert.equal(run(40), run(-1));
+});
+
+test("building beside a crewed rover with nobody outside steps one crew member out to build it", () => {
+  const { sim, v, site, spot } = outThere();
+  const two = sim.addCrewMember(home(sim).outpost);
+  two.location = { kind: "vehicle", vehicle: v.id };
+  const said = [];
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "solar" }), null);
+  said.push(...sim.state.outbox.map((m) => m.text || ""));
+  const camp = sim.state.outposts[1];
+  assert.deepEqual([...sim.crewAt(camp).map((m) => m.name)], ["Watney"], "one steps out, the first aboard");
+  assert.deepEqual([...sim.crewIn(v).map((m) => m.name)], [two.name], "the other stays aboard");
+  assert.ok(said.some((t) => /Watney stepped out of the rover to build the Solar Array/.test(t)), said.join(" | "));
+  // They build it, and stay: a second building beside the outpost steps nobody else out.
+  while (spot.building.construct > 0) steps(sim, 1);
+  assert.equal(sim.crewAt(camp).length, 1);
+  camp.resources.materials = 100;
+  const next = sim.neighbors(site, spot).find((t) => !sim.buildBlocker(site, "solar", t) && sim.outpostNear(site, t) === camp);
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, next), type: "solar" }), null);
+  assert.equal(sim.crewIn(v).length, 1);
+});
+
+test("crew at an outpost with empty stores breathe from the rover docked there", () => {
+  const { sim, v, site, spot } = outThere();
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "solar" }), null);
+  const camp = sim.state.outposts[1], w = sim.state.crewMembers[0];
+  const o2 = v.cargo.oxygen;
+  steps(sim, 20);
+  assert.equal(camp.resources.oxygen, 0);
+  assert.ok(v.cargo.oxygen < o2, `the rover's oxygen: ${o2} → ${v.cargo.oxygen}`);
+  assert.equal(w.health, sim.maxHealth(w), "unharmed");
 });

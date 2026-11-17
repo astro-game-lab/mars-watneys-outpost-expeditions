@@ -72,6 +72,12 @@ they relied on has moved.
 
 ### Changed
 
+- A rover docked at an outpost shares its water, food and oxygen with it: once the
+  outpost's own run out, its crew and buildings draw on the rover's cargo. The HUD shows
+  what's aboard beside the outpost's stock. So a crew member who steps out to found an
+  outpost breathes, drinks and eats from the rover until the stores are unloaded.
+- Building where nobody is outside, beside a rover with crew aboard, steps one of them
+  out to build it; they stay at the outpost afterwards.
 - While choosing where to drive, explored tiles the rover can't drive onto (rock,
   impassable ground, buildings, other rovers) are tinted red.
 - A rover's hold is twice as big, 2 000 instead of 1 000, and the rover panel loads and

@@ -216,14 +216,15 @@ function updateHud() {
     const rate = hudRate(o, r.key);
     const status = resourceStatus(o, r.key);
     row.className = `res ${status}`;
+    const aboard = roverStock(o, r.key);   // in rovers docked here, drawn on once the outpost's runs out
     row.querySelector(".rval").textContent =
-      fmt(stock(o, r.key)) + (r.key === "power" ? `/${o.powerCapacity}` : "");
+      fmt(stock(o, r.key)) + (r.key === "power" ? `/${o.powerCapacity}` : "") + (aboard > 0.5 ? ` +${fmt(aboard)}🚙` : "");
     const rr = row.querySelector(".rrate");
     rr.textContent = fmtRate(rate);
     rr.className = `rrate ${rate < -0.001 ? "neg" : "pos"}`;
     const tl = timeLeft(o, r.key);
     row.querySelector(".rleft").textContent =
-      status !== "good" ? (stock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
+      status !== "good" ? (lifeStock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
   }
 
   const here = crewAt(o);

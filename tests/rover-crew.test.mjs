@@ -309,3 +309,46 @@ test("a transfer needs both rovers parked side by side, the crew member aboard, 
   b.route = null;
   assert.equal(sim.transferBlocker(a, b, w), null);
 });
+
+test("an outpost out of water, food or oxygen draws on the rovers docked at it", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  const { outpost } = home(sim);
+  sim.refreshFlows(outpost);
+  const k = ["food", "water", "oxygen"].find((x) => outpost.rates[x] < 0);
+  assert.ok(k, `something runs down at home: ${JSON.stringify(outpost.rates)}`);
+  const rate = -outpost.rates[k];
+  // Its own stock first: the rover's is untouched while there's some.
+  outpost.resources[k] = 1;
+  v.cargo[k] = 50;
+  steps(sim, 1);
+  assert.equal(v.cargo[k], 50);
+  // Empty: the rover makes up the shortfall, and nobody is harmed for it.
+  outpost.resources[k] = 0;
+  const w = watney(sim), h0 = w.health;
+  steps(sim, 10);
+  assert.equal(outpost.resources[k], 0);
+  assert.ok(Math.abs(50 - v.cargo[k] - 10 * rate * sim.SIM_STEP) < 1e-6, `${v.cargo[k]} left, ${rate}/s`);
+  assert.equal(w.health, sim.maxHealth(w), `${h0} → ${w.health}: unharmed, at the most their dose allows`);
+  assert.equal(sim.lifeStock(outpost, k), v.cargo[k]);
+  assert.equal(sim.resourceStatus(outpost, k) === "crit" && v.cargo[k] > rate * 20, false);
+});
+
+test("a rover away from the outpost doesn't feed it", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  const { outpost, site } = home(sim);
+  sim.refreshFlows(outpost);
+  const k = ["food", "water", "oxygen"].find((x) => outpost.rates[x] < 0);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(act(sim, { kind: "board", vehicle: 0, member: 0 }), null);
+  const far = site.tiles.filter((t) => sim.isDiscovered(site, t) && !sim.routeBlocker(v, site, t))
+    .sort((a, b) => sim.hexDistance(b, sim.vehicleTile(v)) - sim.hexDistance(a, sim.vehicleTile(v)))[0];
+  assert.equal(act(sim, { kind: "drive", vehicle: 0, site: 0, tile: sim.tileIndex(site, far) }), null);
+  while (v.route) steps(sim, 1);
+  assert.equal(sim.roverStock(outpost, k), 0);
+  const before = v.cargo[k];
+  outpost.resources[k] = 0;
+  steps(sim, 1);
+  assert.ok(before - v.cargo[k] <= sim.CREW_NEEDS[k] * sim.SIM_STEP + 1e-9, "only the crew aboard ate from it");
+});

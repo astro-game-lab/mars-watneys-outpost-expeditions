@@ -268,7 +268,7 @@ function computeFlows(outpost) {
     if (b.consumes.water && lv > 0) add(wDemand, t.building.priority, b.consumes.water * lv);
   }
   const wTotal = sumValues(wDemand);
-  const waterShare = outpost.resources.water <= 0.01 && crewWater + wTotal > wProd
+  const waterShare = lifeStock(outpost, "water") <= 0.01 && crewWater + wTotal > wProd
     ? allocate(Math.max(0, wProd - crewWater), wDemand) : fullShare();
   const level = (t) => {
     const lv = powerLevel(t);
@@ -334,7 +334,10 @@ function integrateStores(outpost, dt) {
   const res = outpost.resources;
   for (const r of RESOURCES) {
     if (r.key === "credits") continue;
-    res[r.key] = Math.max(0, res[r.key] + outpost.rates[r.key] * dt);
+    let next = res[r.key] + outpost.rates[r.key] * dt;
+    // Short of water, food or oxygen: the rovers docked here make it up.
+    if (next < 0 && LIFE_SUPPORT.includes(r.key)) next += drawFromRovers(outpost, r.key, -next);
+    res[r.key] = Math.max(0, next);
   }
   res.power = Math.min(outpost.powerCapacity, res.power);
 }
@@ -403,7 +406,7 @@ function updateGame() {
     const flows = flowsOf[i], res = o.resources;
     const harm = {};
     for (const k of ["water", "food", "oxygen"]) {
-      if (res[k] <= 0 && (flows.prod[k] || 0) < crewNeed(o, k)) {
+      if (lifeStock(o, k) <= 0 && (flows.prod[k] || 0) < crewNeed(o, k)) {
         harm[k] = k === "oxygen" ? 4 : 2;
         if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
       }
@@ -583,13 +586,13 @@ function tryCrewArrival() {
 // Seconds until an outpost runs out of a resource (Infinity if not falling).
 function timeLeft(outpost, key) {
   const rate = outpost.rates[key] || 0;
-  return rate < -0.001 ? stock(outpost, key) / -rate : Infinity;
+  return rate < -0.001 ? lifeStock(outpost, key) / -rate : Infinity;
 }
 
 // "good" | "warn" | "crit"
 function resourceStatus(outpost, key) {
   if (key === "materials" || key === "credits") return "good";
-  if (outpost.resources[key] <= 0.01 && (outpost.rates[key] || 0) < 0.001) return "crit";
+  if (lifeStock(outpost, key) <= 0.01 && (outpost.rates[key] || 0) < 0.001) return "crit";
   const tl = timeLeft(outpost, key);
   if (tl < 20) return "crit";
   if (tl < 60) return "warn";

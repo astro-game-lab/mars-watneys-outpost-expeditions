@@ -166,6 +166,39 @@ function suppliesLast(v, crew = 1) {
   return { lasts, first };
 }
 
+// ---------- Life support through the dock ----------
+// A docked rover is coupled to its outpost: once the outpost's own water,
+// food or oxygen runs out, the crew and buildings there draw on what the
+// rovers docked at it carry, lowest id first. So a crew member who steps out
+// beside a rover to found an outpost breathes the rover's oxygen.
+const LIFE_SUPPORT = ["water", "food", "oxygen"];
+
+function dockedAt(outpost) {
+  return state.vehicles.filter((v) => dockOf(v) === outpost);
+}
+
+// What the rovers docked at an outpost carry of a life-support resource.
+function roverStock(outpost, k) {
+  if (!LIFE_SUPPORT.includes(k)) return 0;
+  return dockedAt(outpost).reduce((n, v) => n + (v.cargo[k] || 0), 0);
+}
+
+// An outpost's own stock plus its docked rovers'.
+const lifeStock = (outpost, k) => stock(outpost, k) + roverStock(outpost, k);
+
+// Take up to `amount` of a resource from the rovers docked at an outpost;
+// returns what was taken.
+function drawFromRovers(outpost, k, amount) {
+  let taken = 0;
+  for (const v of dockedAt(outpost)) {
+    if (taken >= amount) break;
+    const n = Math.min(v.cargo[k] || 0, amount - taken);
+    v.cargo[k] = (v.cargo[k] || 0) - n;
+    taken += n;
+  }
+  return taken;
+}
+
 // What the cargo lacks of ROVER.minSupply seconds of water, food and oxygen
 // for `crew` aboard, as [resource, amount short] pairs; empty when it's enough.
 function suppliesShort(v, crew) {
