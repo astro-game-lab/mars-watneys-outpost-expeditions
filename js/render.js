@@ -166,17 +166,23 @@ function drawBackground(w, h) {
   ctx.fillRect(0, 0, w, h);
   const img = backgroundOf(focusSite());
   if (!img.complete || !img.naturalWidth) return;
+  const r = backgroundRect(img, w, h);
+  ctx.drawImage(img, r.x, r.y, r.w, r.h);
+}
+
+// Where the focused site's background image lies on screen. A site's image
+// covers the map plus SITE_BAND_M of ground round it, and scrolls with it; a
+// mission's own map has no band; a map that can't pan has the image cover the
+// screen.
+function backgroundRect(img, w, h) {
   if (!pannable()) {
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    return;
+    return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh };
   }
-  // A site's image covers the map plus SITE_BAND_M of ground round it; a
-  // mission's own map has no band.
   const m = siteMapSize();
   const band = Object.hasOwn(SITES, focusSite().id) ? (SITE_BAND_M / SITE_TILE_M) * Math.sqrt(3) * view.size : 0;
-  ctx.drawImage(img, -view.x - band, -view.y - band, m.w + 2 * band, m.h + 2 * band);
+  return { x: -view.x - band, y: -view.y - band, w: m.w + 2 * band, h: m.h + 2 * band };
 }
 
 // Building sprites pre-rasterised to bitmaps at the tile size,
@@ -341,13 +347,20 @@ function drawChunk(entry, site, cx, cy, b) {
 }
 
 // ---------- Fog ----------
-// One mask per site at a sixteenth of the map's size, black where it's
-// fogged, rebuilt only when the fog changes. Drawn over the whole map each
-// frame, scaled up with smoothing, it darkens the background under the fog
-// and gives its edge a soft fall-off, with no seams between chunks and no
-// filters, so it looks the same in every browser.
-const FOG_ALPHA = 0.65;   // the background shows at about a third of its brightness
+// Unexplored ground is a thin grey veil over the site's orbital image: the
+// image shows through, just dimmed a little. Where it lies comes from one mask
+// per site at a sixteenth of the map's size, opaque where it's fogged, rebuilt
+// only when the fog changes; scaled up with smoothing, it gives the fog a soft
+// edge, with no seams between chunks.
 const FOG_MASK_SCALE = 1 / 16;
+const FOG_COLOR = "rgb(60, 56, 54)";   // a dark grey
+const FOG_OPACITY = 0.1;
+// The fog's colour cut to the mask, over the map and its band: rebuilt when
+// the fog changes, and drawn each frame with one scaled drawImage.
+// `fadeImage` is the same for ground just revealed.
+const fogImage = { canvas: document.createElement("canvas"), key: "" };
+const fadeImage = { canvas: document.createElement("canvas"), key: "" };
+
 const fogMask = { canvas: document.createElement("canvas"), site: null, key: "" };
 // Ground just revealed fades in: the part of the old mask the new one no
 // longer covers, drawn over it, fading out over FOG_FADE_MS.
@@ -407,15 +420,33 @@ function drawFog(site) {
       }
     }
   }
+  const cut = (into, mask, key) => {
+    if (into.key === key) return;
+    into.key = key;
+    const cv = into.canvas;
+    cv.width = mask.width;
+    cv.height = mask.height;
+    const c = cv.getContext("2d");
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.drawImage(mask, 0, 0);
+    c.globalCompositeOperation = "source-in";   // the mask's shape, in the fog's colour
+    c.fillStyle = FOG_COLOR;
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = "source-over";
+  };
+  cut(fogImage, fogMask.canvas, `${fogMask.key}|${site.id}`);
+  const mx = -view.x - band - pad / k, my = -view.y - band - pad / k;
   ctx.save();
-  ctx.globalAlpha = FOG_ALPHA;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(fogMask.canvas, -view.x - band - pad / k, -view.y - band - pad / k, fogMask.canvas.width / k, fogMask.canvas.height / k);
+  ctx.globalAlpha = FOG_OPACITY;
+  ctx.drawImage(fogImage.canvas, mx, my, fogImage.canvas.width / k, fogImage.canvas.height / k);
   const fade = (performance.now() - fogFade.start) / FOG_FADE_MS;
   if (fade < 1 && fogFade.canvas.width === fogMask.canvas.width) {
-    ctx.globalAlpha = FOG_ALPHA * (1 - fade);
-    ctx.drawImage(fogFade.canvas, -view.x - band - pad / k, -view.y - band - pad / k, fogFade.canvas.width / k, fogFade.canvas.height / k);
+    cut(fadeImage, fogFade.canvas, `${fogMask.key}|${site.id}|${fogFade.start}`);
+    ctx.globalAlpha = FOG_OPACITY * (1 - fade);
+    ctx.drawImage(fadeImage.canvas, mx, my, fadeImage.canvas.width / k, fadeImage.canvas.height / k);
   }
   ctx.restore();
 }
