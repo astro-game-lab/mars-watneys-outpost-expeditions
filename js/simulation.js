@@ -146,7 +146,11 @@ function updateWork(outpost, dt) {
   const jobs = pendingJobs(outpost);
   const crew = crewAt(outpost).filter((m) => !m.retired);   // retired crew wait for a flight home
   for (const m of crewAt(outpost)) if (m.retired) m.job = null;
+  // A free crew member, after every building's jobs, samples an outcrop
+  // beside the outpost (step 23, js/vehicles.js).
+  const sampler = outpost.sampling && crew.length > jobs.length ? crew[jobs.length] : null;
   crew.forEach((m, i) => {
+    if (m === sampler) return outpostSamplingStep(outpost, m, dt);
     const job = jobs[i];
     m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
     if (!job) return;

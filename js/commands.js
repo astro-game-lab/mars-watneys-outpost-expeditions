@@ -109,6 +109,11 @@ const COMMANDS = {
     blocker: (c, site, t, v) => sampleBlocker(v, site, t),
     apply: (c, site, t, v) => sample(v, site, t),
   },
+  // An outcrop beside an outpost, sampled by its crew on foot.
+  "sample-here": {
+    blocker: (c, site, t) => outpostSampleBlocker(site, t),
+    apply: (c, site, t) => outpostSample(site, t),
+  },
   survey: {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => surveyBlocker(v),

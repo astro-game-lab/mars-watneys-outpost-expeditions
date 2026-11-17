@@ -136,6 +136,7 @@ function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
     tankCapacity: { methane: 0, lox: 0 },   // what its Propellant Tanks hold (step 21)
     kits: {},                  // building type → kits from Earth waiting to be built (step 23)
     samples: {},               // site index → samples kept here (step 23)
+    sampling: null,            // null, or { tile, work, total }: crew sampling an outcrop beside it
     efficiency: 1,             // power-limited operating fraction
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
@@ -521,6 +522,8 @@ function buildBlocker(site, type, t) {
   }
   if (!canPlaceOn(site, t)) return "Must be next to an outpost, or next to a crewed rover";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
+  // An outcrop is rock worth sampling: nothing but a Mine goes over it until it's sampled.
+  if (t && site.outcrops && site.outcrops[tileIndex(site, t)] === 1 && type !== "mine") return "An outcrop: sample it before building over it, or put a Mine there";
   const ground = padGroundBlocker(type, t);
   if (ground) return ground;
   const plume = padNeighbourBlocker(site, type, t);

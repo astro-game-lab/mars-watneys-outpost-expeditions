@@ -684,6 +684,7 @@ function samplingStep(v, site, dt) {
   if (v.sampling.work >= TIME_EPS) return;
   const i = v.sampling.tile;
   v.sampling = null;
+  if (site.outcrops[i] !== 1) return;   // the outpost's crew got there first
   site.outcrops[i] = 2;
   v.samples[v.site] = (v.samples[v.site] || 0) + SAMPLE.yield;
   emit(`${SAMPLE.yield} samples taken from the outcrop, sealed and stowed.`, "good", { site: v.site, tile: i });
@@ -704,4 +705,46 @@ function analyseSamples(outpost, dt) {
     state.credits += n * LAB_SAMPLE_CREDITS;
     state.creditsEarned += n * LAB_SAMPLE_CREDITS;
   }
+}
+
+// Sampling from an outpost (step 23): an outcrop beside one of its buildings,
+// or under its Mine, with crew there. One free crew member walks out and
+// takes the samples, into the outpost's store.
+
+// The outposts an outcrop tile is part of or beside, lowest id first.
+function outpostsAtOutcrop(site, t) {
+  const own = outpostOf(site, t);
+  return [...(own ? [own] : []), ...outpostsNear(site, t)].filter((o, i, all) => all.indexOf(o) === i).sort((a, b) => a.id - b.id);
+}
+
+function outpostSampleBlocker(site, t) {
+  if (!t) return "No such tile";
+  const i = tileIndex(site, t);
+  if (!isDiscovered(site, t) || !site.outcrops || site.outcrops[i] === 0) return "There's no outcrop there";
+  if (site.outcrops[i] === 2) return "Already sampled";
+  const near = outpostsAtOutcrop(site, t);
+  if (!near.length) return "It has to be next to an outpost";
+  const o = near.find((x) => crewAt(x).some((m) => !m.retired));
+  if (!o) return "Nobody's at the outpost to go out and sample it";
+  if (o.sampling) return "The crew are already sampling an outcrop";
+  return null;
+}
+
+function outpostSample(site, t) {
+  if (outpostSampleBlocker(site, t)) return false;
+  const o = outpostsAtOutcrop(site, t).find((x) => crewAt(x).some((m) => !m.retired));
+  o.sampling = { tile: tileIndex(site, t), work: SAMPLE.work, total: SAMPLE.work };
+  return true;
+}
+
+function outpostSamplingStep(outpost, m, dt) {
+  const site = siteOf(outpost), s = outpost.sampling;
+  m.job = { tile: { site: outpost.site, index: s.tile }, kind: "sample" };
+  s.work = Math.max(0, s.work - dt);
+  if (s.work >= TIME_EPS) return;
+  outpost.sampling = null;
+  if (site.outcrops[s.tile] !== 1) return;   // a rover got there first
+  site.outcrops[s.tile] = 2;
+  outpost.samples[outpost.site] = (outpost.samples[outpost.site] || 0) + SAMPLE.yield;
+  emit(`${m.name} brought ${SAMPLE.yield} samples in from the outcrop.`, "good", { site: outpost.site, tile: s.tile });
 }

@@ -526,6 +526,7 @@ function drawPanel() {
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
+      ${t.building.type === "mine" ? outcropNote(t) : ""}
       ${outputControl(t)}
       ${priorityControl(t)}
       ${whyToggle(b.why)}
@@ -568,9 +569,19 @@ function drawPanel() {
 function surveyNote(t) {
   const site = focusSite();
   const out = site.outcrops ? site.outcrops[tileIndex(site, t)] : 0;
-  const outcrop = !out ? "" : out === 2 ? `<div class="ocost">🪨 Outcrop: sampled.</div>`
-    : `<div class="ocost">🪨 Outcrop: layered rock worth sampling. Park a crewed rover beside it and take samples.</div>`;
-  return outcrop + groundNote(t);
+  return outcropNote(t) + groundNote(t);
+}
+
+// An outcrop's note, and its Take samples button when an outpost's crew can.
+function outcropNote(t) {
+  const site = focusSite(), out = site.outcrops ? site.outcrops[tileIndex(site, t)] : 0;
+  if (!out) return "";
+  if (out === 2) return `<div class="ocost">🪨 Outcrop: sampled.</div>`;
+  const s = site.outcrops && outpostsAtOutcrop(site, t).find((o) => o.sampling && o.sampling.tile === tileIndex(site, t));
+  const blocker = outpostSampleBlocker(site, t);
+  return `<div class="opt"><div class="orow"><b>🪨 Outcrop</b>` +
+    (s ? `<span class="bonus">🧪 being sampled</span>` : `<button data-act="sample-here" ${blocker ? "disabled" : ""} title="${blocker || `Take ${SAMPLE.yield} samples: ${SAMPLE.work}s of crew time`}">🧪 Take samples</button>`) +
+    `</div><div class="ocost">Layered rock worth sampling. Crew at an outpost beside it can walk out; a crewed rover parked beside it can too.</div></div>`;
 }
 
 function groundNote(t) {

@@ -95,3 +95,51 @@ test("a working Science Lab analyses its outpost's samples for credits", () => {
   assert.ok(Math.abs(outpost.samples[0] - (1 - labs * sim.LAB_SAMPLES)) < 1e-9);
   assert.ok(Math.abs(sim.state.credits - credits - labs * sim.LAB_SAMPLES * sim.LAB_SAMPLE_CREDITS) < 1e-9);
 });
+
+// An outcrop on an empty tile beside the home outpost.
+function outcropAtHome() {
+  const sim = roverWorld(loadSim, { open: true });
+  const { site, outpost } = home(sim);
+  const t = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) && sim.outpostNear(site, x) === outpost &&
+    !sim.buildBlocker(site, "solar", x));
+  site.outcrops[sim.tileIndex(site, t)] = 1;
+  return { sim, site, outpost, t };
+}
+
+test("nothing but a Mine is built over an unsampled outcrop", () => {
+  const { sim, site, t } = outcropAtHome();
+  assert.equal(sim.buildBlocker(site, "habitat", t), "An outcrop: sample it before building over it, or put a Mine there");
+  assert.equal(sim.buildBlocker(site, "solar", t), "An outcrop: sample it before building over it, or put a Mine there");
+  assert.equal(sim.buildBlocker(site, "mine", t), null);
+  site.outcrops[sim.tileIndex(site, t)] = 2;
+  assert.equal(sim.buildBlocker(site, "solar", t), null, "once sampled, it's ordinary ground");
+});
+
+test("crew at an outpost beside an outcrop walk out and sample it, into the outpost's store", () => {
+  const { sim, site, outpost, t } = outcropAtHome();
+  assert.equal(sim.act({ kind: "sample-here", site: 0, tile: sim.tileIndex(site, t) }), null);
+  assert.equal(sim.outpostSampleBlocker(site, t), "The crew are already sampling an outcrop");
+  // Step until the job's done (the Lab starts analysing the samples straight after).
+  for (let i = 0; i < 1000 && outpost.sampling; i++) steps(sim, 1);
+  assert.ok(Math.abs(outpost.samples[0] - sim.SAMPLE.yield) < 0.01, `${outpost.samples[0]}`);
+  assert.equal(site.outcrops[sim.tileIndex(site, t)], 2);
+  assert.equal(outpost.sampling, null);
+});
+
+test("an outcrop under a Mine can be sampled from its outpost", () => {
+  const { sim, site, outpost, t } = outcropAtHome();
+  assert.ok(sim.build(site, "mine", t));
+  assert.equal(sim.outpostSampleBlocker(site, t), null);
+  assert.equal(sim.outpostSample(site, t), true);
+  assert.ok(outpost.sampling);
+});
+
+test("sampling from an outpost needs it beside the outcrop, with crew there", () => {
+  const { sim, site, outpost, t } = outcropAtHome();
+  const far = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building && !sim.outpostNear(site, x) && !sim.outpostOf(site, x));
+  site.outcrops[sim.tileIndex(site, far)] = 1;
+  assert.equal(sim.outpostSampleBlocker(site, far), "It has to be next to an outpost");
+  for (const m of sim.state.crewMembers) m.location = { kind: "vehicle", vehicle: 0 };
+  assert.equal(sim.outpostSampleBlocker(site, t), "Nobody's at the outpost to go out and sample it");
+  assert.ok(outpost);
+});

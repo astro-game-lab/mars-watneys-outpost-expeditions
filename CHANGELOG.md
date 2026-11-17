@@ -14,7 +14,9 @@ they relied on has moved.
 ### Added
 
 - Outcrops and samples. Every site has outcrops (🪨) to find, most at Mawrth Vallis and
-  Oxia Planum. A crewed rover parked beside one takes samples from it, once. Samples
+  Oxia Planum. A crewed rover parked beside one takes samples from it, once, and so do
+  crew walking out from an outpost beside it (*Take samples* in its panel). Nothing but a
+  Mine can be built over an outcrop until it's sampled. Samples
   remember the site they came from; rovers, ships and outposts carry them (*+all* /
   *−all*); a Science Lab analyses them for credits, and the station buys them for
   Earth's labs, paying more for samples from several sites.
