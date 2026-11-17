@@ -65,7 +65,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .kv span:last-child { text-align: right; }
 .bar { height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 4px; overflow: hidden; margin: 3px 0 2px; }
 #roster { margin: 4px 0 2px; }
-.crew-row { display: grid; grid-template-columns: 74px 1fr 30px; gap: 6px; align-items: center; font-size: 12px; }
+.crew-row { display: grid; grid-template-columns: 88px 1fr 30px; gap: 6px; align-items: center; font-size: 12px; }
 .crew-row .cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crew-row .cval { text-align: right; }
 .crew-row .bar { position: relative; margin: 2px 0; }
