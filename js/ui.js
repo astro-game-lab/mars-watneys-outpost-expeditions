@@ -224,7 +224,7 @@ function updateHud() {
     rr.className = `rrate ${rate < -0.001 ? "neg" : "pos"}`;
     const tl = timeLeft(o, r.key);
     row.querySelector(".rleft").textContent =
-      status !== "good" ? (lifeStock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
+      status !== "good" ? (sharedStock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
   }
 
   const here = crewAt(o);
@@ -636,12 +636,9 @@ function roverCargoHtml(v) {
         <button data-act="cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
       </span></div>`;
   });
-  const jobs = v.jobs.map((j) => `<div class="ocost">${j.kind === "load" ? "Loading" : "Unloading"} ${fmt(j.amount)} ${RES_NAME[j.resource].toLowerCase()} · ` +
-    `${Math.floor(100 * (1 - j.work / j.total))}% · ${j.working ? `by ${j.working}` : "waiting for a free crew member"}</div>`);
   return `<div class="opt"><div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(ROVER.hold)}${crewIn(v).length ? ` (${crewIn(v).length * ROVER.seatHold} for seats)` : ""}</span></div>
     <div class="bar"><div class="fill ${pct > 95 ? "warn" : ""}" style="width:${pct}%"></div></div>
-    ${rows.join("")}${jobs.join("")}
-    ${v.jobs.length ? `<div class="actions"><button data-act="cancel-cargo">Cancel loading</button></div>` : ""}
+    ${rows.join("")}
     ${dock ? "" : `<div class="ocost">Park next to an outpost's building to load or unload.</div>`}</div>`;
 }
 
@@ -723,7 +720,7 @@ let previewCache = { key: "", plan: null };
 function previewPlan(v, t) {
   const site = focusSite();
   const key = `${v.id}|${v.tile}|${!!v.route}|${Math.floor(v.charge)}|${tileIndex(site, t)}|${state.outposts.map((o) => o.tiles.length).join(",")}` +
-    `|${crewIn(v).length}|${v.jobs.length}|${Object.values(v.cargo).map(Math.floor).join(",")}|${exploredShare(site)}`;
+    `|${crewIn(v).length}|${Object.values(v.cargo).map(Math.floor).join(",")}|${exploredShare(site)}`;
   if (previewCache.key !== key) previewCache = { key, plan: planRoute(v, site, t) };
   return previewCache.plan;
 }
@@ -738,7 +735,7 @@ function updatePanelLive() {
 // The command layer refuses actions where nobody's there (presenceBlocker()
 // in js/commands.js). The panel says so up front: a banner, and every action
 // greyed out with the reason. Looking, explaining and renaming stay open.
-const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer"];  // a transfer is acted on by the crew moving, wherever the panel is
+const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer", "cargo"];  // a transfer is acted on by the crew moving, wherever the panel is
 
 function viewOnlyReason() {
   if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
@@ -916,7 +913,6 @@ function roverAction(action, btn) {
     : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }
     : action === "transfer" ? { kind: "transfer", vehicle: Number(btn.dataset.from), to: Number(btn.dataset.to), member: Number(btn.dataset.key) }
     : action === "cargo" ? { kind: btn.dataset.kind, vehicle: v.id, resource: btn.dataset.key, amount: amount(btn.dataset.key) }
-    : action === "cancel-cargo" ? { kind: "cancel-cargo", vehicle: v.id }
     : null;
   if (!command) return;
   const refused = act(command);

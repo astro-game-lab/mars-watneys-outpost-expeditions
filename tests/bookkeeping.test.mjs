@@ -15,15 +15,13 @@ const { MISSIONS, RESOURCES, SIM_STEP } = loadSim();
 
 for (const m of MISSIONS) {
   test(`${m.name}: resources follow the rates`, () => {
-    let before, jobsBefore, checked = 0;
+    let before, aboard, checked = 0;
     play({
       mission: m.id, seed: m.seed ?? 7, moves: STRATEGIES[m.id].win, maxTicks: 6000,
       override: { events: null },
-      beforeStep: (sim) => { before = stores(sim); jobsBefore = sim.state.vehicles.reduce((n, v) => n + v.jobs.length, 0); },
+      beforeStep: (sim) => { before = stores(sim); aboard = Object.fromEntries(RESOURCES.map(({ key }) => [key, sim.roverStock(home(sim).outpost, key)])); },
       afterStep: (sim) => {
         const { state } = sim;
-        // A load or unload finishing moves stores outright, outside the rates.
-        if (state.vehicles.reduce((n, v) => n + v.jobs.length, 0) !== jobsBefore) return;
         const { outpost } = home(sim);
         const after = stores(sim);
         for (const { key } of RESOURCES) {
@@ -31,6 +29,9 @@ for (const m of MISSIONS) {
           const rate = key === "credits"
             ? state.outposts.reduce((sum, o) => sum + o.rates.credits, 0)
             : outpost.rates[key];
+          // Run short, an outpost draws on the rovers docked at it instead of
+          // stopping at zero: that step is outside this check.
+          if (before[key] + rate * SIM_STEP < 0 && aboard[key] > 0) continue;
           let expected = Math.max(0, before[key] + rate * SIM_STEP);
           if (key === "power") expected = Math.min(outpost.powerCapacity, expected);
           assert.equal(after[key], expected, `${key} on tick ${state.tick}`);

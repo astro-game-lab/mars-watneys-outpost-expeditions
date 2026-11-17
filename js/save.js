@@ -25,7 +25,7 @@
 // 9: outposts' names, merges and built-in batteries; sites' features (step 16).
 // 10: sites' discoveries and visited points of interest (step 17).
 // 11: sites' buried ice and ice zones; rovers' surveys (step 18).
-const SAVE_FORMAT = 11;
+const SAVE_FORMAT = 12;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

@@ -264,8 +264,14 @@ function setStock(outpost, k, v) {
   if (k === "credits") state.credits = v;
   else outpost.resources[k] = v;
 }
+// Spend from the outpost's own stores first, then from the rovers docked at
+// it (js/vehicles.js): their cargo counts as the outpost's.
 function spend(outpost, cost) {
-  for (const [k, v] of Object.entries(cost)) setStock(outpost, k, Math.max(0, stock(outpost, k) - v));
+  for (const [k, v] of Object.entries(cost)) {
+    const own = Math.min(stock(outpost, k), v);
+    setStock(outpost, k, Math.max(0, stock(outpost, k) - v));
+    if (v > own) drawFromRovers(outpost, k, v - own);
+  }
 }
 function addStock(outpost, k, v) {
   setStock(outpost, k, stock(outpost, k) + v);
@@ -420,7 +426,7 @@ function setPriority(site, t, priority) {
 // for that. Spending clamps at zero, so the sliver never shows.
 const AFFORD_TOLERANCE = 1e-9;
 function canAffordCost(outpost, cost) {
-  return Object.entries(cost).every(([k, v]) => stock(outpost, k) >= v * (1 - AFFORD_TOLERANCE));
+  return Object.entries(cost).every(([k, v]) => sharedStock(outpost, k) >= v * (1 - AFFORD_TOLERANCE));
 }
 
 // Reason a building can't be reinforced, or null if it can.

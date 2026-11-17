@@ -72,6 +72,12 @@ they relied on has moved.
 
 ### Changed
 
+- Loading and unloading a rover are instant and need no crew: a robotic rover loads and
+  unloads itself at a dock. The loading queue and *Cancel loading* are gone, and so is the
+  tip about cargo waiting for crew.
+- Everything a docked rover carries counts as its outpost's, materials included:
+  buildings, reinforcing and the crew draw on the hold once the outpost's own stores run
+  out. Drive out with materials, park, and build an outpost straight out of the hold.
 - A rover docked at an outpost shares its water, food and oxygen with it: once the
   outpost's own run out, its crew and buildings draw on the rover's cargo. The HUD shows
   what's aboard beside the outpost's stock. So a crew member who steps out to found an

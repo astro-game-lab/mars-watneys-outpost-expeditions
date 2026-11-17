@@ -131,12 +131,6 @@ function pendingJobs(outpost) {
       if (JOB_FIELD[kind] && t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: outpost.site, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
     });
   }
-  // Loading and unloading rovers docked here (js/vehicles.js).
-  const cargoRank = JOB_ORDER.indexOf("cargo");
-  for (const v of state.vehicles) {
-    if (!v.jobs.length || dockOf(v) !== outpost) continue;
-    for (const j of v.jobs) jobs.push({ vehicle: v, cargo: j, site: outpost.site, tile: v.tile, kind: j.kind, rank: cargoRank, seq: j.seq });
-  }
   return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile);
 }
 
@@ -150,18 +144,9 @@ function beingWorked(b, kind) {
 function updateWork(outpost, dt) {
   for (const t of buildings(outpost)) t.building.working = null;
   const jobs = pendingJobs(outpost);
-  for (const job of jobs) if (job.vehicle) job.cargo.working = null;
   const crew = crewAt(outpost);
   crew.forEach((m, i) => {
     const job = jobs[i];
-    if (job && job.vehicle) {   // loading or unloading a rover
-      m.job = { vehicle: job.vehicle.id, kind: job.kind };
-      const j = job.cargo;
-      j.working = m.name;
-      j.work = Math.max(0, j.work - dt);
-      if (j.work < TIME_EPS) finishCargo(job.vehicle, j, m);
-      return;
-    }
     m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
     if (!job) return;
     const b = job.t.building, field = JOB_FIELD[job.kind];
@@ -268,7 +253,7 @@ function computeFlows(outpost) {
     if (b.consumes.water && lv > 0) add(wDemand, t.building.priority, b.consumes.water * lv);
   }
   const wTotal = sumValues(wDemand);
-  const waterShare = lifeStock(outpost, "water") <= 0.01 && crewWater + wTotal > wProd
+  const waterShare = sharedStock(outpost, "water") <= 0.01 && crewWater + wTotal > wProd
     ? allocate(Math.max(0, wProd - crewWater), wDemand) : fullShare();
   const level = (t) => {
     const lv = powerLevel(t);
@@ -335,8 +320,8 @@ function integrateStores(outpost, dt) {
   for (const r of RESOURCES) {
     if (r.key === "credits") continue;
     let next = res[r.key] + outpost.rates[r.key] * dt;
-    // Short of water, food or oxygen: the rovers docked here make it up.
-    if (next < 0 && LIFE_SUPPORT.includes(r.key)) next += drawFromRovers(outpost, r.key, -next);
+    // Short of something: the rovers docked here make it up.
+    if (next < 0 && Object.hasOwn(MASS, r.key)) next += drawFromRovers(outpost, r.key, -next);
     res[r.key] = Math.max(0, next);
   }
   res.power = Math.min(outpost.powerCapacity, res.power);
@@ -406,7 +391,7 @@ function updateGame() {
     const flows = flowsOf[i], res = o.resources;
     const harm = {};
     for (const k of ["water", "food", "oxygen"]) {
-      if (lifeStock(o, k) <= 0 && (flows.prod[k] || 0) < crewNeed(o, k)) {
+      if (sharedStock(o, k) <= 0 && (flows.prod[k] || 0) < crewNeed(o, k)) {
         harm[k] = k === "oxygen" ? 4 : 2;
         if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
       }
@@ -586,13 +571,13 @@ function tryCrewArrival() {
 // Seconds until an outpost runs out of a resource (Infinity if not falling).
 function timeLeft(outpost, key) {
   const rate = outpost.rates[key] || 0;
-  return rate < -0.001 ? lifeStock(outpost, key) / -rate : Infinity;
+  return rate < -0.001 ? sharedStock(outpost, key) / -rate : Infinity;
 }
 
 // "good" | "warn" | "crit"
 function resourceStatus(outpost, key) {
   if (key === "materials" || key === "credits") return "good";
-  if (lifeStock(outpost, key) <= 0.01 && (outpost.rates[key] || 0) < 0.001) return "crit";
+  if (sharedStock(outpost, key) <= 0.01 && (outpost.rates[key] || 0) < 0.001) return "crit";
   const tl = timeLeft(outpost, key);
   if (tl < 20) return "crit";
   if (tl < 60) return "warn";

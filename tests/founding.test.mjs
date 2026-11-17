@@ -42,9 +42,16 @@ test("a building beside a crewed rover founds a new outpost, paid for from the r
   assert.deepEqual({ ...home(sim).outpost.resources }, homeStores, "home pays nothing");
   assert.equal(o.name, "Outpost 2");
   assert.equal(sim.dockOf(v), o, "the rover is docked at its new outpost");
-  // The next building joins it, and is paid for from its own stores, which are empty.
+  // The next building joins it. Its own stores are empty, so it's paid for
+  // from the materials in the rover docked there.
   const next = sim.neighbors(site, spot).find((t) => !t.building && !sim.vehicleOn(site, t) && sim.outpostNear(site, t) === o);
-  assert.equal(sim.buildBlocker(site, "solar", next), "Not enough resources");
+  const left = v.cargo.materials;
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, next), type: "solar" }), null);
+  assert.equal(v.cargo.materials, left - sim.BUILDINGS.solar.cost.materials);
+  assert.equal(o.resources.materials, 0);
+  v.cargo.materials = 0;
+  const third = sim.neighbors(site, next).find((t) => !t.building && !sim.vehicleOn(site, t) && sim.outpostNear(site, t) === o);
+  assert.equal(sim.buildBlocker(site, "solar", third), "Not enough resources", "nothing left aboard either");
 });
 
 test("founding needs crew aboard, enough cargo, and a building that can stand on its own", () => {
@@ -123,7 +130,6 @@ test("crew move between outposts by rover, and each outpost's stores are its own
   assert.equal(sim.state.crewMembers[0].location.outpost, camp.id);
   assert.equal(sim.crewIn(v).length, 0);
   assert.equal(sim.act({ kind: "unload", vehicle: 0, resource: "water", amount: 25 }), null);
-  while (v.jobs.length) steps(sim, 1);
   assert.ok(camp.resources.water > 20, `the camp's water: ${camp.resources.water}`);
   steps(sim, 10 / sim.SIM_STEP);
   // Home has nobody now, so nobody drinks there; the camp's crew drink the camp's water.
@@ -220,4 +226,27 @@ test("crew at an outpost with empty stores breathe from the rover docked there",
   assert.equal(camp.resources.oxygen, 0);
   assert.ok(v.cargo.oxygen < o2, `the rover's oxygen: ${o2} → ${v.cargo.oxygen}`);
   assert.equal(w.health, sim.maxHealth(w), "unharmed");
+});
+
+test("park with one crew member and a hold of materials, and build an outpost straight out of it", () => {
+  const { sim, v, site, spot } = outThere();
+  v.cargo.materials = 400;
+  const w = sim.state.crewMembers[0];
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "habitat" }), null);
+  const camp = sim.state.outposts[1];
+  assert.equal(w.location.kind, "outpost", "stepped out to build it");
+  while (spot.building.construct > 0) steps(sim, 1);
+  // More buildings joined to it, paid from the hold, built by the same crew member.
+  let last = spot;
+  for (const type of ["solar", "battery"]) {
+    const t = sim.neighbors(site, last).find((x) => !sim.buildBlocker(site, type, x) && sim.outpostNear(site, x) === camp);
+    const before = v.cargo.materials;
+    assert.equal(sim.act({ kind: "build", ...at(sim, site, t), type }), null, type);
+    assert.equal(v.cargo.materials, before - sim.BUILDINGS[type].cost.materials, `${type} from the hold`);
+    while (t.building.construct > 0) steps(sim, 1);
+    last = t;
+  }
+  assert.equal(camp.resources.materials, 0, "nothing was unloaded");
+  assert.equal(sim.crewIn(v).length, 0);
+  assert.ok(w.health > 50, `alive and well on the rover's supplies: ${w.health}`);
 });

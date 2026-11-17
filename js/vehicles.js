@@ -11,8 +11,6 @@
 //     level,                   // the share of its charging power it got this step
 //     route,                   // null, or { target, path: [tile indices to enter], progress }
 //     cargo,                   // resource → units aboard (MASS weighs them)
-//     jobs,                    // loading and unloading waiting for crew at its dock:
-//                              //   { kind: "load" | "unload", resource, amount, work, total, seq, working }
 //     tempK,                   // the cabin's temperature
 //     radiation,               // exposure aboard, % (js/simulation.js)
 //     survey,                  // null, or { work, total }: a radar survey under way
@@ -66,7 +64,7 @@ function spawnVehicle(site, t) {
     id: state.vehicles.length, type: "rover",
     site: state.sites.indexOf(site), tile: tileIndex(site, t),
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
-    cargo: {}, jobs: [], tempK: SETPOINT_K, radiation: 0, survey: null,
+    cargo: {}, tempK: SETPOINT_K, radiation: 0, survey: null,
   };
   state.vehicles.push(v);
   return v;
@@ -89,13 +87,11 @@ function foundingRover(site, t) {
 // ---------- The hold ----------
 
 const cargoMass = (v) => Object.entries(v.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
-const pendingMass = (v, kind) => v.jobs.filter((j) => j.kind === kind).reduce((s, j) => s + j.amount * MASS[j.resource], 0);
-const pendingAmount = (v, kind, resource) => v.jobs.filter((j) => j.kind === kind && j.resource === resource).reduce((s, j) => s + j.amount, 0);
 
 // Game mass free in the hold: less the cargo, a seat for each crew member
 // aboard, and whatever is waiting to be loaded.
 function holdFree(v) {
-  return ROVER.hold - cargoMass(v) - crewIn(v).length * ROVER.seatHold - pendingMass(v, "load");
+  return ROVER.hold - cargoMass(v) - crewIn(v).length * ROVER.seatHold;
 }
 
 // ---------- Crew aboard ----------
@@ -166,25 +162,25 @@ function suppliesLast(v, crew = 1) {
   return { lasts, first };
 }
 
-// ---------- Life support through the dock ----------
-// A docked rover is coupled to its outpost: once the outpost's own water,
-// food or oxygen runs out, the crew and buildings there draw on what the
-// rovers docked at it carry, lowest id first. So a crew member who steps out
-// beside a rover to found an outpost breathes the rover's oxygen.
-const LIFE_SUPPORT = ["water", "food", "oxygen"];
+// ---------- Sharing through the dock ----------
+// A docked rover is coupled to its outpost: whatever it carries (water, food,
+// oxygen, materials) counts as the outpost's too. Once the outpost's own runs
+// out, its crew, buildings and construction draw on the rovers docked at it,
+// lowest id first. So a crew member who steps out beside a rover to found an
+// outpost breathes its oxygen, and builds on from the materials in its hold.
 
 function dockedAt(outpost) {
   return state.vehicles.filter((v) => dockOf(v) === outpost);
 }
 
-// What the rovers docked at an outpost carry of a life-support resource.
+// What the rovers docked at an outpost carry of a resource.
 function roverStock(outpost, k) {
-  if (!LIFE_SUPPORT.includes(k)) return 0;
+  if (!Object.hasOwn(MASS, k)) return 0;
   return dockedAt(outpost).reduce((n, v) => n + (v.cargo[k] || 0), 0);
 }
 
 // An outpost's own stock plus its docked rovers'.
-const lifeStock = (outpost, k) => stock(outpost, k) + roverStock(outpost, k);
+const sharedStock = (outpost, k) => stock(outpost, k) + roverStock(outpost, k);
 
 // Take up to `amount` of a resource from the rovers docked at an outpost;
 // returns what was taken.
@@ -252,9 +248,9 @@ function leave(v, m) {
 }
 
 // ---------- Cargo ----------
-// Loading and unloading are crew jobs at the outpost the rover is docked at
-// (D6): queued here, worked in updateWork() (js/simulation.js), and moved
-// when the job is done (finishCargo()).
+// Loading and unloading are instant, between a rover and the outpost it's
+// docked at, and need no crew: a robotic rover loads and unloads itself.
+// A load takes from the outpost's own stores, an unload puts into them.
 
 function cargoBlocker(v, kind, resource, amount) {
   if (!v) return "No such rover";
@@ -262,61 +258,30 @@ function cargoBlocker(v, kind, resource, amount) {
   if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
   const dock = dockOf(v);
   if (!dock) return v.route ? "On the move: stop it first" : "Not docked at an outpost: park next to one of its buildings";
-  if (!crewAt(dock).length) return `Nobody's here to ${kind} it`;
   if (kind === "load") {
     const free = holdFree(v);
     if (amount * MASS[resource] > free + 1e-9) {
       const n = crewIn(v).length;
       return `Hold full: with ${n} crew aboard there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
     }
-    if (dock.resources[resource] - pendingAmount(v, "load", resource) < amount - 1e-9) return "The outpost hasn't got that much";
-  } else if ((v.cargo[resource] || 0) - pendingAmount(v, "unload", resource) < amount - 1e-9) {
+    if (dock.resources[resource] < amount - 1e-9) return "The outpost hasn't got that much";
+  } else if ((v.cargo[resource] || 0) < amount - 1e-9) {
     return "There isn't that much aboard";
   }
   return null;
 }
 
-function queueCargo(v, kind, resource, amount) {
+function moveCargo(v, kind, resource, amount) {
   if (cargoBlocker(v, kind, resource, amount)) return false;
-  const work = amount * MASS[resource] * LOAD_WORK_PER_MASS;
-  v.jobs.push({ kind, resource, amount, work, total: work, seq: state.jobSeq++, working: null });
-  return true;
-}
-
-// A loading or unloading job done: move what's there, which may be less than
-// was asked for if the stores or the cargo have run down since.
-function finishCargo(v, j, member) {
-  v.jobs.splice(v.jobs.indexOf(j), 1);
-  const dock = dockOf(v), r = j.resource;
-  const name = RESOURCES.find((x) => x.key === r).name.toLowerCase();
-  let moved;
-  if (j.kind === "load") {
-    const room = (ROVER.hold - cargoMass(v) - crewIn(v).length * ROVER.seatHold - pendingMass(v, "load")) / MASS[r];
-    moved = Math.max(0, Math.min(j.amount, dock.resources[r], room));
-    dock.resources[r] -= moved;
-    v.cargo[r] = (v.cargo[r] || 0) + moved;
+  const dock = dockOf(v);
+  if (kind === "load") {
+    dock.resources[resource] -= amount;
+    v.cargo[resource] = (v.cargo[resource] || 0) + amount;
   } else {
-    moved = Math.max(0, Math.min(j.amount, v.cargo[r] || 0));
-    v.cargo[r] -= moved;
-    dock.resources[r] += moved;
-    if (v.robotic) state.stats.delivered += moved;   // a robotic rover's delivery
+    v.cargo[resource] -= amount;
+    dock.resources[resource] += amount;
+    if (v.robotic) state.stats.delivered += amount;   // a robotic rover's delivery
   }
-  const [verb, where] = j.kind === "load" ? ["loaded", "into"] : ["unloaded", "from"];
-  const at = { site: v.site, tile: v.tile };
-  if (moved < j.amount - 1e-9) emit(`${member.name} ${verb} only ${Math.floor(moved)} of the ${fmtAmount(j.amount)} ${name} ${where} the rover: that's all there was.`, "bad", at);
-  else emit(`${member.name} ${verb} ${fmtAmount(moved)} ${name} ${where} the rover.`, "good", at);
-}
-const fmtAmount = (n) => (Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(1));
-
-function cancelCargoBlocker(v) {
-  if (!v) return "No such rover";
-  if (!v.jobs.length) return "Nothing waiting to be loaded or unloaded";
-  return null;
-}
-
-function cancelCargo(v) {
-  if (cancelCargoBlocker(v)) return false;
-  v.jobs = [];
   return true;
 }
 
@@ -338,7 +303,6 @@ function planRoute(v, site, t) {
   if (!v || !site || !t) return fail("No such rover");
   if (state.sites.indexOf(site) !== v.site) return fail("The rover is at another site");
   if (v.route) return fail("On the move: stop it first");
-  if (v.jobs.length) return fail("Still loading or unloading: wait, or cancel it");
   if (v.survey) return fail("Surveying: wait until it's done");
   if (tileIndex(site, t) === v.tile) return fail("Already there");
   const opts = routeOpts(v);

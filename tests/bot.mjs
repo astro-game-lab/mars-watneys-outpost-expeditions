@@ -27,7 +27,7 @@
 //                                            (an unload takes what's aboard, up to that)
 //   { fill: { food: 40 } }                   load what it takes to have that much aboard
 //                                            (or a function of the sim giving that)
-//                                            queue the work, and wait till it's done
+//                                            (instant: no crew needed)
 //   { survey: true }                         run the radar, and wait till it's done
 //
 // A move may also carry `after: tick` to hold it back until that tick.
@@ -194,7 +194,7 @@ function roverMove(sim, move) {
       for (const [r, n] of Object.entries(what)) if (sim.act({ kind, vehicle: v.id, resource: r, amount: n })) return false;
       return true;
     });
-    return sent && !v.jobs.length;
+    return sent;
   }
   if (move.survey) {
     const sent = once(sim, move, () => sim.act({ kind: "survey", vehicle: v.id }) === null);

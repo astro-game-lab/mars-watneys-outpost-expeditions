@@ -167,12 +167,9 @@ const SUPPLY_TIERS = ["critical", "normal", "low"];   // served in this order
 // building's `work` is how long it takes to build; repairs take the
 // micrometeorite's damage (EVENT_DEFAULTS.durations.meteor). Jobs are done in
 // JOB_ORDER, oldest first within a kind.
-// Loading and unloading a docked rover ("cargo") are jobs too, on the rover
-// rather than a building: they have no JOB_FIELD. They come before building:
-// a crew founding an outpost unpack their supplies first.
-const JOB_ORDER = ["repair", "cargo", "construct", "clean", "reinforce"];
+const JOB_ORDER = ["repair", "construct", "clean", "reinforce"];
 const JOB_FIELD = { repair: "disabled", construct: "construct", clean: "cleaning", reinforce: "reinforcing" };
-const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", load: "loading", unload: "unloading", survey: "surveying" };
+const JOB_NAME = { repair: "repairing", construct: "building", clean: "cleaning", reinforce: "reinforcing", survey: "surveying" };
 
 // Buildings. produces/consumes are per second at 100% efficiency. `priority`
 // is the default shortage priority; `alwaysOn` buildings can't be switched off.
@@ -344,7 +341,6 @@ const SURVEY = { radius: 3, work: 8, energy: 6 };
 // CREW_NEEDS (0.3, 0.25 and 0.5 units a second), oxygen at 1 gives water
 // 5.1 and food 3.7. Materials have no real counterpart: 1.
 const MASS = { water: 5.1, food: 3.7, oxygen: 1, materials: 1 };
-const LOAD_WORK_PER_MASS = 0.01;   // seconds of crew work to load or unload one unit of mass
 
 // Upgrade: pile regolith over an existing structure for extra shielding.
 // Passive (no power needed), one per building.
@@ -462,17 +458,6 @@ const TIPS = [
       return v ? vehicleTile(v) : false;
     },
     text: "We're short of supplies aboard. Out here we live on what's in the hold: load water, food and oxygen for the whole trip, with some to spare.",
-  },
-  {
-    id: "cargoWaiting",
-    when: (s) => {
-      const v = s.vehicles.find((x) => {
-        const dock = dockOf(x);
-        return dock && !crewPresent(dock) && (x.jobs.length || Object.values(x.cargo).some((n) => n > 0.5));
-      });
-      return v ? vehicleTile(v) : false;
-    },
-    text: "There's cargo sitting in the rover, and nobody at that outpost to unload it. Loading and unloading take crew, at both ends.",
   },
   {
     id: "roverBoxedIn",

@@ -80,12 +80,12 @@ const COMMANDS = {
   load: {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => cargoBlocker(v, "load", c.resource, c.amount),
-    apply: (c, site, t, v) => queueCargo(v, "load", c.resource, c.amount),
+    apply: (c, site, t, v) => moveCargo(v, "load", c.resource, c.amount),
   },
   unload: {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => cargoBlocker(v, "unload", c.resource, c.amount),
-    apply: (c, site, t, v) => queueCargo(v, "unload", c.resource, c.amount),
+    apply: (c, site, t, v) => moveCargo(v, "unload", c.resource, c.amount),
   },
   rename: {
     tile: false,
@@ -97,11 +97,6 @@ const COMMANDS = {
     blocker: (c, site, t, v) => surveyBlocker(v),
     apply: (c, site, t, v) => survey(v),
   },
-  "cancel-cargo": {
-    vehicle: true, tile: false,
-    blocker: (c, site, t, v) => cancelCargoBlocker(v),
-    apply: (c, site, t, v) => cancelCargo(v),
-  },
 };
 
 // ---------- Who's there (D3) ----------
@@ -111,8 +106,9 @@ const COMMANDS = {
 // crew's say. Renaming changes nothing anyone has to do. Step 24's relay lets
 // a few kinds through at crewless outposts. Stopping a rover is always
 // allowed: one sent off with nobody aboard could otherwise never be halted.
+// Loading and unloading need nobody either: a docked rover does them itself.
 const NOBODY_HERE = "Nobody's here to do that";
-const ANYWHERE = ["rename", "stop"];
+const ANYWHERE = ["rename", "stop", "load", "unload"];   // a rover loads and unloads itself
 
 function crewPresent(outpost) {
   return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost);
