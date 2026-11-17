@@ -12,6 +12,8 @@
 //   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
 //   act({ kind: "rename", outpost: 1, name: "Ice Field" })   // an outpost, by id
 //   act({ kind: "ship-unload", ship: 0, resource: "materials", amount: 50 })   // a ship, by id
+//   act({ kind: "fuel", ship: 0, on: true })                 // its pad's pump
+//   act({ kind: "output", site: 0, tile: 57, to: "lox" })    // an Oxygen Plant: Air or Propellant
 //
 // A command is plain data. It names its tile by identity, a site index and a
 // tile index, never by object. act() runs the action's *Blocker(), applies
@@ -104,7 +106,16 @@ const COMMANDS = {
     blocker: (c, site, t, v) => surveyBlocker(v),
     apply: (c, site, t, v) => survey(v),
   },
+  output: {
+    blocker: (c, site, t) => outputBlocker(site, t, c.to),
+    apply: (c, site, t) => setOutput(site, t, c.to),
+  },
   // Ships: `ship` names one by id (js/flight.js).
+  fuel: {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => fuelBlocker(ship, c.on),
+    apply: (c, site, t, v, ship) => setFuelling(ship, c.on),
+  },
   "ship-load": {
     ship: true, tile: false,
     blocker: (c, site, t, v, ship) => shipCargoBlocker(ship, "load", c.resource, c.amount),

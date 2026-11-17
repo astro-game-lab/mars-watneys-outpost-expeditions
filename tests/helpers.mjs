@@ -77,3 +77,27 @@ export function addRover(sim, { robotic = true } = {}) {
   v.autonomous = robotic;
   return v;
 }
+
+const freeTile = (sim, site, t) => t && !t.building && !sim.vehicleOn(site, t) && t.terrain !== "impassable";
+
+// The Outpost with pads allowed and plenty in the stores, and a Control
+// Center built and finished on the outpost's edge, with a free tile beside it
+// that touches no other building: where the first pad goes.
+export function padWorld(loadSim) {
+  const sim = roverWorld(loadSim, { open: true, mission: { pads: true } });
+  const { site, outpost } = home(sim);
+  for (const c of site.tiles) {
+    if (!freeTile(sim, site, c) || sim.buildBlocker(site, "control", c)) continue;
+    const p = sim.neighbors(site, c).find((n) => freeTile(sim, site, n) &&
+      sim.neighbors(site, n).every((m) => m === c || !m.building));
+    if (!p) continue;
+    if (!sim.build(site, "control", c)) throw new Error("couldn't build a Control Center");
+    c.building.construct = 0;
+    delete c.building.queued.construct;
+    sim.refreshFlows(outpost);
+    return { sim, site, outpost, control: c, spot: p };
+  }
+  throw new Error("no room for a Control Center");
+}
+
+export const finish = (t) => { t.building.construct = 0; delete t.building.queued.construct; };

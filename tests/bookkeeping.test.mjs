@@ -1,6 +1,6 @@
 // Each step, every resource changes by rate × SIM_STEP and is then clamped:
-// at zero, and power at the battery capacity. That holds for the outpost's
-// stores and for the global credits. docs/PHYSICS.md § Validation,
+// at zero, power at the battery capacity, and propellant at the tanks'. That
+// holds for the outpost's stores and for the global credits. docs/PHYSICS.md § Validation,
 // "Resource bookkeeping". Events are switched off, because a supply drop adds
 // resources outside the flows.
 
@@ -34,6 +34,7 @@ for (const m of MISSIONS) {
           if (before[key] + rate * SIM_STEP < 0 && aboard[key] > 0) continue;
           let expected = Math.max(0, before[key] + rate * SIM_STEP);
           if (key === "power") expected = Math.min(outpost.powerCapacity, expected);
+          if (key === "methane" || key === "lox") expected = Math.min(outpost.tankCapacity[key], expected);
           assert.equal(after[key], expected, `${key} on tick ${state.tick}`);
         }
         checked++;

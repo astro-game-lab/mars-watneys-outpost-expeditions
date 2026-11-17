@@ -46,6 +46,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   column-gap: 4px;
   padding: 3px 0;
 }
+.res[hidden] { display: none; }
 .res .dot { grid-area: dot; width: 8px; height: 8px; border-radius: 50%; align-self: center; background: #4caf50; }
 .res.warn .dot { background: #f2c94c; }
 .res.crit .dot { background: #ff4d4d; animation: blink 0.8s infinite; }

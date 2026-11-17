@@ -38,7 +38,7 @@ test("a building beside a crewed rover founds a new outpost, paid for from the r
   assert.equal(sim.outpostOf(site, spot), o);
   assert.equal(v.cargo.materials, 200 - sim.BUILDINGS.solar.cost.materials);
   assert.equal(sim.state.credits, credits - sim.BUILDINGS.solar.cost.credits);
-  assert.deepEqual({ ...o.resources }, { water: 0, food: 0, oxygen: 0, power: 0, materials: 0 });
+  assert.deepEqual({ ...o.resources }, { water: 0, food: 0, oxygen: 0, power: 0, materials: 0, methane: 0, lox: 0 });
   assert.deepEqual({ ...home(sim).outpost.resources }, homeStores, "home pays nothing");
   assert.equal(o.name, "Outpost 2");
   assert.equal(sim.dockOf(v), o, "the rover is docked at its new outpost");

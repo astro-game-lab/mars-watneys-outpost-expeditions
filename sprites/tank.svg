@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost building sprite: propellant tank -->
+<defs>
+<radialGradient id="k-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".55"></stop><stop offset=".6" stop-color="#000000" stop-opacity=".3"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="k-shell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9DEE5"></stop><stop offset=".45" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#8A94A2"></stop></linearGradient>
+</defs>
+<g transform="translate(0,-6)">
+<ellipse cx="60" cy="96" rx="54" ry="17" fill="url(#k-shadow)"></ellipse>
+<!-- base slab -->
+<polygon points="60,62 96,80 60,98 24,80" fill="#F4F6F9"></polygon>
+<polygon points="24,80 60,98 60,103 24,85" fill="#D9DEE5"></polygon>
+<polygon points="96,80 60,98 60,103 96,85" fill="#9FA9B6"></polygon>
+<!-- back sphere: LOX -->
+<circle cx="70" cy="56" r="17" fill="url(#k-shell)"></circle>
+<path d="M53,56 Q70,62 87,56" fill="none" stroke="#3D6FB8" stroke-width="2.4"></path>
+<!-- front sphere: methane -->
+<circle cx="47" cy="66" r="14" fill="url(#k-shell)"></circle>
+<path d="M33,66 Q47,71 61,66" fill="none" stroke="#F28C28" stroke-width="2.4"></path>
+<!-- legs -->
+<path d="M38,78 L36,88 M56,78 L58,88 M62,70 L60,84 M80,70 L82,82" stroke="#5C6673" stroke-width="2"></path>
+<!-- cryocooler -->
+<rect x="80" y="78" width="10" height="7" rx="1" fill="#3A424D"></rect>
+<path d="M82,78 L82,72 M86,78 L86,72 M90,78 L90,72" stroke="#8FB4E8" stroke-width="1.2"></path>
+</g>
+</svg>

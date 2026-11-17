@@ -26,7 +26,8 @@
 // 10: sites' discoveries and visited points of interest (step 17).
 // 11: sites' buried ice and ice zones; rovers' surveys (step 18).
 // 12, 13: instant cargo, the Robotic upgrade. 14: state.ships (step 20).
-const SAVE_FORMAT = 14;
+// 15: methane and LOX stores, tank capacity, ships' pumps, plants' outputs (step 21).
+const SAVE_FORMAT = 15;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

@@ -9,7 +9,9 @@
 //     cargo,                 // resource → units aboard (MASS weighs them)
 //     crew,                  // how many crew are coming with it: they step out on landing
 //     credits,               // funding it brings, paid on landing
-//     tanks,                 // { methane, lox }, filled from step 21
+//     tanks,                 // { methane, lox }: its propellant, filled by its pad's pump
+//     fuelling,              // the pump is on (step 21)
+//     pumpRate,              // { methane, lox } a second it's being filled at this step (computeFlows())
 //     status,                // "inbound" | "orbit" | "landed" | "gone"
 //     eta,                   // the tick it arrives (inbound) or gives up (orbit)
 //     landedAt,              // the tick it landed, for the landing animation
@@ -70,6 +72,8 @@ function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, label = "supply s
     pad: pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null,
     cargo: { ...cargo }, crew, credits,
     tanks: { methane: 0, lox: 0 },
+    fuelling: false,
+    pumpRate: { methane: 0, lox: 0 },
     status: "inbound",
     eta: state.tick + Math.round(transit / SIM_STEP),
     landedAt: null,
@@ -167,6 +171,9 @@ function shipCargoBlocker(ship, kind, resource, amount) {
     if (dock.resources[resource] < amount - 1e-9) return "The outpost hasn't got that much";
   } else if ((ship.cargo[resource] || 0) < amount - 1e-9) {
     return "There isn't that much aboard";
+  } else {
+    const room = propellantRoomBlocker(dock, resource, amount);
+    if (room) return room;
   }
   return null;
 }
@@ -189,4 +196,68 @@ function padShipBlocker(site, t) {
   const ship = t && t.building && BUILDINGS[t.building.type].pad ? shipOn(site, t) : null;
   if (!ship) return null;
   return ship.status === "landed" ? "A ship is standing on this pad" : "A ship is coming down on this pad";
+}
+
+// ---------- Propellant (step 21) ----------
+
+// Why propellant can't go into an outpost's stores: its tanks would overflow.
+function propellantRoomBlocker(outpost, resource, amount) {
+  if (!PROPELLANT.includes(resource)) return null;
+  const cap = outpost.tankCapacity[resource];
+  if (cap <= 0) return "No Propellant Tank here to keep it in";
+  if (outpost.resources[resource] + amount > cap + 1e-9) return `The Propellant Tanks are full: room for ${Math.max(0, Math.floor(cap - outpost.resources[resource]))} more`;
+  return null;
+}
+
+// The ships whose pumps are on at an outpost, by id. A pump needs a working
+// Control Center, and stops once the ship's tanks are full.
+function pumpingAt(outpost) {
+  if (!landingControl(outpost)) return [];
+  return shipsAt(outpost).filter((ship) => ship.fuelling &&
+    PROPELLANT.some((k) => ship.tanks[k] < SHIPS[ship.kind].tankCap[k] - 1e-9));
+}
+
+// The share of power the pumps get: a normal consumer's, in a shortage.
+const pumpLevelOf = (pumping, powerShare) => (pumping.length ? powerShare.normal : 0);
+
+// After the outpost's stores have moved on, the pumps move what they drew
+// into the ships' tanks: the same amount, so propellant is conserved.
+function pumpShips(outpost, dt) {
+  for (const ship of shipsAt(outpost)) {
+    if (!ship.pumpRate) continue;
+    const cap = SHIPS[ship.kind].tankCap;
+    for (const k of PROPELLANT) ship.tanks[k] = Math.min(cap[k], ship.tanks[k] + ship.pumpRate[k] * dt);
+  }
+}
+
+function fuelBlocker(ship, on) {
+  if (!ship) return "No such ship";
+  if (typeof on !== "boolean") return "On or off?";
+  if (ship.status !== "landed") return "It hasn't landed";
+  if (on && !landingControl(shipDock(ship))) return "The pumps need a working Control Center";
+  return null;
+}
+
+function setFuelling(ship, on) {
+  if (fuelBlocker(ship, on)) return false;
+  ship.fuelling = on;
+  return true;
+}
+
+// An Oxygen Plant's output: breathing oxygen, or LOX for propellant (D8).
+function outputBlocker(site, t, to) {
+  if (!t || !t.building) return "No building";
+  const outputs = BUILDINGS[t.building.type].outputs;
+  if (!outputs) return "It has only one output";
+  if (!outputs.includes(to)) return "It can't make that";
+  if (to === "lox" && !buildingUnlocked("tank")) return "Not available in this mission";
+  if ((t.building.output || outputs[0]) === to) return "Already set";
+  return null;
+}
+
+function setOutput(site, t, to) {
+  if (outputBlocker(site, t, to)) return false;
+  if (to === BUILDINGS[t.building.type].outputs[0]) delete t.building.output;
+  else t.building.output = to;
+  return true;
 }

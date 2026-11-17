@@ -235,6 +235,9 @@ function computeFlows(outpost) {
   // Rovers docked here and charging draw power by their own priority.
   const rovers = chargingAt(outpost);
   for (const v of rovers) add(pDemand, v.priority, ROVER.chargeRate);
+  // A pad's pump, for each ship fuelling here, draws power as a normal consumer.
+  const pumping = pumpingAt(outpost);
+  for (const ship of pumping) add(pDemand, "normal", PUMP_POWER);
   const pTotal = sumValues(pDemand);
   const powerShare = outpost.resources.power <= 0.01 && pTotal > pProd ? allocate(pProd, pDemand) : fullShare();
   const powerLevelOf = new Map(list.map((t) => [t,
@@ -262,11 +265,22 @@ function computeFlows(outpost) {
 
   // Final flows.
   let crewCapacity = 0, shielding = 0, powerCapacity = outpost.baseCapacity;
+  const tankCapacity = { methane: 0, lox: 0 };
+  let tankCap = 0, tankCold = 0;   // tank capacity, and the share of it kept cold, for boil-off
   for (const t of list) {
     const b = spec(t.building.type);
     const lv = level(t);
     t.building.level = lv;
-    for (const [k, v] of Object.entries(b.produces)) add(prod, k, v * outputMultiplier(outpost, t) * (k === "power" ? (offline(t.building) ? 0 : 1) : lv));
+    for (const [k, v] of Object.entries(b.produces)) {
+      // An Oxygen Plant switched to propellant sends its oxygen to the LOX store.
+      const to = k === "oxygen" && t.building.output === "lox" ? "lox" : k;
+      add(prod, to, v * (to === "lox" && k === "oxygen" ? MOXIE_LOX : 1) * outputMultiplier(outpost, t) * (k === "power" ? (offline(t.building) ? 0 : 1) : lv));
+    }
+    if (b.propellant && !(t.building.construct > 0)) {
+      for (const k of PROPELLANT) tankCapacity[k] += b.propellant[k];
+      tankCap += b.propellant.methane + b.propellant.lox;
+      tankCold += (b.propellant.methane + b.propellant.lox) * lv;
+    }
     for (const [k, v] of Object.entries(b.consumes)) if (k !== "power") add(cons, k, v * lv);
     if (lv > 0) add(cons, "power", (b.consumes.power || 0) * lv);
     // The heater runs on power alone, so it gets the building's power share
@@ -287,6 +301,26 @@ function computeFlows(outpost) {
   }
   for (const k of Object.keys(CREW_NEEDS)) add(cons, k, crewNeed(outpost, k));
 
+  // Boil-off: propellant warms and boils away in proportion to the share of
+  // the tanks that's lost its cooling.
+  const warm = tankCap > 0 ? 1 - tankCold / tankCap : 1;
+  for (const k of PROPELLANT) add(cons, k, BOILOFF_RATE * warm * (outpost.resources[k] || 0));
+  // Pumping into ships: at the pump's power share, no faster than there's room
+  // in the ship's tanks or propellant left in the stores after this step's
+  // other flows, so the stores never go below zero.
+  const pumpLevel = pumpLevelOf(pumping, powerShare);
+  for (const ship of state.ships) if (shipDock(ship) === outpost) ship.pumpRate = { methane: 0, lox: 0 };
+  for (const ship of pumping) {
+    const cap = SHIPS[ship.kind].tankCap;
+    for (const k of PROPELLANT) {
+      const left = (outpost.resources[k] || 0) / SIM_STEP + (prod[k] || 0) - (cons[k] || 0);
+      const rate = Math.max(0, Math.min(PUMP[k] * pumpLevel, (cap[k] - ship.tanks[k]) / SIM_STEP, left));
+      ship.pumpRate[k] = rate;
+      add(cons, k, rate);
+    }
+    add(cons, "power", PUMP_POWER * pumpLevel);
+  }
+
   // Overall fraction of demand met, for the HUD.
   const delivered = (share, demand, total) =>
     total > 0 ? SUPPLY_TIERS.reduce((s, tier) => s + share[tier] * (demand[tier] || 0), 0) / total : 1;
@@ -295,7 +329,7 @@ function computeFlows(outpost) {
   const rates = {};
   for (const r of RESOURCES) rates[r.key] = (prod[r.key] || 0) - (cons[r.key] || 0);
   return {
-    rates, prod, factor, crewCapacity, shielding, powerCapacity,
+    rates, prod, factor, crewCapacity, shielding, powerCapacity, tankCapacity,
     shares: { power: powerShare, water: waterShare },
     demand: { power: pDemand, water: wDemand },
   };
@@ -309,6 +343,7 @@ function refreshFlows(outpost) {
   outpost.waterFactor = flows.factor.water;
   outpost.crewCapacity = flows.crewCapacity;
   outpost.powerCapacity = flows.powerCapacity;
+  outpost.tankCapacity = flows.tankCapacity;
   outpost.supply = { shares: flows.shares, demand: flows.demand };
   return flows;
 }
@@ -325,6 +360,9 @@ function integrateStores(outpost, dt) {
     res[r.key] = Math.max(0, next);
   }
   res.power = Math.min(outpost.powerCapacity, res.power);
+  // Propellant beyond what the tanks hold is lost: vented, never stored.
+  for (const k of PROPELLANT) res[k] = Math.min(outpost.tankCapacity[k], res[k]);
+  pumpShips(outpost, dt);
 }
 
 // One fixed simulation step. The clock moves on by one whole step rather than
@@ -591,7 +629,7 @@ function timeLeft(outpost, key) {
 
 // "good" | "warn" | "crit"
 function resourceStatus(outpost, key) {
-  if (key === "materials" || key === "credits") return "good";
+  if (key === "materials" || key === "credits" || PROPELLANT.includes(key)) return "good";
   if (sharedStock(outpost, key) <= 0.01 && (outpost.rates[key] || 0) < 0.001) return "crit";
   const tl = timeLeft(outpost, key);
   if (tl < 20) return "crit";

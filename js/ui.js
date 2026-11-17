@@ -123,10 +123,11 @@ function shortageNote(key) {
 
 // Production plus non-resource effects (crew space, shielding, storage).
 function makesText(b) {
-  const parts = Object.entries(b.produces).map(([k, v]) => `${ICON[k]} ${v}/s`);
+  const parts = Object.entries(b.produces).map(([k, v]) => `${ICON[k]} ${Number(v.toFixed(2))}/s`);
   if (b.crew) parts.push(`👨‍🚀 +${b.crew} crew`);
   if (b.radiation) parts.push(`🛡️ −${b.radiation}% rad`);
   if (b.storage) parts.push(`🔋 +${b.storage} storage`);
+  if (b.propellant) parts.push(`Holds ${ICON.methane} ${b.propellant.methane} and ${ICON.lox} ${b.propellant.lox}`);
   if (b.forecast) parts.push("🌪️ storm warnings");
   if (b.key === "lab") parts.push(`(+${CREW_SCIENCE_BONUS * 100}% per extra crew)`);
   return parts.join("  ") || "—";
@@ -215,6 +216,15 @@ function buildHud() {
     </div>`).join("");
 }
 
+// Methane and LOX show in the HUD once there's any, or something to make or
+// keep them: in a rover, aboard; at an outpost, in its stores, its docked holds
+// or its tanks, or a Methane Plant or an Oxygen Plant on propellant.
+function propellantShown(rover, o) {
+  if (rover) return PROPELLANT.some((k) => (rover.cargo[k] || 0) > 0);
+  return PROPELLANT.some((k) => sharedStock(o, k) > 0 || o.tankCapacity[k] > 0) ||
+    buildings(o).some((t) => t.building.type === "methane" || t.building.output === "lox");
+}
+
 // A resource's net rate as the HUD shows it: the outpost's own, except credits,
 // which are one purse earned by every outpost.
 function hudRate(outpost, key) {
@@ -282,6 +292,8 @@ function updateHud() {
     (rover ? ` · ${roverName(rover)}` : liveOutposts().length > 1 || o.site !== ui.site ? ` · ${o.name}` : "");
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
+    row.hidden = PROPELLANT.includes(r.key) && !propellantShown(rover, o);
+    if (row.hidden) continue;
     const { value, rate, status, left } = rover ? hudRoverRow(rover, r.key) : hudRow(o, r.key);
     row.className = `res ${status}`;
     row.querySelector(".rval").textContent = value;
@@ -500,6 +512,7 @@ function drawPanel() {
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
+      ${outputControl(t)}
       ${priorityControl(t)}
       ${whyToggle(b.why)}
       ${b.pad ? "" : `<div class="opt">
@@ -573,6 +586,23 @@ function priorityControl(t) {
       aria-pressed="${on}" ${blocker ? "disabled" : ""} title="${blocker || PRIORITIES[p].tip}">${PRIORITIES[p].name}</button>`;
   }).join("");
   return `<div class="prio"><div class="kv"><span>Priority in a shortage</span></div><div class="prio-row">${buttons}</div></div>`;
+}
+
+// An Oxygen Plant's Air / Propellant switch (step 21), as the priority buttons.
+const OUTPUT_NAMES = { oxygen: "Air", lox: "Propellant" };
+function outputControl(t) {
+  const outputs = BUILDINGS[t.building.type].outputs;
+  if (!outputs || !buildingUnlocked("tank")) return "";
+  const now = t.building.output || outputs[0];
+  const buttons = outputs.map((o) => {
+    const on = now === o;
+    const blocker = on ? null : outputBlocker(focusSite(), t, o);
+    return `<button data-act="output" data-key="${o}" class="prio-btn ${on ? "selected" : ""}" aria-pressed="${on}"
+      ${blocker ? "disabled" : ""} title="${blocker || (o === "lox" ? "Its oxygen goes to the LOX tanks, for propellant" : "Its oxygen goes into the air")}">${OUTPUT_NAMES[o]}</button>`;
+  }).join("");
+  const why = BUILDINGS[t.building.type].propellantWhy;
+  return `<div class="prio"><div class="kv"><span>Its oxygen goes to</span></div><div class="prio-row">${buttons}</div>` +
+    `${now === "lox" && why ? `<div class="ocost">${why}</div>` : ""}</div>`;
 }
 
 function buildOption(key, t) {
@@ -668,6 +698,11 @@ function morphChildren(into, from) {
 }
 
 const RES_NAME = Object.fromEntries(RESOURCES.map((r) => [r.key, r.name]));
+
+// What a hold's panel lists: everything with a mass, but methane and LOX only
+// in missions with propellant, or when some is aboard.
+const cargoKeys = (cargo) => Object.keys(MASS).filter((k) =>
+  !PROPELLANT.includes(k) || buildingUnlocked("tank") || (cargo[k] || 0) > 0);
 const CARGO_STEP = 50;   // units a Load or Unload button moves
 
 // The Robotic upgrade: what it does, and the button to buy it.
@@ -712,7 +747,7 @@ function roverCargoHtml(v) {
   const dock = dockOf(v);
   const used = ROVER.hold - holdFree(v);
   const pct = Math.min(100, Math.round((100 * used) / ROVER.hold));
-  const rows = Object.keys(MASS).map((k) => {
+  const rows = cargoKeys(v.cargo).map((k) => {
     const n = v.cargo[k] || 0;
     const load = cargoBlocker(v, "load", k, CARGO_STEP), unload = cargoBlocker(v, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
     const lasts = Object.hasOwn(CREW_NEEDS, k) && n > 0 ? ` <span class="prog" title="How long it lasts one crew member">· ${fmtMinSec(supplyLasts(v, k))}</span>` : "";
@@ -876,7 +911,7 @@ function refreshPanel() {
     const b = spec(t.building.type);
     const mult = outputMultiplier(outpostOf(focusSite(), t), t);
     const actual = Object.entries(b.produces)
-      .map(([k, v]) => `${ICON[k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ");
+      .map(([k, v]) => `${ICON[k === "oxygen" && t.building.output === "lox" ? "lox" : k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ");
     const dust = b.solar
       ? `<div class="kv"><span>Dust on panels</span><span>${Math.round(t.building.dust * 100)}% · output −${Math.round(t.building.dust * 100)}%` +
         `${t.building.cleaning > 0 && !beingWorked(t.building, "clean") ? " · cleaning queued" : ""}</span></div>`
@@ -948,10 +983,11 @@ $("panel").addEventListener("click", (e) => {
   if (!t) return;
   const site = focusSite();
   const where = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
-  if (action === "ship-cargo") return shipAction(btn);
+  if (action === "ship-cargo" || action === "ship-fuel") return shipAction(btn);
   const command =
     action === "build" ? { kind: "build", ...where, type: btn.dataset.key }
     : action === "priority" ? { kind: "priority", ...where, to: btn.dataset.key }
+    : action === "output" ? { kind: "output", ...where, to: btn.dataset.key }
     : { kind: action, ...where };
   const name = t.building && BUILDINGS[t.building.type].name;   // before a demolish or cancel clears it
   const refused = act(command);
@@ -1009,7 +1045,7 @@ const fillBar = (n, cap, cls = "") =>
 function shipHtml(ship) {
   const kind = SHIPS[ship.kind], cap = kind.tankCap;
   const used = shipCargoMass(ship);
-  const rows = Object.keys(MASS).map((k) => {
+  const rows = cargoKeys(ship.cargo).map((k) => {
     const n = ship.cargo[k] || 0;
     const load = shipCargoBlocker(ship, "load", k, CARGO_STEP), unload = shipCargoBlocker(ship, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
     return `<div class="orow rover-row"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}</span>
@@ -1022,6 +1058,7 @@ function shipHtml(ship) {
     <div class="kv"><span>Methane</span><span>${fmt(ship.tanks.methane)} / ${fmt(cap.methane)}</span></div>${fillBar(ship.tanks.methane, cap.methane)}
     <div class="kv"><span>LOX</span><span>${fmt(ship.tanks.lox)} / ${fmt(cap.lox)}</span></div>${fillBar(ship.tanks.lox, cap.lox)}
     <div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>
+    ${pumpHtml(ship)}
     <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}
     ${rows.join("")}
     <div class="ocost">What's aboard counts as the outpost's stores: it's drawn on once the outpost's own runs out.</div>
@@ -1029,9 +1066,30 @@ function shipHtml(ship) {
     <div class="actions"><button data-act="fly" disabled title="Ships can't fly yet: that comes in a later version">🚀 Fly to…</button></div></div>`;
 }
 
+// The pad's pump: on or off, and what it's doing.
+function pumpHtml(ship) {
+  const cap = SHIPS[ship.kind].tankCap;
+  const full = PROPELLANT.every((k) => ship.tanks[k] >= cap[k] - 1e-9);
+  const blocker = fuelBlocker(ship, !ship.fuelling);
+  const rate = ship.pumpRate || { methane: 0, lox: 0 };
+  const status = !ship.fuelling ? "Off"
+    : full ? "Tanks full"
+    : !landingControl(shipDock(ship)) ? `<span class="warn-text">Stopped: no working Control Center</span>`
+    : rate.methane + rate.lox > 1e-9 ? `${ICON.methane} ${rate.methane.toFixed(1)}/s · ${ICON.lox} ${rate.lox.toFixed(1)}/s`
+    : `<span class="warn-text">Waiting: the outpost's tanks are empty</span>`;
+  return `<div class="orow rover-row"><span>⛽ Fuelling: ${status}</span>` +
+    `<button data-act="ship-fuel" ${blocker ? "disabled" : ""} title="${blocker || (ship.fuelling ? "Stop the pumps" : "Pump propellant from the outpost's tanks into the ship")}">${ship.fuelling ? "Stop" : "Fuel"}</button></div>`;
+}
+
 function shipAction(btn) {
   const ship = shipOn(focusSite(), ui.selected);
   if (!ship) return;
+  if (btn.dataset.act === "ship-fuel") {
+    const refused = act({ kind: "fuel", ship: ship.id, on: !ship.fuelling });
+    if (refused) say(refused, "bad");
+    updatePanelLive();
+    return updateHud();
+  }
   const k = btn.dataset.key;
   const amount = btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, ship.cargo[k] || 0);
   const refused = act({ kind: btn.dataset.kind === "load" ? "ship-load" : "ship-unload", ship: ship.id, resource: k, amount });

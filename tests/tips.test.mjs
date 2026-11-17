@@ -66,6 +66,20 @@ const cases = {
     for (const n of sim.neighbors(site, sim.vehicleTile(v))) if (!n.building) n.terrain = "rocky";
     return sim.vehicleTile(v);
   },
+  propellantFull: (sim) => {
+    const { site, outpost } = home(sim);
+    sim.state.mission = { ...sim.state.mission, pads: true };
+    const t = sim.tilesNearOutpost(outpost, 1).find((x) => !x.building && !sim.buildBlocker(site, "methane", x));
+    sim.build(site, "methane", t);
+    t.building.construct = 0;
+    delete t.building.queued.construct;
+    outpost.resources.power = outpost.powerCapacity;
+    outpost.resources.water = 1000;
+    outpost.resources.methane = 0;   // no tanks: nothing can be kept
+    outpost.resources.lox = 0;
+    sim.refreshFlows(outpost);
+    return t;
+  },
   padBlocked: (sim) => {
     sim.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: null, cargo: {}, crew: 0, credits: 0, tanks: { methane: 0, lox: 0 },
       status: "orbit", eta: sim.state.tick + 100, landedAt: null, label: "supply ship" });

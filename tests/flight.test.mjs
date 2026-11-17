@@ -4,44 +4,22 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home, roverWorld } from "./helpers.mjs";
+import { home, roverWorld, padWorld, finish } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const free = (sim, site, t) => t && !t.building && !sim.vehicleOn(site, t) && t.terrain !== "impassable";
-
-// The Outpost with pads allowed and plenty in the stores, and a Control
-// Center built and finished on the outpost's edge, with a free tile beside it
-// that touches no other building: where the first pad goes.
-export function padWorld() {
-  const sim = roverWorld(loadSim, { open: true, mission: { pads: true } });
-  const { site, outpost } = home(sim);
-  for (const c of site.tiles) {
-    if (!free(sim, site, c) || sim.buildBlocker(site, "control", c)) continue;
-    const p = sim.neighbors(site, c).find((n) => free(sim, site, n) &&
-      sim.neighbors(site, n).every((m) => m === c || !m.building));
-    if (!p) continue;
-    assert.ok(sim.build(site, "control", c));
-    c.building.construct = 0;
-    delete c.building.queued.construct;
-    sim.refreshFlows(outpost);
-    return { sim, site, outpost, control: c, spot: p };
-  }
-  throw new Error("no room for a Control Center");
-}
-
-const finish = (t) => { t.building.construct = 0; delete t.building.queued.construct; };
 
 test("pads and Control Centers come only with a mission's `pads`", () => {
   const sim = roverWorld(loadSim, { open: true });
   assert.equal(sim.buildingUnlocked("control"), false);
   assert.equal(sim.buildingUnlocked("pad"), false);
   assert.equal(sim.buildingUnlocked("rover"), true);
-  const { sim: withPads } = padWorld();
+  const { sim: withPads } = padWorld(loadSim);
   assert.equal(withPads.buildingUnlocked("pad"), true);
 });
 
 test("a pad goes next to a Control Center, joins its outpost, and pads chain", () => {
-  const { sim, site, outpost, spot } = padWorld();
+  const { sim, site, outpost, spot } = padWorld(loadSim);
   assert.equal(sim.buildBlocker(site, "pad", spot), null);
   assert.ok(sim.build(site, "pad", spot));
   assert.equal(sim.outpostOf(site, spot), outpost);
@@ -55,7 +33,7 @@ test("a pad goes next to a Control Center, joins its outpost, and pads chain", (
 });
 
 test("the plume rule: nothing but pads and Control Centers next to a pad, either way round", () => {
-  const { sim, site, control, spot } = padWorld();
+  const { sim, site, control, spot } = padWorld(loadSim);
   // A pad beside a Habitat, or anything else that isn't a pad or a Control Center, is refused.
   const nextToHome = site.tiles.find((t) => free(sim, site, t) &&
     sim.neighbors(site, t).filter((n) => n.building).every((n) => n.building.type === "habitat") &&
@@ -77,7 +55,7 @@ test("the plume rule: nothing but pads and Control Centers next to a pad, either
 });
 
 test("a pad never founds an outpost, and holds its Control Center in place", () => {
-  const { sim, site, control, spot } = padWorld();
+  const { sim, site, control, spot } = padWorld(loadSim);
   // Out in open ground, next to nothing: refused, even with a crewed rover beside it.
   const far = site.tiles.find((t) => free(sim, site, t) && sim.isDiscovered(site, t) && sim.neighbors(site, t).every((n) => !n.building));
   assert.equal(sim.buildBlocker(site, "pad", far), "Must be next to an outpost, or next to a crewed rover");
@@ -89,7 +67,7 @@ test("a pad never founds an outpost, and holds its Control Center in place", () 
 });
 
 test("a pad beside a crewed rover still needs a Control Center or a pad beside it", () => {
-  const { sim, site } = padWorld();
+  const { sim, site } = padWorld(loadSim);
   // Pretend a crewed rover parked out in the open: canPlaceOn() lets founding through,
   // and the plume rule still refuses a pad there.
   const t = site.tiles.find((x) => free(sim, site, x) && sim.neighbors(site, x).every((n) => !n.building));
@@ -97,14 +75,14 @@ test("a pad beside a crewed rover still needs a Control Center or a pad beside i
 });
 
 test("rovers may drive across a pad", () => {
-  const { sim, site, spot } = padWorld();
+  const { sim, site, spot } = padWorld(loadSim);
   assert.ok(sim.build(site, "pad", spot));
   assert.equal(sim.passable(site, spot, { fog: "block" }), true);
   assert.equal(home(sim).outpost.tiles.includes(sim.tileIndex(site, spot)), true);
 });
 
 test("a pad goes only on flat ground: not on rocky ground or ice", () => {
-  const { sim, site, spot } = padWorld();
+  const { sim, site, spot } = padWorld(loadSim);
   spot.terrain = "rocky";
   assert.equal(sim.buildBlocker(site, "pad", spot), "Too rocky for a pad: it needs flat, level ground");
   spot.terrain = "ice";
@@ -124,7 +102,7 @@ const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.
 // A pad world with one finished pad, its Control Center powered, and
 // deliveries by pad.
 function padReady() {
-  const w = padWorld();
+  const w = padWorld(loadSim);
   const { sim, site, outpost, spot } = w;
   sim.state.mission = { ...sim.state.mission, deliveries: "pad" };
   assert.ok(sim.build(site, "pad", spot));

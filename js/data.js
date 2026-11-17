@@ -127,6 +127,8 @@ const RESOURCES = [
   { key: "oxygen",    icon: "O₂", name: "Oxygen" },
   { key: "power",     icon: "⚡", name: "Power" },
   { key: "materials", icon: "⛏️", name: "Materials" },
+  { key: "methane",   icon: "🔥", name: "Methane" },     // propellant (step 21), kept only in Propellant Tanks
+  { key: "lox",       icon: "🧊", name: "LOX" },         // liquid oxygen for propellant, a store apart from breathing oxygen (D8)
   { key: "credits",   icon: "💰", name: "Credits" },
 ];
 const ICON = Object.fromEntries(RESOURCES.map((r) => [r.key, r.icon]));
@@ -216,6 +218,8 @@ const BUILDINGS = {
     produces: { oxygen: 1 },
     priority: "critical",       // life support, like the Habitats
     why: "Mars' air is about 95% carbon dioxide. An Oxygen Plant splits it, pulling out oxygen and venting carbon monoxide, so it needs power but no water. NASA's MOXIE experiment did exactly this on the Perseverance rover, making 122 grams of oxygen in 16 runs before it finished in 2023.",
+    outputs: ["oxygen", "lox"],   // Air or Propellant (step 21): its oxygen to breathe, or to the LOX tanks
+    propellantWhy: "The same oxygen can go into a rocket. NASA built MOXIE as a first step toward making the oxidiser for the flight home on Mars: a full-scale plant would need to make about 200 times as much.",
   },
   solar: {
     name: "Solar Array", icon: "☀️", sprite: "solar",
@@ -306,6 +310,30 @@ const BUILDINGS = {
     priority: "normal",
     why: "The Control Center runs the Landing Pads beside it: it talks each ship down, and it's where the crew take in the cargo. Without one working, no ship can land here. It's the one building, besides other pads, that may stand next to a Landing Pad.",
   },
+  // Propellant (step 21). The plant's rates follow the net reaction
+  // 2 H2O + CO2 -> CH4 + 2 O2 by mass (METHANE_PLANT, below the buildings);
+  // a Propellant Tank keeps them cold (`propellant`: what it holds).
+  methane: {
+    name: "Methane Plant", icon: "🏭", sprite: "methane",
+    cost: { materials: 60, credits: 200 },
+    work: 15,
+    consumes: { power: 4, water: 0.5 },
+    produces: {},                 // set from METHANE_PLANT below
+    flight: true,
+    priority: "normal",
+    why: "",                      // set below, with the ratio it states
+  },
+  tank: {
+    name: "Propellant Tank", icon: "🛢️", sprite: "tank",
+    cost: { materials: 40, credits: 80 },
+    work: 9,
+    consumes: { power: 0.5 },     // the cryocooler
+    produces: {},
+    propellant: { methane: 500, lox: 1800 },
+    flight: true,
+    priority: "normal",
+    why: "Methane and liquid oxygen stay liquid only when they're very cold: methane below about −162 °C, oxygen below −183 °C. A propellant tank is insulated, and a cryocooler pumps out the heat that leaks in. Without power, the propellant slowly warms and boils away. Hydrogen would be far harder: it has to be kept below −253 °C, and liquid hydrogen is so light that a tonne of it needs about six times the tank a tonne of methane does. That's why the plant makes methane rather than storing hydrogen.",
+  },
   pad: {
     name: "Landing Pad", icon: "🛬", sprite: "pad",
     cost: { materials: 30, credits: 40 },
@@ -366,7 +394,7 @@ const SURVEY = { radius: 3, work: 8, energy: 6 };
 // (ARRIVAL_PROPELLANT of each), the Mars Direct premise: it can afford to land
 // only because the propellant to leave is made on Mars.
 const SHIPS = {
-  cargo: { name: "Cargo Lander", dry: 3000, hold: 6000, seats: 4, tankCap: { methane: 1500, lox: 5400 } },
+  cargo: { name: "Cargo Lander", dry: 3000, hold: 6000, seats: 4, tankCap: { methane: 1500, lox: 5250 } },   // LOX 3.5 : 1, as NASA's ascent engine burns
 };
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
@@ -383,7 +411,9 @@ const HOLD_SOLS = 1;
 // and Assumptions Document, NASA/TP-2015-218570 Rev1, Table 3-33). With
 // CREW_NEEDS (0.3, 0.25 and 0.5 units a second), oxygen at 1 gives water
 // 5.1 and food 3.7. Materials have no real counterpart: 1.
-const MASS = { water: 5.1, food: 3.7, oxygen: 1, materials: 1 };
+// Methane and LOX are counted in game mass directly (1 a unit), at the
+// propellant scale (D1, D8).
+const MASS = { water: 5.1, food: 3.7, oxygen: 1, materials: 1, methane: 1, lox: 1 };
 
 // Upgrade: pile regolith over an existing structure for extra shielding.
 // Passive (no power needed), one per building.
@@ -394,9 +424,34 @@ const REINFORCE = {
   why: "Martian soil (regolith) is free shielding. Piling a couple of metres of it over a structure blocks a large share of cosmic rays and solar particles. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
 };
 
-const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover", "control", "pad"];
+const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover", "control", "pad", "methane", "tank"];
 
 for (const key of BUILD_ORDER) BUILDINGS[key].key = key;
+
+// The Methane Plant's net reaction, 2 H2O + CO2 -> CH4 + 2 O2, by mass:
+// 36 g of water and 44 g of carbon dioxide make 16 g of methane and 64 g of
+// oxygen. Per unit mass of methane, 2.25 of water in and 4 of oxygen out; the
+// carbon dioxide comes from the air, so it isn't a store. The plant's water is
+// in water units (MASS.water a unit), its outputs in game mass.
+const METHANE_PLANT = { waterPerMethane: 36 / 16, loxPerMethane: 64 / 16 };
+{
+  const b = BUILDINGS.methane;
+  const methane = (b.consumes.water * MASS.water) / METHANE_PLANT.waterPerMethane;
+  b.produces = { methane, lox: methane * METHANE_PLANT.loxPerMethane };
+  b.why = "Inside the plant, an electrolyser splits water into hydrogen and oxygen, and a Sabatier reactor joins that hydrogen to carbon dioxide from the air, making methane and water, which goes back round. The net effect is 2 H₂O + CO₂ → CH₄ + 2 O₂: four tonnes of oxygen for every tonne of methane, a little more than a methane–oxygen rocket burns (NASA's design for a Mars ascent engine burns 3.5 to 1). The hydrogen never leaves the plant. Landing with empty tanks and making the propellant to fly home on Mars itself is the idea at the heart of Robert Zubrin's Mars Direct plan of 1991, which brought its hydrogen from Earth; this plant gets it from Martian water instead.";
+}
+
+// Propellant storage and pumping (step 21). A Propellant Tank without full
+// power boils off BOILOFF_RATE of the outpost's propellant a second, scaled by
+// the share of its capacity that's unpowered. A pad's pump moves PUMP of each
+// a second into a landed ship that's fuelling (from the outpost's stores, while
+// its Control Center works), drawing PUMP_POWER. An Oxygen Plant switched to
+// propellant makes LOX instead of breathing oxygen, mass for mass.
+const BOILOFF_RATE = 0.005;
+const PUMP = { methane: 5, lox: 17.5 };   // in the engines' 3.5 : 1
+const PUMP_POWER = 1;
+const MOXIE_LOX = 1;   // LOX mass per unit of oxygen an Oxygen Plant makes, in propellant mode: the same oxygen
+const PROPELLANT = ["methane", "lox"];
 
 // Solar output by time of day (0..1 of a sol)
 function daylight(t) {
@@ -509,6 +564,17 @@ const TIPS = [
       return v ? vehicleTile(v) : false;
     },
     text: "The outpost has boxed the rover in: it can't drive over buildings or rock. Keep a lane open, or demolish something to let it out.",
+  },
+  {
+    id: "propellantFull",
+    when: (s) => {
+      for (const o of liveOutposts()) {
+        const maker = buildings(o).find((t) => (t.building.type === "methane" || t.building.output === "lox") && (t.building.level || 0) > 0);
+        if (maker && PROPELLANT.some((k) => (o.rates[k] || 0) > 0 && o.resources[k] >= o.tankCapacity[k] - 1e-6)) return maker;
+      }
+      return false;
+    },
+    text: "The propellant's going to waste: there's nowhere to keep it. Build Propellant Tanks, or fuel a ship to make room.",
   },
   {
     id: "padBlocked",

@@ -276,6 +276,9 @@ function cargoBlocker(v, kind, resource, amount) {
     if (dock.resources[resource] < amount - 1e-9) return "The outpost hasn't got that much";
   } else if ((v.cargo[resource] || 0) < amount - 1e-9) {
     return "There isn't that much aboard";
+  } else {
+    const room = propellantRoomBlocker(dock, resource, amount);
+    if (room) return room;
   }
   return null;
 }

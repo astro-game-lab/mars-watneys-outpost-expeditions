@@ -129,10 +129,11 @@ function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
     mergedInto: null,          // the outpost it became part of: see mergeOutposts()
     baseCapacity: POWER_CAPACITY,   // its built-in battery: merged outposts' add up
     tiles: [],                 // its buildings' tile indices, kept sorted
-    resources,                 // its stores; credits are global (state.credits)
+    resources: { ...Object.fromEntries(RESOURCES.filter((r) => r.key !== "credits").map((r) => [r.key, 0])), ...resources },   // its stores; credits are global (state.credits)
     rates: {},                 // net rate of each resource, per second
     crewCapacity: 0,           // beds in its working Habitats
     powerCapacity: POWER_CAPACITY,
+    tankCapacity: { methane: 0, lox: 0 },   // what its Propellant Tanks hold (step 21)
     efficiency: 1,             // power-limited operating fraction
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
