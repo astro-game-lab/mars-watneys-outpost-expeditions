@@ -14,6 +14,8 @@ const ui = {
   override: false,    // "Drive anyway": its supplies warning was seen
   follow: null,       // the rover the view keeps centred, by id
   outpost: 0,         // the outpost in focus, by id: the HUD shows its stores
+  hudRover: null,     // or the selected rover's own, by id, while it's docked nowhere
+  dockSeen: null,     // the selected rover's dock when last looked at, by id, or null
   site: 0,            // the site on screen, by index
   pans: {},           // site index → the camera there when the player left it
   hovered: null,      // the tile under the pointer
@@ -30,6 +32,21 @@ function focusOutpost() {
   let o = state.outposts[ui.outpost] || state.outposts[0];
   while (o.mergedInto !== null) o = state.outposts[o.mergedInto];
   return o;
+}
+
+// The HUD follows the selected rover from dock to dock: once it leaves one,
+// the HUD shows the rover's own stores, and once it docks, that outpost's,
+// its cargo with them. Only a change of dock moves it, so an outpost the
+// player brings into focus by hand stays there.
+function followRover() {
+  const v = selectedVehicle();
+  if (!v) return;
+  const dock = dockOf(v);
+  const id = dock ? dock.id : null;
+  if (id === ui.dockSeen) return;
+  ui.dockSeen = id;
+  if (dock) ui.outpost = dock.id;
+  ui.hudRover = dock ? null : v.id;
 }
 const fmt = (n) => Math.floor(n).toLocaleString();
 // Temperatures are kelvin in the simulation; shown as °C with a true minus sign.
@@ -205,32 +222,70 @@ function hudRate(outpost, key) {
   return outpost.rates[key] || 0;
 }
 
+// A rover's net charge a second, as the HUD shows it: driving, or charging
+// from its panels, less what the cabin heater draws to hold the setpoint.
+function roverPowerRate(v) {
+  const site = vehicleSite(v);
+  const t = localSolTime(site);
+  const dock = dockOf(v);
+  let rate = v.route ? -ROVER.energyPerTile * ROVER.speed
+    : dock ? ROVER.chargeRate * v.level
+    : ROVER.solarCharge * daylight(t) * (hasEffect(site, "dust") ? 0.3 : 1);
+  if (v.charge > 0) rate -= Math.min(ROVER.heat, cabinLoss() * Math.max(0, SETPOINT_K - outsideTempK(t, climateOf(site))));
+  return rate > 0 && v.charge >= ROVER.battery - 1e-9 ? 0 : rate;
+}
+
+// One HUD row's figures, for an outpost or a rover away from any dock:
+// { value, rate, status, left }.
+function hudRow(o, key) {
+  const rate = hudRate(o, key);
+  const status = resourceStatus(o, key);
+  const aboard = roverStock(o, key);   // in rovers docked here, drawn on once the outpost's runs out
+  const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : "") + (aboard > 0.5 ? ` +${fmt(aboard)}🚙` : "");
+  const left = status === "good" ? "" : sharedStock(o, key) <= 0.01 ? "EMPTY" : `${Math.ceil(timeLeft(o, key))}s left`;
+  return { value, rate, status, left };
+}
+function hudRoverRow(v, key) {
+  if (key === "credits") return { value: fmt(state.credits), rate: hudRate(null, key), status: "good", left: "" };
+  const crew = crewIn(v).length;
+  const has = key === "power" ? v.charge : v.cargo[key] || 0;
+  const rate = key === "power" ? roverPowerRate(v)
+    : Object.hasOwn(CREW_NEEDS, key) ? -CREW_NEEDS[key] * crew * difficulty().needs : 0;
+  const tl = rate < -0.001 ? has / -rate : Infinity;
+  const status = key === "materials" ? "good"
+    : has <= 0.01 && rate < -0.001 ? "crit" : tl < 20 ? "crit" : tl < 60 ? "warn" : "good";
+  const value = fmt(has) + (key === "power" ? `/${ROVER.battery}` : "");
+  const left = status === "good" ? "" : has <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`;
+  return { value, rate, status, left };
+}
+
 function updateHud() {
+  followRover();
   const o = focusOutpost();
+  const rover = ui.hudRover === null ? null : state.vehicles[ui.hudRover];
   // The title names the site on screen; a mission's own map is just Mars.
   const site = focusSite();
   $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase() +
-    (liveOutposts().length > 1 || o.site !== ui.site ? ` · ${o.name}` : "");
+    (rover ? ` · ${roverName(rover)}` : liveOutposts().length > 1 || o.site !== ui.site ? ` · ${o.name}` : "");
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
-    const rate = hudRate(o, r.key);
-    const status = resourceStatus(o, r.key);
+    const { value, rate, status, left } = rover ? hudRoverRow(rover, r.key) : hudRow(o, r.key);
     row.className = `res ${status}`;
-    const aboard = roverStock(o, r.key);   // in rovers docked here, drawn on once the outpost's runs out
-    row.querySelector(".rval").textContent =
-      fmt(stock(o, r.key)) + (r.key === "power" ? `/${o.powerCapacity}` : "") + (aboard > 0.5 ? ` +${fmt(aboard)}🚙` : "");
+    row.querySelector(".rval").textContent = value;
     const rr = row.querySelector(".rrate");
     rr.textContent = fmtRate(rate);
     rr.className = `rrate ${rate < -0.001 ? "neg" : "pos"}`;
-    const tl = timeLeft(o, r.key);
-    row.querySelector(".rleft").textContent =
-      status !== "good" ? (sharedStock(o, r.key) <= 0.01 ? "EMPTY" : `${Math.ceil(tl)}s left`) : "";
+    row.querySelector(".rleft").textContent = left;
   }
 
-  const here = crewAt(o);
-  const busy = here.filter((m) => m.job).length;
-  $("crew").textContent = `${here.length} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
-    (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
+  if (rover) {
+    $("crew").textContent = `${crewIn(rover).length} / ${ROVER.seats} aboard`;
+  } else {
+    const here = crewAt(o);
+    const busy = here.filter((m) => m.job).length;
+    $("crew").textContent = `${here.length} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
+      (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
+  }
   if (state.mission.crewArrivals === false) {
     $("arrival").textContent = "No crew landings this mission";
   } else {
@@ -239,8 +294,9 @@ function updateHud() {
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
   const rad = $("radiation");
-  rad.textContent = `${Math.round(o.radiation)}%`;   // at the outpost in view
-  rad.className = o.radiation > 50 ? "crit-text" : o.radiation > 25 ? "warn-text" : "";
+  const exposure = (rover || o).radiation;   // at the outpost in view, or in the rover
+  rad.textContent = `${Math.round(exposure)}%`;
+  rad.className = exposure > 50 ? "crit-text" : exposure > 25 ? "warn-text" : "";
   renderRoster();
   const m = state.mission;
   const diff = state.difficulty !== "normal" ? ` <span class="badge">${difficulty().name}</span>` : "";
@@ -250,7 +306,7 @@ function updateHud() {
       return `<div class="obj ${met ? "met" : ""}">${met ? "✓" : "○"} ${objectiveLabel(o)} <span class="prog">(${objectiveProgress(o)})</span></div>`;
     }).join("") +
     m.failures.map((f) => `<div class="obj fail">⚠ ${failureHud(f)}</div>`).join("");
-  $("power-note").innerHTML = ["power", "water"].map(shortageNote).filter(Boolean).join("<br>");
+  $("power-note").innerHTML = rover ? "" : ["power", "water"].map(shortageNote).filter(Boolean).join("<br>");
 
   // Clock: the local time at the site in view
   const t = localSolTime(focusSite());
@@ -353,6 +409,7 @@ function selectTile(t) {
   if (o) ui.outpost = o.id;   // a building brings its outpost into focus
   ui.selected = t;
   ui.vehicle = null;
+  ui.hudRover = null;
   ui.driving = false;
   ui.target = null;
   openWhy = null;
@@ -362,6 +419,8 @@ function selectTile(t) {
 function selectVehicle(id) {
   const dock = dockOf(state.vehicles[id]);
   if (dock) ui.outpost = dock.id;
+  ui.dockSeen = dock ? dock.id : null;
+  ui.hudRover = dock ? null : id;   // a rover docked nowhere shows its own stores
   ui.selected = null;
   ui.vehicle = id;
   ui.driving = false;

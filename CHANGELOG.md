@@ -196,6 +196,10 @@ they relied on has moved.
 
 ### Fixed
 
+- The HUD stayed on the outpost a selected rover had left, through the drive and after it
+  docked somewhere else, until a building was clicked. While the selected rover is docked
+  nowhere, the HUD now shows its own stores, charge, crew aboard and exposure; once it
+  docks, the outpost it docked at, with its cargo.
 - Clicks on the rover panel's *Board*, *Leave*, transfer and *+25*/*−25* buttons were
   sometimes lost: the panel's live parts were rebuilt many times a second, replacing the
   button between the press and the release. They're now updated in place.

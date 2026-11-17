@@ -51,6 +51,7 @@ function focusOutpostId(id) {
   const o = state.outposts[id];
   focusSiteIndex(o.site);
   ui.outpost = id;
+  ui.hudRover = null;
   recentre();
   sitesKey = "";
   updateHud();
@@ -63,7 +64,7 @@ function focusPlace(where) {
   if (where.tile === undefined) return;
   const t = state.sites[where.site].tiles[where.tile];
   const o = t.building && outpostOf(focusSite(), t);
-  if (o) ui.outpost = o.id;
+  if (o) { ui.outpost = o.id; ui.hudRover = null; }
   panToTile(t);
   updateHud();
 }
