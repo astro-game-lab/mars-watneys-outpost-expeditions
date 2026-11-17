@@ -81,7 +81,7 @@ they relied on has moved.
   6800 × 4478 px of ground in each site's character (a calm plain of pitted mounds, a
   boulder-strewn flood plain, and the original game's ground for Chryse), as sharp as the
   original game's background, loaded in tiles as you pan. They're textures, not the real
-  sites' layouts.
+  sites' layouts. The other four sites show Acidalia's for now.
 - The fog over unexplored ground is a light veil instead of a dark shade: a dark grey at
   10% opacity, so the orbital image shows through almost as it is.
 - Loading and unloading a rover are instant. The loading queue and *Cancel loading* are
