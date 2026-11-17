@@ -51,10 +51,10 @@ test("the map's size holds every hex, touching each edge", () => {
   assert.ok(eq(maxX, m.w) && eq(maxY, m.h), `${maxX} vs ${m.w}, ${maxY} vs ${m.h}`);
 });
 
-test("chunks split the map into whole 16 × 16 blocks, and each one's bounds hold its hexes", () => {
+test("chunks split the map into whole CHUNK_TILES-square blocks, and each one's bounds hold its hexes", () => {
   const seen = new Set();
-  for (let cy = 0; cy * 16 < ROWS; cy++) {
-    for (let cx = 0; cx * 16 < COLS; cx++) {
+  for (let cy = 0; cy * v.CHUNK_TILES < ROWS; cy++) {
+    for (let cx = 0; cx * v.CHUNK_TILES < COLS; cx++) {
       const t = v.chunkTiles(cx, cy, COLS, ROWS);
       const b = v.chunkBounds(SIZE, cx, cy, COLS, ROWS, 0);
       for (let row = t.row0; row < t.row1; row++) {
@@ -123,4 +123,23 @@ test("centring on a map pixel puts it at the middle of the screen area", () => {
   assert.equal(3000 - cam.x, (area.left + area.right) / 2);
   assert.equal(2000 - cam.y, (area.top + area.bottom) / 2);
   assert.ok(Math.abs(SQRT3 * SIZE - (v.hexCenter(SIZE, 1, 0).x - v.hexCenter(SIZE, 0, 0).x)) < 1e-9, "one column is √3 × size across");
+});
+
+// Mars: Watney's Outpost 0.1.0 (js/render.js, layoutView()) fits its 11 × 8
+// map to the window; Expeditions draws its big sites at that same hex size.
+// The expected sizes are that function's, worked out by hand from its formula:
+// min(0.95 × (w − min(300, 0.3w) − 20) / (√3 × 11.5), 0.85h / 12.5).
+test("the hex size is the one the original game fits its 11 × 8 map to", () => {
+  const farAway = { left: 1e9, top: 1e9, right: 1e9, bottom: 1e9 };   // a clock under no tile
+  const expected = (w, h) => Math.min((0.95 * (w - Math.min(300, 0.3 * w) - 20)) / (SQRT3 * 11.5), (0.85 * h) / 12.5);
+  for (const [w, h] of [[1366, 768], [1920, 1080], [1280, 720], [2560, 1440], [800, 600]]) {
+    assert.ok(Math.abs(v.fitHexSize(w, h, farAway) - expected(w, h)) < 1e-9, `${w} × ${h}`);
+  }
+  assert.ok(Math.abs(v.fitHexSize(1920, 1080, farAway) - 73.44) < 0.01, "about 73 px at 1080p");
+  // The clock box over the top-right corner shrinks the grid 3% at a time until no tile is under it.
+  const clock = { left: 1718, top: 12, right: 1908, bottom: 140 };
+  const size = v.fitHexSize(1920, 1080, clock);
+  assert.ok(size < expected(1920, 1080));
+  const k = Math.log(size / expected(1920, 1080)) / Math.log(0.97);
+  assert.ok(Math.abs(k - Math.round(k)) < 1e-9, "a whole number of 3% steps");
 });

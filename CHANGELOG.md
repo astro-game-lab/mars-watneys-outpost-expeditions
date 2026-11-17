@@ -72,6 +72,11 @@ they relied on has moved.
 
 ### Changed
 
+- Tiles and buildings are drawn at the original game's size again: the size *Mars:
+  Watney's Outpost* fits its 11 × 8 map to the window (about 69 px a hex at 1920 × 1080,
+  where it had been a fixed 34). A site keeps all its tiles, so there's more to pan. Building
+  sprites are sharp: they're rasterised from their SVGs at the size they're shown, and the
+  map is placed on whole screen pixels, so nothing is scaled or blurred on the way.
 - Loading and unloading a rover are instant. The loading queue and *Cancel loading* are
   gone, and so is the tip about cargo waiting for crew.
 - A rover starts crew-operated: it drives only with crew aboard, and loads and unloads only

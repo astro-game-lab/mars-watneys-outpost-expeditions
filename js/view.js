@@ -8,7 +8,7 @@
 // camera: a map pixel (x, y) is drawn at screen (x − cam.x, y − cam.y).
 
 const SQRT3 = Math.sqrt(3);
-const CHUNK_TILES = 16;   // a chunk of the static layer is 16 × 16 tiles
+const CHUNK_TILES = 8;    // a chunk of the static layer is 8 × 8 tiles
 
 // A tile's centre, in map pixels.
 function hexCenter(size, col, row) {
@@ -21,6 +21,33 @@ function hexCenter(size, col, row) {
 // The whole map's width and height, in pixels.
 function mapSize(size, cols, rows) {
   return { w: SQRT3 * size * (cols + 0.5), h: size * (1.5 * (rows - 1) + 2) };
+}
+
+// The hex size Mars: Watney's Outpost 0.1.0 draws its 11 × 8 map at, in a
+// window `w` × `h` px (its layoutView(), repeated here so tiles and sprites
+// come out the same size as the original's): the grid fitted into the area
+// right of the HUD, then shrunk 3% at a time, at most 40 times, while any
+// tile lies under the clock box (`clock`: { left, top, right, bottom }).
+function fitHexSize(w, h, clock, cols = 11, rows = 8) {
+  const left = Math.min(300, w * 0.3);
+  const availW = w - left - 20;
+  const gridW = SQRT3 * (cols + 0.5);
+  const gridH = 1.5 * (rows - 1) + 2;
+  const underClock = (size) => {
+    const ox = left + (availW - gridW * size) / 2 + (SQRT3 / 2) * size;
+    const oy = (h - gridH * size) / 2 + size;
+    const r = size * 0.6;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = ox + SQRT3 * size * (col + 0.5 * (row & 1)), y = oy + 1.5 * size * row;
+        if (x + r > clock.left && x - r < clock.right && y + r > clock.top && y - r < clock.bottom) return true;
+      }
+    }
+    return false;
+  };
+  let size = Math.min((availW * 0.95) / gridW, (h * 0.85) / gridH);
+  for (let i = 0; i < 40 && underClock(size); i++) size *= 0.97;
+  return size;
 }
 
 // The column and row of the hex under a map pixel (it may lie off the map):

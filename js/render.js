@@ -1,8 +1,8 @@
 // Canvas rendering (tile drawing from tile-game-demo) + night, markers, crew.
 //
-// The map is drawn at a fixed hex size, HEX_SIZE, through a camera that pans:
+// The map is drawn at the original game's hex size (fitHexSize()), through a camera that pans:
 // there's no zoom. js/view.js has the geometry. Terrain, outlines and sprites
-// are cached in chunks of 16 × 16 tiles, each on its own off-screen canvas;
+// are cached in chunks of 8 × 8 tiles, each on its own off-screen canvas;
 // only the chunks in view are drawn, and a chunk is redrawn only when its
 // signature says something in it changed. Markers, highlights, crew and the
 // night are drawn each frame, for the tiles in view.
@@ -30,10 +30,13 @@ const SPRITES = Object.fromEntries(BUILD_ORDER.map((k) => {
 }));
 
 // ---------- Layout and the camera ----------
-const HEX_SIZE = 34;     // px, centre to corner: an 11 × 8 map fits a 1366 × 768 screen beside the HUD
+// The hex size (px, centre to corner) is the original game's: the size that
+// fits its 11 × 8 map into this window (fitHexSize() in js/view.js), so tiles
+// and sprites look the same as in Mars: Watney's Outpost. A site keeps all its
+// tiles at that size, and pans. There's no zoom: it changes only with the window.
 const PAN_MARGIN = 24;   // px a big map may pan past its edge, so edge tiles clear the HUD and clock
 const view = {
-  size: HEX_SIZE,
+  size: 40,              // set by layoutView()
   x: 0, y: 0,            // the camera: the map pixel drawn at the screen's top-left
   area: { left: 0, top: 0, right: 0, bottom: 0 },   // where the map shows, clear of the HUD and clock
   anim: null,            // { fromX, fromY, toX, toY, start, ms } while panTo() eases
@@ -55,22 +58,39 @@ function tileFromPixel(x, y) {
 const siteMapSize = () => mapSize(view.size, focusSite().cols, focusSite().rows);
 const pannable = () => canPan(siteMapSize(), view.area);
 
-// Where the map may show: right of the HUD, left of the clock, inside the window.
+// The hex size for this window, and where the map may show: right of the HUD,
+// left of the clock, inside the window. A new size keeps the same map point
+// at the centre of the view.
 function layoutView() {
   const hud = document.getElementById("hud").getBoundingClientRect();
   const clock = document.getElementById("clockbox").getBoundingClientRect();
+  const old = { ...view.area }, oldSize = view.size;
+  view.size = fitHexSize(window.innerWidth, window.innerHeight, clock);
   view.area = {
     left: hud.right + 8, top: 8,
     right: Math.min(window.innerWidth - 8, clock.left - 8), bottom: window.innerHeight - 8,
   };
-  setCamera(view.x, view.y);
+  if (view.size !== oldSize) {
+    const k = view.size / oldSize;
+    const cx = (view.x + (old.left + old.right) / 2) * k, cy = (view.y + (old.top + old.bottom) / 2) * k;
+    view.anim = null;
+    const c = cameraCentredOn(cx, cy, view.area);
+    setCamera(c.x, c.y);
+  } else setCamera(view.x, view.y);
+}
+
+// A camera position on a whole device pixel, so the cached chunks and sprites
+// are copied to the screen pixel for pixel, never resampled (which blurs them).
+function snapToPixel(x) {
+  const dpr = window.devicePixelRatio || 1;
+  return Math.round(x * dpr) / dpr;
 }
 
 // Put the camera at x, y, within what the map allows.
 function setCamera(x, y) {
   const c = clampCamera({ x, y }, siteMapSize(), view.area, PAN_MARGIN);
-  view.x = c.x;
-  view.y = c.y;
+  view.x = snapToPixel(c.x);
+  view.y = snapToPixel(c.y);
 }
 
 function panBy(dx, dy) {
@@ -83,8 +103,8 @@ function panTo(x, y, ms = 350) {
   const to = clampCamera(cameraCentredOn(x, y, view.area), siteMapSize(), view.area, PAN_MARGIN);
   if (!ms) {
     view.anim = null;
-    view.x = to.x;
-    view.y = to.y;
+    view.x = snapToPixel(to.x);
+    view.y = snapToPixel(to.y);
     return;
   }
   view.anim = { fromX: view.x, fromY: view.y, toX: to.x, toY: to.y, start: performance.now(), ms };
@@ -108,8 +128,8 @@ function stepCamera(now) {
   if (!a) return;
   const k = Math.min(1, (now - a.start) / a.ms);
   const e = k * k * (3 - 2 * k);   // ease in and out
-  view.x = a.fromX + (a.toX - a.fromX) * e;
-  view.y = a.fromY + (a.toY - a.fromY) * e;
+  view.x = snapToPixel(a.fromX + (a.toX - a.fromX) * e);
+  view.y = snapToPixel(a.fromY + (a.toY - a.fromY) * e);
   if (k >= 1) view.anim = null;
 }
 
@@ -163,24 +183,40 @@ function drawBackground(w, h) {
 // so SVGs aren't re-scaled on every draw.
 const spriteCache = {};   // type -> { key, canvas, w, h }
 
-// Bitmap of a building sprite sized for the current hex size and DPR.
-function spriteBitmap(type) {
+// Bitmap of a building sprite sized for the current hex size and DPR, as the
+// original game sizes it (a 1.6-hex box), times `k`. The SVG is rasterised
+// straight to device pixels, once per size.
+function spriteBitmap(type, k = 1) {
   const img = SPRITES[type];
   if (!img.complete || !img.naturalWidth) return null;
   const dpr = window.devicePixelRatio || 1;
-  const box = view.size * 1.6;
+  const box = view.size * 1.6 * k;
   const scale = Math.min(box / img.naturalWidth, box / img.naturalHeight);
   const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
   const key = `${w.toFixed(2)}x${dpr}`;
-  let entry = spriteCache[type];
+  const id = k === 1 ? type : `${type}@${k}`;
+  let entry = spriteCache[id];
   if (!entry || entry.key !== key) {
     const cv = document.createElement("canvas");
     cv.width = Math.ceil(w * dpr);
     cv.height = Math.ceil(h * dpr);
     cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    entry = spriteCache[type] = { key, canvas: cv, w, h };
+    entry = spriteCache[id] = { key, canvas: cv, w, h };
   }
   return entry;
+}
+
+// Draw a pre-rasterised bitmap centred at x, y (in `c`'s current coordinates),
+// pixel for pixel: placed on a whole device pixel, at its own size, so it's
+// copied rather than resampled and stays sharp. `flip` mirrors it.
+function drawCrisp(c, bitmap, x, y, flip = false) {
+  const m = c.getTransform();
+  const px = Math.round(m.a * x + m.e - bitmap.width / 2);
+  const py = Math.round(m.d * y + m.f - bitmap.height / 2);
+  c.save();
+  c.setTransform(flip ? -1 : 1, 0, 0, 1, flip ? px + bitmap.width : px, py);
+  c.drawImage(bitmap, 0, 0);
+  c.restore();
 }
 
 // A dusty Solar Array: its sprite with a rust-coloured film, one cached
@@ -246,7 +282,7 @@ function drawTileStatic(c, t, x, y, hint, fogged) {
       // marker carries the progress (drawTileDynamic).
       c.globalAlpha = site ? 0.35 : t.building.disabled > 0 || t.building.priority === "off" ? 0.45 : 1;
       const step = dustStep(t.building);
-      c.drawImage(step > 0 ? dustyBitmap(sp, step) : sp.canvas, x - sp.w / 2, y - sp.h / 2, sp.w, sp.h);
+      drawCrisp(c, step > 0 ? dustyBitmap(sp, step) : sp.canvas, x, y);
       c.globalAlpha = 1;
     }
   }
@@ -278,17 +314,22 @@ function chunkSignature(site, cx, cy, prefix) {
   return sig;
 }
 
+// A chunk's canvas covers whole device pixels: its top-left is at device pixel
+// (entry.ox, entry.oy) of the map, so it's copied to the screen 1:1.
 function drawChunk(entry, site, cx, cy, b) {
   const dpr = window.devicePixelRatio || 1;
-  const w = Math.ceil(b.w * dpr), h = Math.ceil(b.h * dpr);
+  const ox = Math.floor(b.x * dpr), oy = Math.floor(b.y * dpr);
+  const w = Math.ceil((b.x + b.w) * dpr) - ox, h = Math.ceil((b.y + b.h) * dpr) - oy;
   if (entry.canvas.width !== w || entry.canvas.height !== h) {
     entry.canvas.width = w;
     entry.canvas.height = h;
   }
+  entry.ox = ox;
+  entry.oy = oy;
   const c = entry.canvas.getContext("2d");
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, w, h);
-  c.setTransform(dpr, 0, 0, dpr, -b.x * dpr, -b.y * dpr);   // draw in map pixels
+  c.setTransform(dpr, 0, 0, dpr, -ox, -oy);   // draw in map pixels
   const { col0, col1, row0, row1 } = chunkTiles(cx, cy, site.cols, site.rows);
   for (let row = row0; row < row1; row++) {
     for (let col = col0; col < col1; col++) {
@@ -319,7 +360,7 @@ function drawFog(site) {
   if (!fogged && !real) return;   // nothing to darken: a mission's own map, all discovered
   // The ground in the background's band, past the map's edge, is never discovered.
   const band = real ? (SITE_BAND_M / SITE_TILE_M) * Math.sqrt(3) * view.size : 0;
-  const key = `${site.cols}x${site.rows}|${fogged}|${band}`;
+  const key = `${site.cols}x${site.rows}|${view.size}|${fogged}|${band}`;
   const m = siteMapSize(), k = FOG_MASK_SCALE, pad = 2;   // pad: mask pixels round it all, so its edge fades too
   if (fogMask.site !== site || fogMask.key !== key) {
     const fading = fogMask.site === site && real && fogMask.canvas.width > 0;   // a reveal, not a new site
@@ -380,12 +421,17 @@ function drawFog(site) {
 }
 
 // Draw the chunks in view, redrawing any whose signature changed. The cache
-// keeps about twice as many chunks as are in view: a 16 × 16 chunk is about
-// 1 000 × 900 px, so a few dozen would already run to hundreds of megabytes.
+// keeps about twice as many chunks as are in view: at the original's hex size
+// on a 1080p screen, an 8 × 8 chunk is about 1 000 × 900 px, so a few dozen
+// would already run to hundreds of megabytes.
 function drawChunks(site, w, h) {
   chunkFrame++;
   const prefix = `${window.devicePixelRatio || 1}|${view.size}|${BUILD_ORDER.map((k) => (SPRITES[k].naturalWidth ? 1 : 0)).join("")}|`;
   const vc = visibleChunks(view.size, view, w, h, site.cols, site.rows);
+  const dpr = window.devicePixelRatio || 1;
+  const camX = Math.round(view.x * dpr), camY = Math.round(view.y * dpr);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);   // device pixels: each chunk is copied, never scaled
   let shown = 0;
   for (let cy = vc.cy0; cy < vc.cy1; cy++) {
     for (let cx = vc.cx0; cx < vc.cx1; cx++) {
@@ -398,10 +444,11 @@ function drawChunks(site, w, h) {
         entry.sig = sig;
       }
       entry.used = chunkFrame;
-      ctx.drawImage(entry.canvas, b.x - view.x, b.y - view.y, b.w, b.h);
+      ctx.drawImage(entry.canvas, entry.ox - camX, entry.oy - camY);
       shown++;
     }
   }
+  ctx.restore();
   const cap = Math.max(8, 2 * shown);
   if (chunkCache.size > cap) {
     const oldest = [...chunkCache].sort((a, b2) => a[1].used - b2[1].used);
@@ -573,7 +620,7 @@ const roverFacesRight = new Map();
 
 function drawVehicles() {
   const site = focusSite(), s = state.sites.indexOf(site);
-  const sp = spriteBitmap("rover");
+  const sp = spriteBitmap("rover", 0.85);
   for (const v of state.vehicles) {
     if (v.site !== s) continue;
     const p = vehicleMapPos(v), x = p.x - view.x, y = p.y - view.y;
@@ -594,12 +641,7 @@ function drawVehicles() {
       ctx.restore();
     }
     if (!sp) continue;
-    const k = 0.85, w = sp.w * k, h = sp.h * k;
-    ctx.save();
-    ctx.translate(x, y);
-    if (roverFacesRight.get(v.id)) ctx.scale(-1, 1);
-    ctx.drawImage(sp.canvas, -w / 2, -h / 2, w, h);
-    ctx.restore();
+    drawCrisp(ctx, sp.canvas, x, y, roverFacesRight.get(v.id));
     const crew = crewIn(v).length;
     if (crew) {   // who's aboard: a small badge over the cab
       const label = `👨‍🚀${crew}`;
