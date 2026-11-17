@@ -116,3 +116,156 @@ test("a pad goes only on flat ground: not on rocky ground or ice", () => {
   // The Control Center goes anywhere a building can.
   assert.equal(sim.padGroundBlocker("control", spot), null);
 });
+
+// ---------- Ships and deliveries ----------
+
+const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
+
+// A pad world with one finished pad, its Control Center powered, and
+// deliveries by pad.
+function padReady() {
+  const w = padWorld();
+  const { sim, site, outpost, spot } = w;
+  sim.state.mission = { ...sim.state.mission, deliveries: "pad" };
+  assert.ok(sim.build(site, "pad", spot));
+  finish(spot);
+  outpost.resources.power = outpost.powerCapacity;
+  sim.refreshFlows(outpost);
+  assert.ok(sim.landingControl(outpost), "the Control Center works");
+  return w;
+}
+
+const transitSteps = (sim, s) => Math.round(s / sim.SIM_STEP);
+
+test("a delivery reserves a free pad and lands on it at its eta, nearly empty", () => {
+  const { sim, site, outpost, spot } = padReady();
+  const credits = sim.state.credits;
+  const ship = sim.scheduleDelivery({ cargo: { materials: 50 }, credits: 100 }, 10);
+  assert.equal(ship.status, "inbound");
+  assert.equal(ship.pad, sim.tileIndex(site, spot), "it reserved the free pad");
+  assert.equal(sim.shipOn(site, spot), ship);
+  assert.equal(sim.freePads(outpost).length, 0, "a reserved pad isn't free");
+  steps(sim, transitSteps(sim, 10) - 1);
+  assert.equal(ship.status, "inbound");
+  steps(sim, 1);
+  assert.equal(ship.status, "landed");
+  assert.equal(sim.shipDock(ship), outpost);
+  assert.equal(ship.tanks.lox, sim.SHIPS.cargo.tankCap.lox * sim.ARRIVAL_PROPELLANT);
+  assert.ok(sim.state.credits >= credits + 100 - 1, "its funding is paid on landing");
+  assert.equal(sim.demolishBlocker(site, spot), "A ship is standing on this pad");
+  assert.equal(sim.passable(site, spot, { fog: "block" }), false, "rovers can't drive through a ship");
+});
+
+test("a landed ship's hold counts as its outpost's stores, drawn on after the rovers'", () => {
+  const { sim, outpost } = padReady();
+  const ship = sim.scheduleDelivery({ cargo: { water: 40 } }, 1);
+  steps(sim, transitSteps(sim, 1));
+  assert.equal(ship.status, "landed");
+  const own = outpost.resources.water;
+  assert.equal(sim.sharedStock(outpost, "water"), own + 40);
+  assert.equal(sim.holdsAt(outpost).at(-1), ship);
+  outpost.resources.water = 0;
+  assert.equal(sim.drawFromHolds(outpost, "water", 15), 15);
+  assert.equal(ship.cargo.water, 25);
+});
+
+test("unloading and loading a ship conserve what's moved, and need crew at the outpost", () => {
+  const { sim, outpost } = padReady();
+  const ship = sim.scheduleDelivery({ cargo: { materials: 200 } }, 1);
+  steps(sim, transitSteps(sim, 1));
+  const before = outpost.resources.materials;
+  assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 150 }), null);
+  assert.equal(ship.cargo.materials, 50);
+  assert.equal(outpost.resources.materials, before + 150);
+  assert.equal(sim.act({ kind: "ship-load", ship: ship.id, resource: "materials", amount: 100 }), null);
+  assert.equal(ship.cargo.materials, 150);
+  assert.equal(outpost.resources.materials, before + 50);
+  assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 500 }), "There isn't that much aboard");
+  assert.match(sim.act({ kind: "ship-load", ship: ship.id, resource: "water", amount: 2000 }), /^Hold full/);
+  // Nobody at the outpost: refused.
+  for (const m of sim.state.crewMembers) m.location = { kind: "vehicle", vehicle: 99 };
+  assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 10 }), "Nobody's here to do that");
+});
+
+test("no free pad: the ship holds in orbit, lands when one frees up, or goes home", () => {
+  const { sim, site, outpost, spot } = padReady();
+  const first = sim.scheduleDelivery({ cargo: { materials: 10 } }, 1);
+  const second = sim.scheduleDelivery({ cargo: { materials: 20 } }, 1);
+  assert.equal(second.pad, null, "the only pad is taken");
+  steps(sim, transitSteps(sim, 1));
+  assert.equal(first.status, "landed");
+  assert.equal(second.status, "orbit");
+  // A second pad, chained on: the ship in orbit comes down on it.
+  const next = sim.neighbors(site, spot).find((n) => !n.building && !sim.vehicleOn(site, n) && !sim.buildBlocker(site, "pad", n));
+  assert.ok(sim.build(site, "pad", next));
+  finish(next);
+  steps(sim, 1);
+  assert.equal(second.status, "landed");
+  assert.equal(second.pad, sim.tileIndex(site, next));
+  // A third with nowhere to go gives up after HOLD_SOLS.
+  const third = sim.scheduleDelivery({ cargo: { materials: 30 } }, 1);
+  steps(sim, transitSteps(sim, 1));
+  assert.equal(third.status, "orbit");
+  steps(sim, sim.HOLD_SOLS * sim.STEPS_PER_SOL);
+  assert.equal(third.status, "gone");
+  assert.equal(sim.holdStock(outpost, "materials"), 30, "its cargo went with it");
+});
+
+test("no landing without a working Control Center", () => {
+  const { sim, outpost, control } = padReady();
+  control.building.priority = "off";
+  sim.refreshFlows(outpost);
+  assert.equal(sim.landingControl(outpost), false);
+  const ship = sim.scheduleDelivery({ cargo: {} }, 1);
+  assert.equal(ship.pad, null);
+  steps(sim, transitSteps(sim, 1));
+  assert.equal(ship.status, "orbit");
+});
+
+test("deliveries by pad: a supply event sends a ship, and crew come by ship to a pad", () => {
+  const { sim, outpost } = padReady();
+  sim.EVENTS.supply(0);
+  assert.equal(sim.state.ships.length, 1);
+  assert.equal(sim.state.ships[0].label, "supply ship");
+  assert.ok(sim.state.ships[0].cargo.materials > 0);
+  // The pad is reserved now: no free pad for a crew ship.
+  assert.equal(sim.arrivalBlocker(), "no free Landing Pad with a working Control Center");
+  steps(sim, transitSteps(sim, sim.SUPPLY_TRANSIT));
+  assert.equal(sim.state.ships[0].status, "landed");
+  assert.equal(sim.arrivalBlocker(), "no free Landing Pad with a working Control Center", "the ship holds the pad");
+});
+
+test("a crew ship's crew step out at the pad's outpost", () => {
+  const { sim, outpost } = padReady();
+  const crew = sim.state.crew;
+  assert.equal(sim.arrivalBlocker(), null);
+  sim.tryCrewArrival();
+  assert.equal(sim.state.crew, crew, "nobody lands until the ship does");
+  const ship = sim.state.ships.at(-1);
+  assert.equal(ship.label, "crew ship");
+  steps(sim, transitSteps(sim, sim.CREW_TRANSIT));
+  assert.equal(ship.status, "landed");
+  assert.equal(sim.state.crew, crew + 1);
+  assert.equal(sim.state.crewMembers.at(-1).location.outpost, outpost.id);
+});
+
+test("deliveries by drop are unchanged: a supply event adds to home's stores at once", () => {
+  const sim = roverWorld(loadSim);
+  const before = home(sim).outpost.resources.materials;
+  sim.EVENTS.supply(0);
+  assert.equal(sim.state.ships.length, 0);
+  assert.equal(home(sim).outpost.resources.materials, before + sim.state.events.supply.materials);
+});
+
+test("a save keeps ships inbound, in orbit and landed, exactly", () => {
+  const { sim } = padReady();
+  sim.scheduleDelivery({ cargo: { materials: 10 } }, 1);
+  sim.scheduleDelivery({ cargo: { water: 20 } }, 1);
+  steps(sim, transitSteps(sim, 1));
+  sim.scheduleDelivery({ cargo: { food: 5 }, crew: 1, label: "crew ship" }, 50);
+  assert.equal(sim.state.ships.map((s) => s.status).join(), "landed,orbit,inbound");
+  const json = sim.serialize(sim.state);
+  const other = loadSim();
+  const restored = other.restore(json);
+  assert.equal(JSON.stringify(restored.ships), JSON.stringify(sim.state.ships));
+});

@@ -19,7 +19,7 @@ for (const m of MISSIONS) {
     play({
       mission: m.id, seed: m.seed ?? 7, moves: STRATEGIES[m.id].win, maxTicks: 6000,
       override: { events: null },
-      beforeStep: (sim) => { before = stores(sim); aboard = Object.fromEntries(RESOURCES.map(({ key }) => [key, sim.roverStock(home(sim).outpost, key)])); },
+      beforeStep: (sim) => { before = stores(sim); aboard = Object.fromEntries(RESOURCES.map(({ key }) => [key, sim.holdStock(home(sim).outpost, key)])); },
       afterStep: (sim) => {
         const { state } = sim;
         const { outpost } = home(sim);

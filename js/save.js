@@ -25,7 +25,8 @@
 // 9: outposts' names, merges and built-in batteries; sites' features (step 16).
 // 10: sites' discoveries and visited points of interest (step 17).
 // 11: sites' buried ice and ice zones; rovers' surveys (step 18).
-const SAVE_FORMAT = 13;
+// 12, 13: instant cargo, the Robotic upgrade. 14: state.ships (step 20).
+const SAVE_FORMAT = 14;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {
@@ -80,7 +81,7 @@ function restore(json) {
   const mission = MISSIONS.find((m) => m.id === save.mission);
   const { rng, sites, ...rest } = save.state;
   if (!Number.isInteger(rng) || !Array.isArray(sites) || !Array.isArray(rest.outposts) || !Array.isArray(rest.crewMembers) ||
-      !Array.isArray(rest.vehicles)) {
+      !Array.isArray(rest.vehicles) || !Array.isArray(rest.ships)) {
     throw new SaveError(SAVE_DAMAGED);
   }
   const restoredSites = sites.map((site) => {

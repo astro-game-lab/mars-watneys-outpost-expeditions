@@ -164,32 +164,39 @@ function suppliesLast(v, crew = 1) {
 
 // ---------- Sharing through the dock ----------
 // A docked rover is coupled to its outpost: whatever it carries (water, food,
-// oxygen, materials) counts as the outpost's too. Once the outpost's own runs
-// out, its crew, buildings and construction draw on the rovers docked at it,
-// lowest id first. So a crew member who steps out beside a rover to found an
-// outpost breathes its oxygen, and builds on from the materials in its hold.
+// oxygen, materials) counts as the outpost's too, and so does a landed ship's
+// hold (step 20). Once the outpost's own runs out, its crew, buildings and
+// construction draw on the rovers docked at it, lowest id first, then its
+// ships. So a crew member who steps out beside a rover to found an outpost
+// breathes its oxygen, and builds on from the materials in its hold.
 
 function dockedAt(outpost) {
   return state.vehicles.filter((v) => dockOf(v) === outpost);
 }
 
-// What the rovers docked at an outpost carry of a resource.
-function roverStock(outpost, k) {
-  if (!Object.hasOwn(MASS, k)) return 0;
-  return dockedAt(outpost).reduce((n, v) => n + (v.cargo[k] || 0), 0);
+// The holds docked at an outpost: its docked rovers by id, then the ships
+// landed on its pads by id (js/flight.js). Each has a `cargo`.
+function holdsAt(outpost) {
+  return [...dockedAt(outpost), ...shipsAt(outpost)];
 }
 
-// An outpost's own stock plus its docked rovers'.
-const sharedStock = (outpost, k) => stock(outpost, k) + roverStock(outpost, k);
+// What the holds docked at an outpost carry of a resource.
+function holdStock(outpost, k) {
+  if (!Object.hasOwn(MASS, k)) return 0;
+  return holdsAt(outpost).reduce((n, h) => n + (h.cargo[k] || 0), 0);
+}
 
-// Take up to `amount` of a resource from the rovers docked at an outpost;
-// returns what was taken.
-function drawFromRovers(outpost, k, amount) {
+// An outpost's own stock plus its docked holds'.
+const sharedStock = (outpost, k) => stock(outpost, k) + holdStock(outpost, k);
+
+// Take up to `amount` of a resource from the holds docked at an outpost,
+// rovers first; returns what was taken.
+function drawFromHolds(outpost, k, amount) {
   let taken = 0;
-  for (const v of dockedAt(outpost)) {
+  for (const h of holdsAt(outpost)) {
     if (taken >= amount) break;
-    const n = Math.min(v.cargo[k] || 0, amount - taken);
-    v.cargo[k] = (v.cargo[k] || 0) - n;
+    const n = Math.min(h.cargo[k] || 0, amount - taken);
+    h.cargo[k] = (h.cargo[k] || 0) - n;
     taken += n;
   }
   return taken;

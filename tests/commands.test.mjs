@@ -24,7 +24,7 @@ const building = (sim, type) => home(sim).site.tiles.find((t) => t.building && t
 test("every kind of command has a blocker and an action", () => {
   const { COMMANDS } = loadSim();
   const kinds = Object.keys(COMMANDS);
-  assert.deepEqual([...kinds].sort(), ["automate", "board", "build", "cancel", "clean", "demolish", "drive", "leave", "load", "priority", "reinforce", "rename", "stop", "survey", "transfer", "unload", "vehicle-priority"]);
+  assert.deepEqual([...kinds].sort(), ["automate", "board", "build", "cancel", "clean", "demolish", "drive", "leave", "load", "priority", "reinforce", "rename", "ship-load", "ship-unload", "stop", "survey", "transfer", "unload", "vehicle-priority"]);
   for (const k of kinds) {
     assert.equal(typeof COMMANDS[k].blocker, "function", `${k} blocker`);
     assert.equal(typeof COMMANDS[k].apply, "function", `${k} apply`);
@@ -133,7 +133,8 @@ test("the UI changes the simulation only through act()", () => {
     "updateWork", "updateTemperatures", "updateDust", "updateEvents", "finish", "tryCrewArrival",
     "addOutpostTile", "removeOutpostTile", "placeStartingOutpost",
     "drive", "stop", "setVehiclePriority", "spawnVehicle", "updateVehicles",
-    "board", "leave", "moveCargo", "drawFromRovers", "stepOutToBuild", "transfer", "disembarkIfOut", "reveal", "replan", "survey", "finishSurvey",
+    "board", "leave", "moveCargo", "drawFromHolds", "stepOutToBuild", "transfer", "disembarkIfOut", "reveal", "replan", "survey", "finishSurvey",
+    "scheduleDelivery", "updateShips", "land", "moveShipCargo",
   ];
   const call = new RegExp(`(?<![\\w.$])(${MUTATORS.join("|")})\\s*\\(`);
   const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

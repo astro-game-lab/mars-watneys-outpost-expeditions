@@ -315,7 +315,7 @@ test("a rover away from the outpost doesn't feed it", () => {
     .sort((a, b) => sim.hexDistance(b, sim.vehicleTile(v)) - sim.hexDistance(a, sim.vehicleTile(v)))[0];
   assert.equal(act(sim, { kind: "drive", vehicle: 0, site: 0, tile: sim.tileIndex(site, far) }), null);
   while (v.route) steps(sim, 1);
-  assert.equal(sim.roverStock(outpost, k), 0);
+  assert.equal(sim.holdStock(outpost, k), 0);
   const before = v.cargo[k];
   outpost.resources[k] = 0;
   steps(sim, 1);

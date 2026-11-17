@@ -240,7 +240,7 @@ function roverPowerRate(v) {
 function hudRow(o, key) {
   const rate = hudRate(o, key);
   const status = resourceStatus(o, key);
-  const aboard = roverStock(o, key);   // in rovers docked here, drawn on once the outpost's runs out
+  const aboard = holdStock(o, key);   // in rovers docked here, drawn on once the outpost's runs out
   const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : "") + (aboard > 0.5 ? ` +${fmt(aboard)}🚙` : "");
   const left = status === "good" ? "" : sharedStock(o, key) <= 0.01 ? "EMPTY" : `${Math.ceil(timeLeft(o, key))}s left`;
   return { value, rate, status, left };

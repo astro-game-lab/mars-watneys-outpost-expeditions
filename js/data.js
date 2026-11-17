@@ -349,6 +349,7 @@ const ROVER = {
   minHealth: 30,        // crew below this health stay home
   minSupply: 20,        // game seconds of water, food and oxygen, for everyone aboard, before anyone may board
   robotic: { materials: 40, credits: 100 },   // the Robotic upgrade: drives, loads and unloads with nobody aboard
+  mass: 800,            // game mass of the rover itself, as a ship's cargo (step 22)
 };
 
 // A crewed rover's radar survey (js/vehicles.js): parked, it takes `work`
@@ -357,6 +358,23 @@ const ROVER = {
 // on. Balance values: real ground-penetrating radar profiles beneath a rover
 // as it drives.
 const SURVEY = { radius: 3, work: 8, energy: 6 };
+
+// Ships (js/flight.js). One generic ship to start: a lander with a hold, a few
+// seats, and methane and LOX tanks (filled from step 21). Masses are game
+// mass (MASS, D1); the sizes are provisional balance values, to tune against
+// the rocket equation in steps 21-23. A ship lands with its tanks nearly empty
+// (ARRIVAL_PROPELLANT of each), the Mars Direct premise: it can afford to land
+// only because the propellant to leave is made on Mars.
+const SHIPS = {
+  cargo: { name: "Cargo Lander", dry: 3000, hold: 6000, seats: 4, tankCap: { methane: 1500, lox: 5400 } },
+};
+const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
+// Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
+// ship lands this many game seconds after it's announced, and one that finds
+// no free pad holds in orbit for HOLD_SOLS sols, then goes home.
+const SUPPLY_TRANSIT = 30;
+const CREW_TRANSIT = 30;
+const HOLD_SOLS = 1;
 
 // Mass per unit of what a rover can carry (D1). Cargo is counted in resource
 // units and weighed in game mass. Water, food and oxygen weigh in proportion

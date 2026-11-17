@@ -51,6 +51,7 @@ function createState(mission, seed, difficulty = "normal") {
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown
     log: [],                   // every accepted player command, in order: see js/commands.js
     vehicles: [],              // rovers, by id = index: see js/vehicles.js
+    ships: [],                 // landers, by id = index: see js/flight.js
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
       ? mission.sites.map((key, i) => {
@@ -270,7 +271,7 @@ function spend(outpost, cost) {
   for (const [k, v] of Object.entries(cost)) {
     const own = Math.min(stock(outpost, k), v);
     setStock(outpost, k, Math.max(0, stock(outpost, k) - v));
-    if (v > own) drawFromRovers(outpost, k, v - own);
+    if (v > own) drawFromHolds(outpost, k, v - own);
   }
 }
 function addStock(outpost, k, v) {
@@ -566,6 +567,8 @@ function cancel(site, t) {
 function demolishBlocker(site, t) {
   if (t && t.building && t.building.construct > 0) return "Still under construction: cancel it for a full refund";
   if (!canDemolish(site, t)) return "Would disconnect the outpost";
+  const ship = padShipBlocker(site, t);
+  if (ship) return ship;
   const b = BUILDINGS[t.building.type];
   const outpost = outpostOf(site, t);
   if (b.crew && totalBeds(outpost) - b.crew < crewAt(outpost).length) return "The crew needs these beds";

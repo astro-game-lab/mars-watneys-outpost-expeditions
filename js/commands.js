@@ -11,6 +11,7 @@
 //   act({ kind: "transfer", vehicle: 0, to: 1, member: 0 })  // from one rover to the one beside it
 //   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
 //   act({ kind: "rename", outpost: 1, name: "Ice Field" })   // an outpost, by id
+//   act({ kind: "ship-unload", ship: 0, resource: "materials", amount: 50 })   // a ship, by id
 //
 // A command is plain data. It names its tile by identity, a site index and a
 // tile index, never by object. act() runs the action's *Blocker(), applies
@@ -103,6 +104,17 @@ const COMMANDS = {
     blocker: (c, site, t, v) => surveyBlocker(v),
     apply: (c, site, t, v) => survey(v),
   },
+  // Ships: `ship` names one by id (js/flight.js).
+  "ship-load": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => shipCargoBlocker(ship, "load", c.resource, c.amount),
+    apply: (c, site, t, v, ship) => moveShipCargo(ship, "load", c.resource, c.amount),
+  },
+  "ship-unload": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => shipCargoBlocker(ship, "unload", c.resource, c.amount),
+    apply: (c, site, t, v, ship) => moveShipCargo(ship, "unload", c.resource, c.amount),
+  },
 };
 
 // ---------- Who's there (D3) ----------
@@ -122,8 +134,12 @@ function crewPresent(outpost) {
   return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost);
 }
 
-function presenceBlocker(c, site, t, v) {
+function presenceBlocker(c, site, t, v, ship) {
   if (ANYWHERE.includes(c.kind)) return null;
+  if (ship) {
+    const dock = shipDock(ship);
+    return dock && crewPresent(dock) ? null : NOBODY_HERE;
+  }
   if (v) {
     if (crewIn(v).length) return null;
     if (v.autonomous && SELF_DRIVEN.includes(c.kind)) return null;
@@ -184,20 +200,22 @@ function applyCommand(c) {
   if (state.over) return "The mission is over";
   const v = command.vehicle && Number.isInteger(c.vehicle) ? state.vehicles[c.vehicle] : undefined;
   if (command.vehicle && !v) return "No such rover";
+  const ship = command.ship && Number.isInteger(c.ship) ? state.ships[c.ship] : undefined;
+  if (command.ship && !ship) return "No such ship";
   let site, t;
   if (command.tile !== false) {
     site = Number.isInteger(c.site) ? state.sites[c.site] : undefined;
     t = site && Number.isInteger(c.tile) ? site.tiles[c.tile] : undefined;
     if (!t) return "No such tile";
   }
-  const reason = command.blocker(c, site, t, v) || presenceBlocker(c, site, t, v);
+  const reason = command.blocker(c, site, t, v, ship) || presenceBlocker(c, site, t, v, ship);
   if (reason) return reason;
   // The outpost whose flows change: the tile's, or the rover's dock, before
   // the command (a demolish takes the tile out of it, a drive leaves the
   // dock), or after (a build adds it, a stop may dock).
-  const where = () => (v ? dockOf(v) : t ? outpostOf(site, t) : null);
+  const where = () => (v ? dockOf(v) : ship ? shipDock(ship) : t ? outpostOf(site, t) : null);
   const touched = where();
-  if (!command.apply(c, site, t, v)) return "Refused";   // the rule disagreed with its own blocker
+  if (!command.apply(c, site, t, v, ship)) return "Refused";   // the rule disagreed with its own blocker
   const outpost = touched || where();
   if (outpost) refreshFlows(outpost);
   const { tick, ...rest } = c;   // a replayed command's own tick is ignored: it's logged when applied

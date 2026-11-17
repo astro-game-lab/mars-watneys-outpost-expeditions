@@ -1,0 +1,192 @@
+// Ships and deliveries (plan.md § Ships, § Deliveries; step 20). A ship is an
+// entity, not a building: it comes down on a Landing Pad and stays there until
+// it flies (steps 22-23).
+//
+//   state.ships[id] = {
+//     id, kind,              // SHIPS[kind] in js/data.js
+//     site, pad,             // a site index and its pad's tile index: the pad it's
+//                            // bound for (inbound), or on (landed); pad null in orbit
+//     cargo,                 // resource → units aboard (MASS weighs them)
+//     crew,                  // how many crew are coming with it: they step out on landing
+//     credits,               // funding it brings, paid on landing
+//     tanks,                 // { methane, lox }, filled from step 21
+//     status,                // "inbound" | "orbit" | "landed" | "gone"
+//     eta,                   // the tick it arrives (inbound) or gives up (orbit)
+//     landedAt,              // the tick it landed, for the landing animation
+//     label,                 // what it is, for messages: "supply ship", "crew ship"
+//   }
+//
+// Ships are never removed, so a ship's id is its index. A pad's state is never
+// stored: shipOn() works it out (empty, a ship bound for it, a ship on it).
+//
+// A landed ship is docked at its pad's outpost, as a rover is (D6): its hold
+// counts as the outpost's stores (holdsAt() in js/vehicles.js), and cargo
+// moves in and out of it instantly, with crew at the outpost. Landings need a
+// working Control Center at the pad's outpost.
+
+// The ship on a pad, or bound for it, or null.
+function shipOn(site, t) {
+  const s = state.sites.indexOf(site), i = tileIndex(site, t);
+  return state.ships.find((sh) => sh.site === s && sh.pad === i && (sh.status === "landed" || sh.status === "inbound")) || null;
+}
+
+// Whether an outpost can bring ships down: a finished Control Center there,
+// with power to run it.
+function landingControl(outpost) {
+  return buildings(outpost).some((t) => t.building.type === "control" && !(t.building.construct > 0) &&
+    !(t.building.disabled > 0) && (t.building.level || 0) > 0);
+}
+
+// An outpost's finished pads with nothing on them or bound for them, in tile order.
+function freePads(outpost) {
+  const site = siteOf(outpost);
+  return buildings(outpost).filter((t) => BUILDINGS[t.building.type].pad && !(t.building.construct > 0) && !shipOn(site, t));
+}
+
+// The outposts a ship could land at now: a free pad and a working Control
+// Center. Home first, then the rest by index.
+function landingOutposts() {
+  const home = homeOutpost();
+  const list = liveOutposts().filter((o) => freePads(o).length && landingControl(o));
+  return list.sort((a, b) => (a === home ? -1 : b === home ? 1 : a.id - b.id));
+}
+
+// The pad a ship would come down on: for crew, at an outpost they can live
+// at (outpostArrivalBlocker() in js/simulation.js); for cargo, anywhere.
+function landingPad(crew) {
+  const outpost = landingOutposts().find((o) => !crew || !outpostArrivalBlocker(o));
+  return outpost ? { outpost, tile: freePads(outpost)[0] } : null;
+}
+
+// A ship on its way: it reserves a free pad if there is one, and lands in
+// `transit` game seconds. With none free it comes anyway, and looks again
+// when it arrives.
+function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, label = "supply ship" }, transit) {
+  const pad = landingPad(crew > 0);
+  const home = homeOutpost();
+  const ship = {
+    id: state.ships.length, kind: "cargo",
+    site: pad ? pad.outpost.site : home.site,
+    pad: pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null,
+    cargo: { ...cargo }, crew, credits,
+    tanks: { methane: 0, lox: 0 },
+    status: "inbound",
+    eta: state.tick + Math.round(transit / SIM_STEP),
+    landedAt: null,
+    label,
+  };
+  state.ships.push(ship);
+  const where = pad ? ` It's bound for a pad at ${pad.outpost.name}.` : " There's no free Landing Pad for it yet.";
+  emit(`A ${label} is on its way: it lands in ${Math.round(transit)} s.${where}`, pad ? "good" : "bad",
+    pad ? { site: ship.site, tile: ship.pad } : null);
+  return ship;
+}
+
+// Whether a ship may still land on the pad it reserved: still a finished pad,
+// with nothing else on it, at an outpost with a working Control Center.
+function reservedPadReady(ship) {
+  if (ship.pad === null) return null;
+  const site = state.sites[ship.site], t = site.tiles[ship.pad];
+  if (!t.building || !BUILDINGS[t.building.type].pad || t.building.construct > 0) return null;
+  const outpost = outpostOf(site, t);
+  if (!outpost || !landingControl(outpost)) return null;
+  if (state.ships.some((sh) => sh !== ship && sh.status === "landed" && sh.site === ship.site && sh.pad === ship.pad)) return null;
+  return { outpost, tile: t };
+}
+
+// Each step: inbound ships arrive, and ships holding in orbit try again until
+// they give up.
+function updateShips() {
+  for (const ship of state.ships) {
+    if (ship.status !== "inbound" && ship.status !== "orbit") continue;
+    if (state.tick < ship.eta && ship.status === "inbound") continue;
+    // Its own pad first, then any free one (for crew, where they can live).
+    if (ship.status === "inbound") ship.pad = reservedPadReady(ship) ? ship.pad : null;
+    const pad = reservedPadReady(ship) || landingPad(ship.crew > 0) || (ship.crew > 0 ? landingPad(false) : null);
+    if (pad) land(ship, pad);
+    else if (ship.status === "inbound") {
+      ship.status = "orbit";
+      ship.pad = null;
+      ship.eta = state.tick + HOLD_SOLS * STEPS_PER_SOL;
+      emit(`The ${ship.label} can't land: there's no free Landing Pad with a working Control Center. It'll hold in orbit for ${HOLD_SOLS === 1 ? "a sol" : `${HOLD_SOLS} sols`}.`, "bad");
+    } else if (state.tick >= ship.eta) {
+      ship.status = "gone";
+      const lost = ship.crew ? `, and its crew with it` : "";
+      emit(`The ${ship.label} gave up waiting for a free pad and went home with its cargo${lost}.`, "bad");
+    }
+  }
+}
+
+function land(ship, { outpost, tile }) {
+  const site = siteOf(outpost);
+  ship.status = "landed";
+  ship.site = outpost.site;
+  ship.pad = tileIndex(site, tile);
+  ship.landedAt = state.tick;
+  const cap = SHIPS[ship.kind].tankCap;
+  ship.tanks = { methane: cap.methane * ARRIVAL_PROPELLANT, lox: cap.lox * ARRIVAL_PROPELLANT };
+  state.credits += ship.credits;   // funding from Earth, not science: creditsEarned doesn't count it
+  const names = [];
+  for (let i = 0; i < ship.crew; i++) names.push(addCrewMember(outpost).name);
+  const aboard = Object.entries(ship.cargo).filter(([, n]) => n > 0).map(([k, n]) => `${Math.round(n)} ${k}`);
+  const parts = [...aboard, ...(ship.credits ? [`+${ship.credits} credits`] : [])];
+  const crewText = names.length ? ` ${names.join(" and ")} stepped out. Crew is now ${state.crew}.` : "";
+  emit(`The ${ship.label} touched down at ${outpost.name}.${parts.length ? ` Aboard: ${parts.join(", ")}.` : ""}${crewText}`,
+    "good", { site: ship.site, tile: ship.pad, pulse: true });
+}
+
+// The outpost a landed ship is docked at: its pad's.
+function shipDock(ship) {
+  if (!ship || ship.status !== "landed") return null;
+  const site = state.sites[ship.site];
+  return outpostOf(site, site.tiles[ship.pad]);
+}
+
+// The ships landed at an outpost, by id.
+function shipsAt(outpost) {
+  return state.ships.filter((sh) => sh.status === "landed" && shipDock(sh) === outpost);
+}
+
+const shipCargoMass = (ship) => Object.entries(ship.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
+const shipHoldFree = (ship) => SHIPS[ship.kind].hold - shipCargoMass(ship);
+const shipName = (ship) => `${SHIPS[ship.kind].name} ${ship.id + 1}`;
+
+// Moving cargo between a landed ship and its pad's outpost: instant, like a
+// rover's (D6). Ships have no Robotic upgrade: crew at the outpost do it
+// (presenceBlocker() in js/commands.js).
+function shipCargoBlocker(ship, kind, resource, amount) {
+  if (!ship) return "No such ship";
+  if (ship.status !== "landed") return "It hasn't landed";
+  if (!Object.hasOwn(MASS, resource)) return "A ship can't carry that";
+  if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
+  const dock = shipDock(ship);
+  if (!dock) return "Its pad isn't part of an outpost";
+  if (kind === "load") {
+    const free = shipHoldFree(ship);
+    if (amount * MASS[resource] > free + 1e-9) return `Hold full: there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
+    if (dock.resources[resource] < amount - 1e-9) return "The outpost hasn't got that much";
+  } else if ((ship.cargo[resource] || 0) < amount - 1e-9) {
+    return "There isn't that much aboard";
+  }
+  return null;
+}
+
+function moveShipCargo(ship, kind, resource, amount) {
+  if (shipCargoBlocker(ship, kind, resource, amount)) return false;
+  const dock = shipDock(ship);
+  if (kind === "load") {
+    dock.resources[resource] -= amount;
+    ship.cargo[resource] = (ship.cargo[resource] || 0) + amount;
+  } else {
+    ship.cargo[resource] -= amount;
+    dock.resources[resource] += amount;
+  }
+  return true;
+}
+
+// Why a pad can't be demolished or cancelled because of a ship, or null.
+function padShipBlocker(site, t) {
+  const ship = t && t.building && BUILDINGS[t.building.type].pad ? shipOn(site, t) : null;
+  if (!ship) return null;
+  return ship.status === "landed" ? "A ship is standing on this pad" : "A ship is coming down on this pad";
+}

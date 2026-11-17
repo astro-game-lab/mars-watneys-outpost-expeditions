@@ -320,8 +320,8 @@ function integrateStores(outpost, dt) {
   for (const r of RESOURCES) {
     if (r.key === "credits") continue;
     let next = res[r.key] + outpost.rates[r.key] * dt;
-    // Short of something: the rovers docked here make it up.
-    if (next < 0 && Object.hasOwn(MASS, r.key)) next += drawFromRovers(outpost, r.key, -next);
+    // Short of something: the rovers and ships docked here make it up.
+    if (next < 0 && Object.hasOwn(MASS, r.key)) next += drawFromHolds(outpost, r.key, -next);
     res[r.key] = Math.max(0, next);
   }
   res.power = Math.min(outpost.powerCapacity, res.power);
@@ -347,6 +347,7 @@ function updateGame() {
   if (prevPhase !== dayPhase(localSolTime(home)) && dayPhase(localSolTime(home)) === "🌑 Night") emitLine("night");
 
   updateEvents(dt);
+  updateShips();   // ships arrive and land (js/flight.js)
 
   // Each outpost, phase by phase, in index order.
   const outposts = liveOutposts();   // a merged outpost never acts again
@@ -544,15 +545,25 @@ function finish(result, cause) {
   state.endCause = cause;
 }
 
-// Why a new crew member can't land at the home outpost right now, or null if they can.
-function arrivalBlocker() {
-  const home = homeOutpost();
+// Why a new crew member can't live at an outpost right now, or null if they can.
+function outpostArrivalBlocker(outpost) {
   // Crew out in a rover still have a bed at home to come back to.
-  const roving = state.crewMembers.filter((m) => m.location.kind === "vehicle").length;
-  if (crewAt(home).length + roving >= home.crewCapacity) return "no free bed. Build another Habitat";
-  const low = ["water", "food", "oxygen"].filter((k) => resourceStatus(home, k) !== "good");
+  const roving = outpost === homeOutpost() ? state.crewMembers.filter((m) => m.location.kind === "vehicle").length : 0;
+  if (crewAt(outpost).length + roving >= outpost.crewCapacity) return "no free bed. Build another Habitat";
+  const low = ["water", "food", "oxygen"].filter((k) => resourceStatus(outpost, k) !== "good");
   if (low.length) return `${low.map((k) => RESOURCES.find((r) => r.key === k).name.toLowerCase()).join(" and ")} supplies are too low`;
   return null;
+}
+
+// Why a new crew member can't land right now, or null if they can: at the
+// home outpost, or with deliveries by pad, at an outpost with a free pad and
+// a working Control Center (js/flight.js), home first.
+function arrivalBlocker() {
+  if (state.mission.deliveries !== "pad") return outpostArrivalBlocker(homeOutpost());
+  const outposts = landingOutposts();
+  if (!outposts.length) return "no free Landing Pad with a working Control Center";
+  const reasons = outposts.map(outpostArrivalBlocker);
+  return reasons.includes(null) ? null : reasons[0];
 }
 
 // Checked at the start of each sol once an arrival is due; retries next sol if blocked.
@@ -563,8 +574,12 @@ function tryCrewArrival() {
     state.nextArrivalSol = state.sol + 1;
     return;
   }
-  const { name } = addCrewMember(homeOutpost());
   state.nextArrivalSol = state.sol + (state.mission.crewArrivalSols || CREW_ARRIVAL_SOLS);
+  if (state.mission.deliveries === "pad") {
+    scheduleDelivery({ crew: 1, label: "crew ship" }, CREW_TRANSIT);
+    return;
+  }
+  const { name } = addCrewMember(homeOutpost());
   emit(`${name} just landed! Crew is now ${state.crew}. More science, but more mouths to feed.`, "good");
 }
 

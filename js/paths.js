@@ -2,7 +2,7 @@
 //
 // A rover can drive onto regolith, ice and high-resource ground. Rocky ground
 // (boulder fields), impassable tiles, buildings (except those a rover may
-// cross, `rovable`) and other rovers block it. The tile it starts on is
+// cross, `rovable`: a Landing Pad with no ship on it) and other rovers block it. The tile it starts on is
 // always allowed: a Rover may have been built on rock.
 //
 // Fogged tiles block every rover for now (opts.fog "block"). Step 15 lets a
@@ -18,6 +18,8 @@ function passable(site, t, opts = {}) {
   if (!isDiscovered(site, t)) return opts.fog === "assume";
   if (t.terrain === "rocky" || t.terrain === "impassable") return false;
   if (t.building && !BUILDINGS[t.building.type].rovable) return false;
+  const ship = t.building && BUILDINGS[t.building.type].pad && shipOn(site, t);
+  if (ship && ship.status === "landed") return false;   // a ship stands on the pad
   const v = vehicleOn(site, t);
   return !v || v === opts.self;
 }

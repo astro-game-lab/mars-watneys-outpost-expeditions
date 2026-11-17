@@ -31,6 +31,8 @@
 //                its default (PRIORITIES in js/data.js), and the panel hides them
 //   events       overrides for EVENT_DEFAULTS, or null for no events at all
 //   crewArrivals false to turn crew landings off
+//   deliveries   "drop" (the default): supply drops and crew land at home, as ever;
+//                "pad": they come by ship, onto a free Landing Pad (js/flight.js)
 //   crewArrivalSols  sols between landings (default CREW_ARRIVAL_SOLS)
 //   objectives   all must hold at once to win:
 //                  { type: "sol", value }        reach the start of this sol

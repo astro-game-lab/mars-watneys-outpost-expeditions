@@ -56,6 +56,12 @@ const EVENTS = {
   },
   supply() {
     const drop = state.events.supply;
+    // With deliveries by pad, NASA sends a supply ship instead (js/flight.js).
+    if (state.mission.deliveries === "pad") {
+      const cargo = Object.fromEntries(Object.entries(drop).filter(([k]) => Object.hasOwn(MASS, k)));
+      scheduleDelivery({ cargo, credits: drop.credits || 0, label: "supply ship" }, SUPPLY_TRANSIT);
+      return;
+    }
     for (const [k, v] of Object.entries(drop)) addStock(homeOutpost(), k, v);
     emit(`Supply drop from NASA! ${Object.entries(drop).map(([k, v]) => `+${v} ${k}`).join(", ")}. Thanks, Earth!`, "good");
   },
