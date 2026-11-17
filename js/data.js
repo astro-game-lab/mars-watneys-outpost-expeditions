@@ -317,7 +317,7 @@ const BUILDINGS = {
     name: "Methane Plant", icon: "🏭", sprite: "methane",
     cost: { materials: 60, credits: 200 },
     work: 15,
-    consumes: { power: 4, water: 0.5 },
+    consumes: { power: 12, water: 1.5 },
     produces: {},                 // set from METHANE_PLANT below
     flight: true,
     priority: "normal",
@@ -329,7 +329,7 @@ const BUILDINGS = {
     work: 9,
     consumes: { power: 0.5 },     // the cryocooler
     produces: {},
-    propellant: { methane: 500, lox: 1800 },
+    propellant: { methane: 1000, lox: 3500 },
     flight: true,
     priority: "normal",
     why: "Methane and liquid oxygen stay liquid only when they're very cold: methane below about −162 °C, oxygen below −183 °C. A propellant tank is insulated, and a cryocooler pumps out the heat that leaks in. Without power, the propellant slowly warms and boils away. Hydrogen would be far harder: it has to be kept below −253 °C, and liquid hydrogen is so light that a tonne of it needs about six times the tank a tonne of methane does. That's why the plant makes methane rather than storing hydrogen.",
@@ -394,8 +394,31 @@ const SURVEY = { radius: 3, work: 8, energy: 6 };
 // (ARRIVAL_PROPELLANT of each), the Mars Direct premise: it can afford to land
 // only because the propellant to leave is made on Mars.
 const SHIPS = {
-  cargo: { name: "Cargo Lander", dry: 3000, hold: 6000, seats: 4, tankCap: { methane: 1500, lox: 5250 } },   // LOX 3.5 : 1, as NASA's ascent engine burns
+  cargo: { name: "Cargo Lander", dry: 3000, hold: 6000, seats: 4, tankCap: { methane: 3000, lox: 10500 } },   // LOX 3.5 : 1, as NASA's ascent engine burns
 };
+
+// Flying (step 22). The rocket equation and the ballistic hop, in km and s.
+// MARS_MU: Mars' gravitational parameter, GM = 0.042828 × 10^6 km³/s² (NASA
+// Mars Fact Sheet, NSSDCA); MARS_RADIUS_KM is its volumetric mean radius.
+// ENGINE: NASA's LOX/methane Mars ascent engine, Isp 360 s at an oxidiser-to-
+// fuel ratio of 3.5 (Polsgrove et al., AIAA SPACE 2015). ASCENT_LOSSES: the
+// powered ascent to a 64 × 200 km orbit takes 3.901 km/s (Polsgrove et al.,
+// IEEE Aerospace 2017, Table 2), 0.35 more than the 3.555 km/s circular speed
+// at the surface; that difference is the gravity and drag losses, with Mars'
+// rotation ignored, as everywhere here. LANDING_DV: a heavy lander's engines
+// take over at about 604 m/s, once the atmosphere has done the rest
+// (Johnson, Braden and Sostaric, NASA, 2018); a hop's ship comes down at its
+// launch speed, and the game assumes the air slows it to the same point.
+// CREW_MASS: a crew member aboard, with their seat and kit, as in a rover.
+const MARS_MU = 42828;
+const G0_KM = 9.80665e-3;
+const ENGINE = { isp: 360, of: 3.5 };
+const ASCENT_LOSSES = 0.35;
+const LANDING_DV = 0.6;
+const CREW_MASS = 150;
+// A real sol, 88 775.244 s (Allison and McEwen 2000): a flight's real time is
+// compressed to game time by SOL_SECONDS / SOL_REAL_SECONDS.
+const SOL_REAL_SECONDS = 88775.244;
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds
@@ -450,7 +473,7 @@ const METHANE_PLANT = { waterPerMethane: 36 / 16, loxPerMethane: 64 / 16 };
 // drawing PUMP_POWER. An Oxygen Plant switched to
 // propellant makes LOX instead of breathing oxygen, mass for mass.
 const BOILOFF_RATE = 0.005;
-const PUMP = { methane: 5, lox: 17.5 };   // in the engines' 3.5 : 1
+const PUMP = { methane: 10, lox: 35 };   // in the engines' 3.5 : 1
 const PUMP_POWER = 1;
 const MOXIE_LOX = 1;   // LOX mass per unit of oxygen an Oxygen Plant makes, in propellant mode: the same oxygen
 const PROPELLANT = ["methane", "lox"];

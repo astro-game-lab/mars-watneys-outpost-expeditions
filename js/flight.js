@@ -261,3 +261,68 @@ function setOutput(site, t, to) {
   else t.building.output = to;
   return true;
 }
+
+// ---------- Flight maths (step 22) ----------
+// Kilometres and seconds throughout; deterministic (js/detmath.js).
+
+// The angle between two points on Mars, at its centre, from the distance
+// along the surface between them.
+const hopAngle = (distKm) => distKm / MARS_RADIUS_KM;
+
+// The minimum-energy ballistic launch speed for a hop of `distKm`, in km/s:
+// v² = (μ/R) · 2 sin(ψ/2) / (1 + sin(ψ/2)), with ψ the angle at the centre.
+// At ψ = π (halfway round) it's the circular speed at the surface, √(μ/R).
+function hopLaunchSpeed(distKm) {
+  const s = detSin(hopAngle(distKm) / 2);
+  return Math.sqrt((MARS_MU / MARS_RADIUS_KM) * ((2 * s) / (1 + s)));
+}
+
+// A hop's Δv: the launch speed, the ascent's gravity and drag losses, and the
+// engines' share of the landing (the air slows the ship to LANDING_DV first).
+function hopDeltaV(distKm) {
+  const v = hopLaunchSpeed(distKm);
+  return v + ASCENT_LOSSES + Math.min(v, LANDING_DV);
+}
+
+// A hop's real flight time, in seconds, along its minimum-energy ellipse:
+// launched at the angle (π − ψ)/4 above the horizontal, it climbs to apoapsis
+// and falls back symmetrically. With Q = v²R/μ, the ellipse has semi-major
+// axis a = R/(2 − Q) and eccentricity e = √(1 − Q(2 − Q)cos²γ), and the launch
+// point's eccentric anomaly E has cos E = (Q − 1)/e, so the time is
+// 2 √(a³/μ) · (π − (E − e sin E)).
+function hopFlightSeconds(distKm) {
+  const psi = hopAngle(distKm), R = MARS_RADIUS_KM;
+  const v = hopLaunchSpeed(distKm);
+  const Q = (v * v * R) / MARS_MU;
+  const a = R / (2 - Q);
+  const cosGamma = detCos((Math.PI - psi) / 4);
+  const e = Math.sqrt(Math.max(0, 1 - Q * (2 - Q) * cosGamma * cosGamma));
+  const n = Math.sqrt((a * a * a) / MARS_MU);
+  if (e < 1e-9) return Math.PI * n;   // halfway round: half a circular orbit
+  const cosE = Math.max(-1, Math.min(1, (Q - 1) / e));
+  const E = Math.PI / 2 - detAsin(cosE);   // E in [0, π]: acos without Math.acos
+  const sinE = Math.sqrt(1 - cosE * cosE);
+  return 2 * n * (Math.PI - (E - e * sinE));
+}
+
+// The same, in game seconds: compressed as the sol is.
+const hopFlightTime = (distKm) => (hopFlightSeconds(distKm) * SOL_SECONDS) / SOL_REAL_SECONDS;
+
+// What a ship carries, in game mass: its cargo, each rover aboard with its own
+// cargo, and its crew.
+function payloadMass(ship) {
+  const rovers = (ship.rovers || []).reduce((n, id) => n + ROVER.mass + cargoMass(state.vehicles[id]), 0);
+  return shipCargoMass(ship) + rovers + crewAboardShip(ship).length * CREW_MASS;
+}
+
+// The rocket equation: the propellant to give `mass` (dry and payload, game
+// mass) a Δv of `dv` km/s, m_p = m (exp(Δv / (Isp g0)) − 1), split methane and
+// LOX by the engines' oxidiser-to-fuel ratio.
+function propellantFor(mass, dv) {
+  const total = mass * (detExp(dv / (ENGINE.isp * G0_KM)) - 1);
+  const methane = total / (1 + ENGINE.of);
+  return { methane, lox: total - methane, total };
+}
+
+// The crew aboard a ship, in roster order.
+const crewAboardShip = (ship) => state.crewMembers.filter((m) => m.location.kind === "ship" && m.location.ship === ship.id);

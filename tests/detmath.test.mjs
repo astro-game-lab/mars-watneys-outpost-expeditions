@@ -162,3 +162,32 @@ test("detAsin's outputs are pinned, bit for bit, with a fingerprint", () => {
   for (let i = -1000000; i <= 1000000; i++) mix(detAsin(i / 1e6));
   assert.equal((h >>> 0).toString(16).padStart(8, "0"), "b6f8ed9d");
 });
+
+test("detExp agrees with Math.exp to within 1 ulp over its range", () => {
+  const { detExp } = loadSim();
+  let worst = 0;
+  for (let i = 0; i <= 200000; i++) {
+    const x = -700 + (1400 * i) / 200000;
+    const a = detExp(x), b = Math.exp(x);
+    worst = Math.max(worst, Math.abs(a - b) / b);
+  }
+  assert.ok(worst <= 2.3e-16, `worst relative error ${worst}`);
+  for (const x of [0, 1e-12, -1e-12, 0.1, -0.1, 0.34, 0.35, 1, -1, 2.5, 10, -10, 0.7224]) {
+    assert.ok(Math.abs(detExp(x) - Math.exp(x)) / Math.exp(x) <= 2.3e-16, `at ${x}`);
+  }
+});
+
+test("detExp is pinned: the same bits on every engine", () => {
+  const { detExp } = loadSim();
+  // Recorded from js/detmath.js when detExp was written (step 22). Each is
+  // within 1 ulp of Math.exp; exp(1) is 1 ulp above V8's.
+  const bits = (v) => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, v); return d.getBigUint64(0).toString(16); };
+  assert.equal(detExp(0), 1);
+  assert.equal(detExp(1), 2.7182818284590455);
+  assert.equal(bits(detExp(0.7224)), bits(2.0593697718533353));
+  assert.equal(detExp(-1), 0.36787944117144233);
+  assert.equal(detExp(10), 22026.465794806718);
+  const rangeError = (e) => e.name === "RangeError" && /outside/.test(e.message);
+  assert.throws(() => detExp(701), rangeError);
+  assert.throws(() => detExp(NaN), rangeError);
+});

@@ -158,3 +158,51 @@ function detAsin(x) {
   }
   return x > 0 ? r : -r;
 }
+
+// detExp follows fdlibm's e_exp.c (same notice as above), for the rocket
+// equation (step 22). The argument is reduced to r = x − k·ln 2 with
+// |r| ≤ ln 2 / 2, ln 2 split in two parts so the subtraction loses nothing;
+// exp r comes from a minimax polynomial in r², and the result is scaled by
+// 2^k exactly, through the exponent bits. Only + − × ÷.
+// Range: finite |x| ≤ DET_EXP_MAX (700); anything else, NaN included, throws a
+// RangeError. Accuracy: within 1 ulp of the true value, as fdlibm.
+const DET_EXP_MAX = 700;
+const EXP_LN2_HI = 6.93147180369123816490e-01;
+const EXP_LN2_LO = 1.90821492927058770002e-10;
+const EXP_INV_LN2 = 1.44269504088896338700e+00;
+const EXP_P1 = 1.66666666666666019037e-01;
+const EXP_P2 = -2.77777777770155933842e-03;
+const EXP_P3 = 6.61375632143793436117e-05;
+const EXP_P4 = -1.65339022054652515390e-06;
+const EXP_P5 = 4.13813679705723846039e-08;
+const EXP_HALF_LN2 = 0.5 * 6.93147180559945286227e-01;
+const expBits = new DataView(new ArrayBuffer(8));
+
+// 2^k, exactly, for a normal exponent.
+function detPow2(k) {
+  expBits.setUint32(0, (k + 1023) * 1048576);   // the exponent field starts at bit 20 of the high word
+  expBits.setUint32(4, 0);
+  return expBits.getFloat64(0);
+}
+
+function detExp(x) {
+  if (!(Math.abs(x) <= DET_EXP_MAX)) throw new RangeError(`detmath: exp(${x}) is outside [-${DET_EXP_MAX}, ${DET_EXP_MAX}]`);
+  const ax = Math.abs(x);
+  let hi = 0, lo = 0, k = 0, r = x;
+  if (ax > EXP_HALF_LN2) {
+    k = Math.trunc(EXP_INV_LN2 * x + (x < 0 ? -0.5 : 0.5));
+    hi = x - k * EXP_LN2_HI;
+    lo = k * EXP_LN2_LO;
+    r = hi - lo;
+  } else if (ax < 3.725290298461914e-9) {   // 2^-28: exp x = 1 + x to double precision
+    return 1 + x;
+  }
+  const t = r * r;
+  const c = r - t * (EXP_P1 + t * (EXP_P2 + t * (EXP_P3 + t * (EXP_P4 + t * EXP_P5))));
+  if (k === 0) return 1 - ((r * c) / (c - 2) - r);
+  const y = 1 - ((lo - (r * c) / (2 - c)) - hi);
+  // Scale in two steps when 2^k alone would leave the normal range.
+  if (k > 1000) return y * detPow2(k - 500) * detPow2(500);
+  if (k < -1000) return y * detPow2(k + 500) * detPow2(-500);
+  return y * detPow2(k);
+}

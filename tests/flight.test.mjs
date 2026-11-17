@@ -247,3 +247,77 @@ test("a save keeps ships inbound, in orbit and landed, exactly", () => {
   const restored = other.restore(json);
   assert.equal(JSON.stringify(restored.ships), JSON.stringify(sim.state.ships));
 });
+
+// ---------- Flight maths (step 22) ----------
+
+// A ballistic flight over a spherical, airless, non-rotating Mars, integrated
+// numerically (RK4, 0.05 s steps) from a launch speed and angle: an
+// independent check of the closed-form hop, returning its ground range (km)
+// and time of flight (s).
+function integrateHop(sim, v, gamma) {
+  const mu = sim.MARS_MU, R = sim.MARS_RADIUS_KM;
+  let s = [R, 0, v * Math.sin(gamma), v * Math.cos(gamma)];   // x (radial), y, vx, vy
+  const f = ([x, y, vx, vy]) => { const r3 = Math.hypot(x, y) ** 3; return [vx, vy, (-mu * x) / r3, (-mu * y) / r3]; };
+  const h = 0.05;
+  let t = 0;
+  for (;;) {
+    const k1 = f(s), k2 = f(s.map((q, i) => q + (h / 2) * k1[i])), k3 = f(s.map((q, i) => q + (h / 2) * k2[i])), k4 = f(s.map((q, i) => q + h * k3[i]));
+    const next = s.map((q, i) => q + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    t += h;
+    if (Math.hypot(next[0], next[1]) < R && t > 1) {
+      // Interpolate the moment it crosses the surface.
+      const r0 = Math.hypot(s[0], s[1]) - R, r1 = Math.hypot(next[0], next[1]) - R, k = r0 / (r0 - r1);
+      const x = s[0] + k * (next[0] - s[0]), y = s[1] + k * (next[1] - s[1]);
+      return { range: R * Math.atan2(y, x), time: t - h + k * h };
+    }
+    s = next;
+  }
+}
+
+test("the hop's launch speed is the circular speed halfway round, √(μ/R) ≈ 3.55 km/s", () => {
+  const sim = loadSim();
+  const half = Math.PI * sim.MARS_RADIUS_KM;
+  assert.ok(Math.abs(sim.hopLaunchSpeed(half) - Math.sqrt(sim.MARS_MU / sim.MARS_RADIUS_KM)) < 1e-9);
+  assert.ok(Math.abs(sim.hopLaunchSpeed(half) - 3.555) < 0.001);
+  // Half a circular orbit at the surface: π √(R³/μ).
+  assert.ok(Math.abs(sim.hopFlightSeconds(half) - Math.PI * Math.sqrt(sim.MARS_RADIUS_KM ** 3 / sim.MARS_MU)) < 1e-6);
+});
+
+test("the closed-form hop matches a numerically integrated trajectory: range, time, and minimum energy", () => {
+  const sim = loadSim();
+  for (const d of [437, 762, 1146, 2267, 5551]) {
+    const psi = d / sim.MARS_RADIUS_KM, v = sim.hopLaunchSpeed(d), gamma = (Math.PI - psi) / 4;
+    const flown = integrateHop(sim, v, gamma);
+    assert.ok(Math.abs(flown.range - d) < 0.5, `${d} km: flew ${flown.range.toFixed(2)}`);
+    assert.ok(Math.abs(flown.time - sim.hopFlightSeconds(d)) < 0.5, `${d} km: ${flown.time.toFixed(1)} s vs ${sim.hopFlightSeconds(d).toFixed(1)}`);
+    // Any other launch angle at that speed falls short: it's the cheapest way there.
+    for (const dg of [-0.05, 0.05]) assert.ok(integrateHop(sim, v, gamma + dg).range < d, `${d} km, angle ${dg}`);
+  }
+});
+
+test("hop launch speeds match plan.md's table to 0.05 km/s", () => {
+  const sim = loadSim();
+  const km = (a, b) => sim.siteDistanceKm(sim.SITES[a], sim.SITES[b]);
+  // plan.md § Where the sites are (recomputed in step 22 from the sourced coordinates).
+  for (const [a, b, v] of [["ares-vallis", "oxia-planum", 1.24], ["acidalia", "ares-vallis", 1.60], ["acidalia", "oxia-planum", 1.67],
+    ["acidalia", "chryse", 1.91], ["acidalia", "arcadia", 3.27]]) {
+    assert.ok(Math.abs(sim.hopLaunchSpeed(km(a, b)) - v) < 0.05, `${a}–${b}: ${sim.hopLaunchSpeed(km(a, b)).toFixed(3)}`);
+  }
+});
+
+test("the rocket equation: Δv = Isp g0 ln(m0/mf), split 3.5 : 1", () => {
+  const sim = loadSim();
+  const ve = sim.ENGINE.isp * sim.G0_KM;   // 3.530 km/s
+  // Tsiolkovsky (e.g. Curtis, Orbital Mechanics for Engineering Students, ch. 11, rocket vehicle dynamics):
+  // a Δv of ve · ln 2 doubles the mass, so 1 000 of ship needs 1 000 of propellant.
+  const p = sim.propellantFor(1000, ve * Math.log(2));
+  assert.ok(Math.abs(p.total - 1000) < 1e-9);
+  assert.ok(Math.abs(p.lox / p.methane - 3.5) < 1e-12);
+  // And back: the propellant gives the Δv asked for.
+  for (const dv of [0.5, 2.546, 4.5, 6]) {
+    const m = 4500, q = sim.propellantFor(m, dv);
+    assert.ok(Math.abs(ve * Math.log((m + q.total) / m) - dv) < 1e-12, `${dv} km/s`);
+  }
+  // More payload, more propellant.
+  assert.ok(sim.propellantFor(5000, 2.5).total > sim.propellantFor(4000, 2.5).total);
+});
