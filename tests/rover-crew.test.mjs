@@ -321,3 +321,46 @@ test("a rover away from the outpost doesn't feed it", () => {
   steps(sim, 1);
   assert.ok(before - v.cargo[k] <= sim.CREW_NEEDS[k] * sim.SIM_STEP + 1e-9, "only the crew aboard ate from it");
 });
+
+test("a crew-operated rover drives only with crew aboard, and moves cargo only with someone there", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim, { robotic: false });
+  const { site, outpost } = home(sim);
+  const near = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building && sim.hexDistance(x, sim.vehicleTile(v)) === 3 && sim.passable(site, x, {}));
+  assert.equal(sim.routeBlocker(v, site, near), "Nobody aboard to drive: board a crew member, or give it the Robotic upgrade");
+  // Watney at home is enough to load it.
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: 10 }), null);
+  watney(sim).location = { kind: "outpost", outpost: 99 };
+  assert.equal(sim.crewAt(outpost).length, 0);
+  assert.equal(sim.cargoBlocker(v, "load", "water", 10), "Nobody's here to load it: without the Robotic upgrade, someone has to be aboard or at the outpost");
+  assert.equal(act(sim, { kind: "unload", vehicle: 0, resource: "water", amount: 10 }),
+    "Nobody's here to unload it: without the Robotic upgrade, someone has to be aboard or at the outpost");
+});
+
+test("the Robotic upgrade is bought at a dock, once, and lets the rover drive and move cargo alone", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim, { robotic: false });
+  const { site, outpost } = home(sim);
+  const credits = sim.state.credits, materials = outpost.resources.materials;
+  assert.equal(act(sim, { kind: "automate", vehicle: 0 }), null);
+  assert.equal(v.autonomous, true);
+  assert.equal(sim.state.credits, credits - sim.ROVER.robotic.credits);
+  assert.equal(outpost.resources.materials, materials - sim.ROVER.robotic.materials);
+  assert.equal(act(sim, { kind: "automate", vehicle: 0 }), "Already robotic");
+  watney(sim).location = { kind: "outpost", outpost: 99 };   // nobody anywhere near
+  assert.equal(act(sim, { kind: "load", vehicle: 0, resource: "water", amount: 10 }), null);
+  const near = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building && sim.hexDistance(x, sim.vehicleTile(v)) === 3 && sim.passable(site, x, {}));
+  assert.equal(act(sim, { kind: "drive", vehicle: 0, site: 0, tile: sim.tileIndex(site, near) }), null);
+});
+
+test("the upgrade needs a dock and the means to pay", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim, { robotic: false });
+  const { outpost } = home(sim);
+  outpost.resources.materials = sim.ROVER.robotic.materials - 1;
+  assert.equal(sim.automateBlocker(v), "Not enough resources");
+  v.cargo.materials = 1;   // the docked rover's own hold counts
+  assert.equal(sim.automateBlocker(v), null);
+  v.route = { path: [v.tile], progress: 0 };
+  assert.equal(sim.automateBlocker(v), "On the move: stop it first");
+});

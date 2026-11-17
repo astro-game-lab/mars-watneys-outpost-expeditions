@@ -72,9 +72,12 @@ they relied on has moved.
 
 ### Changed
 
-- Loading and unloading a rover are instant and need no crew: a robotic rover loads and
-  unloads itself at a dock. The loading queue and *Cancel loading* are gone, and so is the
-  tip about cargo waiting for crew.
+- Loading and unloading a rover are instant. The loading queue and *Cancel loading* are
+  gone, and so is the tip about cargo waiting for crew.
+- A rover starts crew-operated: it drives only with crew aboard, and loads and unloads only
+  with someone aboard or at the outpost. Its *Robotic upgrade* (40 materials, 100 credits,
+  in its panel at a dock) lets it drive, load and unload with nobody there. *Supply Line*'s
+  tips say so.
 - Everything a docked rover carries counts as its outpost's, materials included:
   buildings, reinforcing and the crew draw on the hold once the outpost's own stores run
   out. Drive out with materials, park, and build an outpost straight out of the hold.

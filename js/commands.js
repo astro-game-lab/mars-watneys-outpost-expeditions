@@ -6,6 +6,7 @@
 //   act({ kind: "priority", site: 0, tile: 57, to: "low" })
 //   act({ kind: "drive", vehicle: 0, site: 0, tile: 80 })   // a rover, by id
 //   act({ kind: "stop", vehicle: 0 })
+//   act({ kind: "automate", vehicle: 0 })                   // the Robotic upgrade
 //   act({ kind: "board", vehicle: 0, member: 0 })            // crew, by arrival number
 //   act({ kind: "transfer", vehicle: 0, to: 1, member: 0 })  // from one rover to the one beside it
 //   act({ kind: "load", vehicle: 0, resource: "water", amount: 50 })
@@ -57,6 +58,11 @@ const COMMANDS = {
     blocker: (c, site, t, v) => stopBlocker(v),
     apply: (c, site, t, v) => stop(v),
   },
+  automate: {
+    vehicle: true, tile: false,
+    blocker: (c, site, t, v) => automateBlocker(v),
+    apply: (c, site, t, v) => automate(v),
+  },
   "vehicle-priority": {
     vehicle: true, tile: false,
     blocker: (c, site, t, v) => vehiclePriorityBlocker(v, c.to),
@@ -106,9 +112,11 @@ const COMMANDS = {
 // crew's say. Renaming changes nothing anyone has to do. Step 24's relay lets
 // a few kinds through at crewless outposts. Stopping a rover is always
 // allowed: one sent off with nobody aboard could otherwise never be halted.
-// Loading and unloading need nobody either: a docked rover does them itself.
+// A robotic rover drives, loads and unloads itself (SELF_DRIVEN).
 const NOBODY_HERE = "Nobody's here to do that";
-const ANYWHERE = ["rename", "stop", "load", "unload"];   // a rover loads and unloads itself
+const ANYWHERE = ["rename", "stop"];
+// What a rover with the Robotic upgrade does by itself, with nobody there.
+const SELF_DRIVEN = ["drive", "load", "unload"];
 
 function crewPresent(outpost) {
   return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost);
@@ -118,6 +126,7 @@ function presenceBlocker(c, site, t, v) {
   if (ANYWHERE.includes(c.kind)) return null;
   if (v) {
     if (crewIn(v).length) return null;
+    if (v.autonomous && SELF_DRIVEN.includes(c.kind)) return null;
     const dock = dockOf(v);
     return dock && crewPresent(dock) ? null : NOBODY_HERE;
   }

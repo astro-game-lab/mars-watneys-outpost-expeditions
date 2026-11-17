@@ -27,12 +27,15 @@ function noHeater(sim) {
   sim.ROVER.heat = 1e-9;
 }
 
-// A finished Rover at the edge of the outpost, skipping construction.
+// A finished Rover at the edge of the outpost, skipping construction. It has
+// the Robotic upgrade, so these tests can drive it with nobody aboard.
 function rover(sim) {
   const { site } = home(sim);
   const t = site.tiles.find((x) => !sim.buildBlocker(site, "rover", x));
   assert.ok(sim.build(site, "rover", t));
-  return sim.spawnVehicle(site, t);
+  const v = sim.spawnVehicle(site, t);
+  v.autonomous = true;
+  return v;
 }
 
 // The discovered tile furthest from the rover that it can reach, and the path.

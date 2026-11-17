@@ -361,12 +361,12 @@ const MISSIONS = [
     lesson: "Over ground the crew have explored, a robotic rover can do the hauling, and leave the crew free for everything else.",
     briefing: [
       "Oxia Planum. The clays here are why we came, and NASA has set up a mining camp out to the south-east to dig into them. It has no water of its own: everything it drinks comes from home.",
-      "Nobody has driven the way between the two. Once a crewed rover has, a rover with nobody aboard can run it on its own: loaded at one end, unloaded at the other, by whoever's there.",
+      "Nobody has driven the way between the two. Once a crewed rover has, a robotic rover can run it on its own, loading at one end and unloading at the other.",
       "Keep both outposts crewed until Sol 5, with robotic rovers delivering at least 300 units to wherever they're needed.",
     ],
     tips: [
       "The first trip needs crew aboard: a robotic rover can only drive over explored ground.",
-      "Load, choose Drive…, and send the rover with nobody aboard. The crew at the other end unload it, and send it back.",
+      "Then give the rover the Robotic upgrade, in its panel, so it can drive, load and unload with nobody aboard. Load, choose Drive…, and send it.",
       "Water is heavy. A robotic rover, with no seats to carry, takes the most.",
     ],
     seed: 9401,

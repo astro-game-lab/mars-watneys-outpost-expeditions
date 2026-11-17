@@ -324,6 +324,7 @@ const ROVER = {
   tau: 120,             // game seconds: the cabin's thermal time constant
   minHealth: 30,        // crew below this health stay home
   minSupply: 20,        // game seconds of water, food and oxygen, for everyone aboard, before anyone may board
+  robotic: { materials: 40, credits: 100 },   // the Robotic upgrade: drives, loads and unloads with nobody aboard
 };
 
 // A crewed rover's radar survey (js/vehicles.js): parked, it takes `work`

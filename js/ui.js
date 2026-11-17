@@ -548,6 +548,7 @@ function renderRoverPanel(panel) {
     <div id="drive-plan"></div>
     <div id="rover-crew"></div>
     <div id="rover-cargo"></div>
+    <div id="rover-robotic"></div>
     ${whyToggle(b.why)}`;
   updateRoverLive();
 }
@@ -594,6 +595,15 @@ function morphChildren(into, from) {
 const RES_NAME = Object.fromEntries(RESOURCES.map((r) => [r.key, r.name]));
 const CARGO_STEP = 50;   // units a Load or Unload button moves
 
+// The Robotic upgrade: what it does, and the button to buy it.
+function roverRoboticHtml(v) {
+  if (v.autonomous) return `<div class="opt"><div class="kv"><span>🤖 Robotic</span><span class="bonus">✓ Drives, loads and unloads itself</span></div></div>`;
+  const blocker = automateBlocker(v);
+  return `<div class="opt"><div class="orow rover-row"><b>🤖 Robotic upgrade</b>` +
+    `<button data-act="automate" ${blocker ? "disabled" : ""} title="${blocker || "Lets it drive, load and unload with nobody aboard"}">Upgrade</button></div>` +
+    `<div class="ocost">Cost: ${fmtList(ROVER.robotic)} · then it drives, loads and unloads with nobody aboard, over explored ground</div></div>`;
+}
+
 // Who's aboard (Leave), and at the dock who could be (Board).
 function roverCrewHtml(v) {
   const dock = dockOf(v);
@@ -617,7 +627,8 @@ function roverCrewHtml(v) {
     : `<div class="ocost ${aboard.length && one.lasts / aboard.length < 30 ? "warn-text" : ""}">Supplies aboard last ${fmtMinSec(one.lasts)} for one crew member` +
       `${aboard.length > 1 ? `, ${fmtMinSec(one.lasts / aboard.length)} for the ${aboard.length} aboard` : ""} (${one.first} runs out first)</div>`;
   const supplies = aboard.length ? lastLine
-    : `${lastLine}<div class="ocost">Nobody aboard: it can drive only over explored ground.</div>`;
+    : `${lastLine}<div class="ocost">${v.autonomous ? "Nobody aboard: robotic, it drives itself over explored ground."
+      : "Nobody aboard: it can't drive without crew, or the Robotic upgrade."}</div>`;
   return `<div class="opt"><div class="kv"><span>Crew aboard (${aboard.length}/${ROVER.seats})</span></div>${rows.join("")}${supplies}</div>`;
 }
 
@@ -687,6 +698,7 @@ function updateRoverLive() {
   if (follow) follow.checked = ui.follow === v.id;
   setHtml($("rover-crew"), roverCrewHtml(v));
   setHtml($("rover-cargo"), roverCargoHtml(v));
+  setHtml($("rover-robotic"), roverRoboticHtml(v));
   renderDrivePlan();
 }
 
@@ -909,6 +921,7 @@ function roverAction(action, btn) {
     action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
     : action === "stop" ? { kind: "stop", vehicle: v.id }
     : action === "survey" ? { kind: "survey", vehicle: v.id }
+    : action === "automate" ? { kind: "automate", vehicle: v.id }
     : action === "vpriority" ? { kind: "vehicle-priority", vehicle: v.id, to: btn.dataset.key }
     : action === "board" || action === "leave" ? { kind: action, vehicle: v.id, member: Number(btn.dataset.key) }
     : action === "transfer" ? { kind: "transfer", vehicle: Number(btn.dataset.from), to: Number(btn.dataset.to), member: Number(btn.dataset.key) }

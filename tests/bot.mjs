@@ -29,6 +29,7 @@
 //                                            (or a function of the sim giving that)
 //                                            (instant: no crew needed)
 //   { survey: true }                         run the radar, and wait till it's done
+//   { automate: true }                       buy the Robotic upgrade (waits until it can)
 //
 // A move may also carry `after: tick` to hold it back until that tick.
 // Moves are a script; each one turns into commands through act(), exactly as
@@ -153,7 +154,7 @@ function once(sim, move, issue) {
   return true;
 }
 
-const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "fill", "survey"];
+const ROVER_MOVES = ["drive", "board", "leave", "load", "unload", "fill", "survey", "automate"];
 function roverMove(sim, move) {
   if (!ROVER_MOVES.some((k) => move[k] !== undefined)) return null;   // not a rover move
   const v = rover(sim, move);
@@ -196,6 +197,7 @@ function roverMove(sim, move) {
     });
     return sent;
   }
+  if (move.automate) return v.autonomous || sim.act({ kind: "automate", vehicle: v.id }) === null;
   if (move.survey) {
     const sent = once(sim, move, () => sim.act({ kind: "survey", vehicle: v.id }) === null);
     return sent && !v.survey;

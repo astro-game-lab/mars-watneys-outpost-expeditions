@@ -67,9 +67,13 @@ export function roverWorld(loadSim, { open = false, mission = {} } = {}) {
 }
 
 // A finished Rover at the edge of the outpost, skipping construction.
-export function addRover(sim) {
+// A finished Rover at home. Robotic by default (the upgrade bought), so tests
+// can drive it with nobody aboard; `{ robotic: false }` for a crew-operated one.
+export function addRover(sim, { robotic = true } = {}) {
   const { site } = home(sim);
   const t = site.tiles.find((x) => !sim.buildBlocker(site, "rover", x));
   if (!sim.build(site, "rover", t)) throw new Error("no room for a Rover");
-  return sim.spawnVehicle(site, t);
+  const v = sim.spawnVehicle(site, t);
+  v.autonomous = robotic;
+  return v;
 }

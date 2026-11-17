@@ -214,15 +214,15 @@ export const STRATEGIES = {
   })(),
 
   "supply-line": (() => {
-    // One crewed trip to explore the way and drop off water, then a robotic
-    // rover runs the route: home loads it, the camp unloads it.
+    // One crewed trip to explore the way and drop off water, then the rover
+    // gets the Robotic upgrade and runs the route on its own.
     const camp = { outpost: 1 };
     const robotic = () => [{ load: { water: 120 } }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }];
     // The crewed trip keeps its driver's drinking water aboard: a rover whose
     // water runs out at a dock puts its crew out there.
     const crewed = () => [{ load: { water: 135, oxygen: 30, food: 10 } }, { board: 1 }, { drive: camp }, { unload: { water: 120 } }, { drive: "home" }, { leave: 1 }];
     return {
-      win: [{ build: "rover" }, ...crewed(), ...Array.from({ length: 3 }, robotic).flat()],
+      win: [{ build: "rover" }, ...crewed(), { automate: true }, ...Array.from({ length: 3 }, robotic).flat()],
       warned: {
         why: "a crewed rover only",
         moves: [{ build: "rover" }, ...Array.from({ length: 7 }, crewed).flat()],

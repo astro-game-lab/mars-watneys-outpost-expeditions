@@ -64,7 +64,7 @@ function spawnVehicle(site, t) {
     id: state.vehicles.length, type: "rover",
     site: state.sites.indexOf(site), tile: tileIndex(site, t),
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
-    cargo: {}, tempK: SETPOINT_K, radiation: 0, survey: null,
+    cargo: {}, autonomous: false, tempK: SETPOINT_K, radiation: 0, survey: null,
   };
   state.vehicles.push(v);
   return v;
@@ -249,8 +249,9 @@ function leave(v, m) {
 
 // ---------- Cargo ----------
 // Loading and unloading are instant, between a rover and the outpost it's
-// docked at, and need no crew: a robotic rover loads and unloads itself.
-// A load takes from the outpost's own stores, an unload puts into them.
+// docked at. A crew-operated rover needs someone aboard or at the outpost to
+// do it; one with the Robotic upgrade loads and unloads itself. A load takes
+// from the outpost's own stores, an unload puts into them.
 
 function cargoBlocker(v, kind, resource, amount) {
   if (!v) return "No such rover";
@@ -258,6 +259,7 @@ function cargoBlocker(v, kind, resource, amount) {
   if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
   const dock = dockOf(v);
   if (!dock) return v.route ? "On the move: stop it first" : "Not docked at an outpost: park next to one of its buildings";
+  if (!v.autonomous && !crewIn(v).length && !crewPresent(dock)) return `Nobody's here to ${kind} it: without the Robotic upgrade, someone has to be aboard or at the outpost`;
   if (kind === "load") {
     const free = holdFree(v);
     if (amount * MASS[resource] > free + 1e-9) {
@@ -285,6 +287,30 @@ function moveCargo(v, kind, resource, amount) {
   return true;
 }
 
+// ---------- The Robotic upgrade ----------
+// A rover starts crew-operated: it drives only with crew aboard, and loads and
+// unloads only with someone aboard or at its dock. The upgrade, bought at a
+// dock from the outpost's stores (and its docked rovers'), lets it do all
+// three with nobody there.
+
+function automateBlocker(v) {
+  if (!v) return "No such rover";
+  if (v.autonomous) return "Already robotic";
+  if (v.route) return "On the move: stop it first";
+  const dock = dockOf(v);
+  if (!dock) return "Upgrade it docked at an outpost";
+  if (!canAffordCost(dock, ROVER.robotic)) return "Not enough resources";
+  return null;
+}
+
+function automate(v) {
+  if (automateBlocker(v)) return false;
+  spend(dockOf(v), ROVER.robotic);
+  v.autonomous = true;
+  emit(`${roverName(v)} is robotic now: it can drive, load and unload with nobody aboard.`, "good", { site: v.site, tile: v.tile });
+  return true;
+}
+
 // ---------- Routes ----------
 
 // How a rover plans: a crewed rover through fog as if it were passable (D13),
@@ -305,6 +331,7 @@ function planRoute(v, site, t) {
   if (v.route) return fail("On the move: stop it first");
   if (v.survey) return fail("Surveying: wait until it's done");
   if (tileIndex(site, t) === v.tile) return fail("Already there");
+  if (!crewIn(v).length && !v.autonomous) return fail("Nobody aboard to drive: board a crew member, or give it the Robotic upgrade");
   const opts = routeOpts(v);
   if (!isDiscovered(site, t) && opts.fog === "block") return fail("A robotic rover can't drive into unexplored ground");
   if (!passable(site, t, opts)) {
