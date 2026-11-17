@@ -66,6 +66,10 @@ const cases = {
     for (const n of sim.neighbors(site, sim.vehicleTile(v))) if (!n.building) n.terrain = "rocky";
     return sim.vehicleTile(v);
   },
+  padBlocked: (sim) => {
+    sim.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: null, cargo: {}, crew: 0, credits: 0, tanks: { methane: 0, lox: 0 },
+      status: "orbit", eta: sim.state.tick + 100, landedAt: null, label: "supply ship" });
+  },
   nightPower: (sim) => { sim.state.time = 0.1 * sim.SOL_SECONDS; home(sim).outpost.resources.power = 30; sim.refreshFlows(home(sim).outpost); },
   iceNearby: (sim) => {
     const [ice] = sim.tilesNearOutpost(home(sim).outpost, 2).filter((t) => t.terrain !== "ice");

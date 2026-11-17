@@ -235,13 +235,26 @@ function roverPowerRate(v) {
   return rate > 0 && v.charge >= ROVER.battery - 1e-9 ? 0 : rate;
 }
 
+// Ships on their way, for the HUD: "🚀 Supply ship lands in 12 s".
+function shipsHudText() {
+  return state.ships.filter((s) => s.status === "inbound" || s.status === "orbit").map((s) => {
+    const left = Math.max(0, Math.ceil((s.eta - state.tick) * SIM_STEP));
+    const name = s.label[0].toUpperCase() + s.label.slice(1);
+    return s.status === "inbound" ? `🚀 ${name} lands in ${left} s${s.pad === null ? ` <span class="warn-text">· no free pad</span>` : ""}`
+      : `🛰️ <span class="warn-text">${name} holding in orbit: no free pad, ${left} s left</span>`;
+  }).join("<br>");
+}
+
 // One HUD row's figures, for an outpost or a rover away from any dock:
 // { value, rate, status, left }.
 function hudRow(o, key) {
   const rate = hudRate(o, key);
   const status = resourceStatus(o, key);
-  const aboard = holdStock(o, key);   // in rovers docked here, drawn on once the outpost's runs out
-  const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : "") + (aboard > 0.5 ? ` +${fmt(aboard)}🚙` : "");
+  // In rovers and ships docked here, drawn on once the outpost's runs out.
+  const inRovers = Object.hasOwn(MASS, key) ? dockedAt(o).reduce((n, v) => n + (v.cargo[key] || 0), 0) : 0;
+  const inShips = holdStock(o, key) - inRovers;
+  const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : "") +
+    (inRovers > 0.5 ? ` +${fmt(inRovers)}🚙` : "") + (inShips > 0.5 ? ` +${fmt(inShips)}🚀` : "");
   const left = status === "good" ? "" : sharedStock(o, key) <= 0.01 ? "EMPTY" : `${Math.ceil(timeLeft(o, key))}s left`;
   return { value, rate, status, left };
 }
@@ -293,6 +306,8 @@ function updateHud() {
     $("arrival").innerHTML = `Next crew landing: Sol ${state.nextArrivalSol}` +
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
+  const ships = shipsHudText();
+  if (ships) $("arrival").innerHTML += `<br>${ships}`;
   const rad = $("radiation");
   const exposure = (rover || o).radiation;   // at the outpost in view, or in the rover
   rad.textContent = `${Math.round(exposure)}%`;
@@ -484,9 +499,10 @@ function drawPanel() {
       <div class="kv"><span>Consumes</span><span>${fmtList(b.consumes, true)}</span></div>
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
+      ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
       ${priorityControl(t)}
       ${whyToggle(b.why)}
-      <div class="opt">
+      ${b.pad ? "" : `<div class="opt">
         <div class="orow">
           <b>🧱 Regolith shielding</b>
           <button data-act="why" data-key="reinforce" class="whybtn">Why?</button>
@@ -497,7 +513,7 @@ function drawPanel() {
         </div>
         ${t.building.reinforced ? "" : `<div class="ocost">Cost: ${fmtList(REINFORCE.cost)} · ${REINFORCE.work}s of crew work · Radiation −${REINFORCE.radiation}%, no power needed</div>`}
         ${openWhy === "reinforce" ? `<div class="why">${REINFORCE.why}</div>` : ""}
-      </div>
+      </div>`}
       <div class="actions">
         ${b.solar ? `<button data-act="clean" ${cleanBlocker(focusSite(), t) ? "disabled" : ""}
           title="${cleanBlocker(focusSite(), t) || `${CLEAN_SECONDS}s of crew work, offline while it's done`}">🧹 Clean panels</button>` : ""}
@@ -881,6 +897,7 @@ function refreshPanel() {
     live.innerHTML = `<div class="kv"><span>Status</span><span>${status}</span></div>` +
       (actual ? `<div class="kv"><span>Output now</span><span>${actual}</span></div>` : "") +
       (drawing ? `<div class="kv"><span>Drawing now</span><span>${drawing}${b.heat ? " incl. heating" : ""}</span></div>` : "") + temp + dust;
+    setHtml($("pad-ship"), padHtml(t));
     const rbtn = document.querySelector('#panel button[data-act="reinforce"]');
     if (rbtn) rbtn.disabled = !!reinforceBlocker(focusSite(), t);
     const rprog = $("reinforce-progress");
@@ -931,6 +948,7 @@ $("panel").addEventListener("click", (e) => {
   if (!t) return;
   const site = focusSite();
   const where = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
+  if (action === "ship-cargo") return shipAction(btn);
   const command =
     action === "build" ? { kind: "build", ...where, type: btn.dataset.key }
     : action === "priority" ? { kind: "priority", ...where, to: btn.dataset.key }
@@ -963,6 +981,62 @@ function renameFocus(id) {
   const refused = act({ kind: "rename", outpost: id, name });
   if (refused) say(refused, "bad");
   renderPanel();
+  updateHud();
+}
+
+// ---------- The ship on a pad ----------
+// A pad's panel shows the ship on it, or the one bound for it, and whether
+// ships can land; a Control Center's says whether it's guiding them in.
+
+function padHtml(t) {
+  const site = focusSite(), o = outpostOf(site, t);
+  if (t.building.type === "control") {
+    const ok = o && landingControl(o);
+    return `<div class="kv"><span>Landings</span><span>${ok ? "✅ Guiding ships in to free pads" : `<span class="warn-text">Needs power: no ship can land here</span>`}</span></div>`;
+  }
+  const ship = shipOn(site, t);
+  const control = o && landingControl(o) ? "" : `<div class="ocost warn-text">No working Control Center at this outpost: ships can't land.</div>`;
+  if (!ship) return `<div class="kv"><span>Pad</span><span>Empty</span></div>${control}`;
+  if (ship.status === "inbound") {
+    return `<div class="kv"><span>Pad</span><span>Reserved: a ${ship.label} lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s</span></div>${control}`;
+  }
+  return shipHtml(ship);
+}
+
+const fillBar = (n, cap, cls = "") =>
+  `<div class="bar"><div class="fill ${cls}" style="width:${Math.min(100, Math.round((100 * n) / cap))}%"></div></div>`;
+
+function shipHtml(ship) {
+  const kind = SHIPS[ship.kind], cap = kind.tankCap;
+  const used = shipCargoMass(ship);
+  const rows = Object.keys(MASS).map((k) => {
+    const n = ship.cargo[k] || 0;
+    const load = shipCargoBlocker(ship, "load", k, CARGO_STEP), unload = shipCargoBlocker(ship, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
+    return `<div class="orow rover-row"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}</span>
+      <span class="cargo-btns">
+        <button data-act="ship-cargo" data-kind="load" data-key="${k}" ${load ? "disabled" : ""} title="${load || `Load ${CARGO_STEP}`}">+${CARGO_STEP}</button>
+        <button data-act="ship-cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
+      </span></div>`;
+  });
+  return `<div class="opt"><div class="kv"><span>🚀 ${shipName(ship)}</span><span>Landed</span></div>
+    <div class="kv"><span>Methane</span><span>${fmt(ship.tanks.methane)} / ${fmt(cap.methane)}</span></div>${fillBar(ship.tanks.methane, cap.methane)}
+    <div class="kv"><span>LOX</span><span>${fmt(ship.tanks.lox)} / ${fmt(cap.lox)}</span></div>${fillBar(ship.tanks.lox, cap.lox)}
+    <div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>
+    <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}
+    ${rows.join("")}
+    <div class="ocost">What's aboard counts as the outpost's stores: it's drawn on once the outpost's own runs out.</div>
+    <div class="kv"><span>Seats</span><span>0 / ${kind.seats}</span></div>
+    <div class="actions"><button data-act="fly" disabled title="Ships can't fly yet: that comes in a later version">🚀 Fly to…</button></div></div>`;
+}
+
+function shipAction(btn) {
+  const ship = shipOn(focusSite(), ui.selected);
+  if (!ship) return;
+  const k = btn.dataset.key;
+  const amount = btn.dataset.kind === "load" ? CARGO_STEP : Math.min(CARGO_STEP, ship.cargo[k] || 0);
+  const refused = act({ kind: btn.dataset.kind === "load" ? "ship-load" : "ship-unload", ship: ship.id, resource: k, amount });
+  if (refused) say(refused, "bad");
+  updatePanelLive();
   updateHud();
 }
 

@@ -438,6 +438,7 @@ function reinforceBlocker(site, t) {
   if (!t || !t.building) return "No building";
   if (t.building.reinforced) return "Already reinforced";
   if (t.building.reinforcing > 0) return "Already being reinforced";
+  if (BUILDINGS[t.building.type].pad) return "A pad has nothing inside to shield";
   if (t.building.construct > 0) return "Still under construction";
   if (!canAffordCost(outpostOf(site, t), REINFORCE.cost)) return "Not enough materials";
   return null;

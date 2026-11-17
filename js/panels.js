@@ -101,6 +101,7 @@ function siteSummary(i) {
     explored: Math.round(exploredShare(site) * 100),
     storm,
     driving: rovers.some((v) => v.route),
+    inbound: state.ships.filter((sh) => sh.site === i && (sh.status === "inbound" || sh.status === "orbit")).length,
     outposts: outposts.map((o) => {
       const worst = ["water", "food", "oxygen", "power"]
         .map((k) => ({ k, status: resourceStatus(o, k), left: timeLeft(o, k) }))
@@ -118,6 +119,7 @@ function siteEntryHtml(i, s) {
   const badges = [
     s.storm === "storm" ? `<span class="badge" title="Dust storm">🌪️</span>` : s.storm === "forecast" ? `<span class="badge" title="Dust storm forecast">📡🌪️</span>` : "",
     s.driving ? `<span class="badge" title="A rover is driving">🚙</span>` : "",
+    s.inbound ? `<span class="badge" title="A ship is on its way">🚀</span>` : "",
   ].join("");
   const outposts = s.outposts.map((o) => {
     const worst = o.worst ? `<span class="${o.worst.status === "crit" ? "crit-text" : "warn-text"}">${ICON[o.worst.k]} ${o.worst.left <= 0.01 || !Number.isFinite(o.worst.left) ? "empty" : `${Math.ceil(o.worst.left)}s`}</span>` : "✓";

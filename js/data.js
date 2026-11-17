@@ -511,6 +511,11 @@ const TIPS = [
     text: "The outpost has boxed the rover in: it can't drive over buildings or rock. Keep a lane open, or demolish something to let it out.",
   },
   {
+    id: "padBlocked",
+    when: (s) => s.ships.some((sh) => sh.status === "orbit"),
+    text: "A ship is circling overhead with nowhere to land. Every pad is taken, or there's no working Control Center. Build another Landing Pad beside the Control Center, or check its power.",
+  },
+  {
     id: "dustyPanels",
     when: (s, o) => builtOf(o, "solar").find((t) => t.building.dust > 0.3 && !(t.building.cleaning > 0)) || false,
     text: "My panels are filthy. Cleaning one takes it offline for a few seconds, then it's back to full output.",

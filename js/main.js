@@ -8,8 +8,12 @@ const URL_SEED = (() => {
 
 // `?debugsite=<site>[,<site>…]` plays every mission at real sites from
 // js/sites.js, the first one home ("big" means Acidalia), with rovers and
-// pads allowed, so they can be tried before the chapters that bring them. A debug game's replay won't play back:
-// playback rebuilds the mission as it really is.
+// pads allowed, so they can be tried before the chapters that bring them.
+// A debug game's replay won't play back: playback rebuilds the mission as it
+// really is.
+// `?debugpads` sends supply drops and crew by ship, onto Landing Pads, in
+// every mission (and unlocks pads), so deliveries can be tried before chapter 3.
+const DEBUG_PADS = new URLSearchParams(location.search).has("debugpads");
 const DEBUG_SITES = (() => {
   const v = new URLSearchParams(location.search).get("debugsite");
   if (!v) return null;
@@ -25,7 +29,9 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true, pads: true } : mission, seed, chosenDifficulty(mission.id));
+  const debug = DEBUG_SITES ? { map: null, sites: DEBUG_SITES, rovers: true, pads: true } : {};
+  if (DEBUG_PADS) Object.assign(debug, { pads: true, deliveries: "pad" });
+  createState({ ...mission, ...debug }, seed, chosenDifficulty(mission.id));
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();

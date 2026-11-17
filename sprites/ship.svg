@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost sprite: cargo lander -->
+<defs>
+<radialGradient id="s-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".5"></stop><stop offset=".6" stop-color="#000000" stop-opacity=".25"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="s-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9DEE5"></stop><stop offset=".45" stop-color="#F7F9FB"></stop><stop offset="1" stop-color="#8A94A2"></stop></linearGradient>
+<linearGradient id="s-nose" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CED6"></stop><stop offset=".45" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#7C8592"></stop></linearGradient>
+</defs>
+<ellipse cx="60" cy="106" rx="30" ry="9" fill="url(#s-shadow)"></ellipse>
+<!-- legs -->
+<path d="M46,88 L34,106 M74,88 L86,106 M52,92 L48,109 M68,92 L72,109" stroke="#5C6673" stroke-width="2.4" stroke-linecap="round"></path>
+<ellipse cx="34" cy="106.5" rx="4" ry="1.6" fill="#3A424D"></ellipse>
+<ellipse cx="86" cy="106.5" rx="4" ry="1.6" fill="#3A424D"></ellipse>
+<ellipse cx="48" cy="109.5" rx="4" ry="1.6" fill="#3A424D"></ellipse>
+<ellipse cx="72" cy="109.5" rx="4" ry="1.6" fill="#3A424D"></ellipse>
+<!-- engine bells -->
+<path d="M52,94 L49,101 L57,101 L55,94 Z M65,94 L63,101 L71,101 L68,94 Z" fill="#3A424D"></path>
+<!-- body -->
+<path d="M44,30 L76,30 L76,94 Q60,99 44,94 Z" fill="url(#s-body)"></path>
+<ellipse cx="60" cy="94" rx="16" ry="4" fill="#9FA9B6"></ellipse>
+<!-- nose cone -->
+<path d="M44,30 Q46,10 60,4 Q74,10 76,30 Q60,34 44,30 Z" fill="url(#s-nose)"></path>
+<!-- stripes, window, hatch -->
+<path d="M44,40 Q60,44 76,40 L76,45 Q60,49 44,45 Z" fill="#F28C28"></path>
+<path d="M44,80 Q60,84 76,80 L76,83 Q60,87 44,83 Z" fill="#3A424D" opacity=".55"></path>
+<circle cx="55" cy="26" r="3.2" fill="#2D6E9E" stroke="#3A424D" stroke-width=".7"></circle>
+<rect x="52" y="56" width="11" height="16" rx="2" fill="#E6EAF0" stroke="#5C6673" stroke-width=".8"></rect>
+<!-- fins -->
+<path d="M44,74 L37,90 L44,88 Z M76,74 L83,90 L76,88 Z" fill="#B8C0CB" stroke="#5C6673" stroke-width=".6"></path>
+</svg>

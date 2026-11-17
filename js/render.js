@@ -28,6 +28,8 @@ const SPRITES = Object.fromEntries(BUILD_ORDER.map((k) => {
   img.src = `sprites/${BUILDINGS[k].sprite}.svg`;
   return [k, img];
 }));
+SPRITES.ship = new Image();   // a lander on its pad (js/flight.js)
+SPRITES.ship.src = "sprites/ship.svg";
 
 // ---------- Layout and the camera ----------
 // The hex size (px, centre to corner) is the original game's: the size that
@@ -743,6 +745,56 @@ function drawVehicles() {
   }
 }
 
+// ---------- Ships ----------
+// A landed ship stands on its pad, drawn larger than a building. For its first
+// LANDING_ANIM game seconds it comes down from above the screen on a plume:
+// purely drawn, from the tick it landed, so it can't touch the simulation. A
+// pad a ship is bound for blinks.
+const LANDING_ANIM = 3;
+
+function drawShips(time) {
+  const site = focusSite(), s = state.sites.indexOf(site);
+  const sp = spriteBitmap("ship", 1.5);
+  for (const ship of state.ships) {
+    if (ship.site !== s || ship.pad === null) continue;
+    const t = site.tiles[ship.pad];
+    const c = tileCenter(t);
+    if (c.x < -view.size * 3 || c.y < -view.size * 4 || c.x > window.innerWidth + view.size * 3 || c.y > window.innerHeight + view.size * 3) continue;
+    if (ship.status === "inbound") {
+      const a = 0.35 + 0.35 * Math.sin(time * 5);
+      drawHighlight(t, `rgba(242, 140, 40, ${a.toFixed(2)})`, 3, 14);
+      continue;
+    }
+    if (ship.status !== "landed" || !sp) continue;
+    const k = Math.min(1, ((state.tick - ship.landedAt) * SIM_STEP) / LANDING_ANIM);   // 0 high up, 1 down
+    const fall = (1 - k) * (1 - k) * (c.y + view.size * 4);
+    const x = c.x, y = c.y - view.size * 0.85 - fall;
+    if (k < 1) {   // the plume, and dust thrown out across the pad as it nears the ground
+      const foot = y + sp.canvas.height / (2 * (window.devicePixelRatio || 1));
+      ctx.save();
+      const g = ctx.createLinearGradient(x, foot, x, foot + view.size * 1.2);
+      g.addColorStop(0, "rgba(255, 244, 214, 0.95)");
+      g.addColorStop(0.4, "rgba(255, 170, 70, 0.7)");
+      g.addColorStop(1, "rgba(255, 120, 40, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - view.size * 0.18, foot);
+      ctx.lineTo(x + view.size * 0.18, foot);
+      ctx.lineTo(x + view.size * 0.35, foot + view.size * 1.2);
+      ctx.lineTo(x - view.size * 0.35, foot + view.size * 1.2);
+      ctx.fill();
+      if (k > 0.5) {
+        ctx.fillStyle = `rgba(190, 140, 100, ${(0.5 * (k - 0.5) * 2).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + view.size * 0.2, view.size * (0.6 + k), view.size * (0.25 + 0.4 * k), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    drawCrisp(ctx, sp.canvas, x, y);
+  }
+}
+
 // A line along the centres of a run of tiles, starting at a map point: solid
 // over discovered ground, dashed into fog, where the way is a guess. `dash`
 // dashes all of it.
@@ -826,6 +878,7 @@ function render(time) {
   drawPois(site);
   drawUndrivable(site, vt);
   drawRoutes();
+  drawShips(time);
   drawVehicles();
   drawNight(w, h);
   drawAstronauts(time);
@@ -930,7 +983,7 @@ function drawSiteThumb(site, canvas) {
   for (const o of liveOutposts()) if (o.site === s) for (const t of buildings(o)) c.fillRect(...at(t), px, px);
   c.fillStyle = "#ff9f1c";
   for (const v of state.vehicles) if (v.site === s) { const [x, y] = at(site.tiles[v.tile]); c.fillRect(x - 1, y - 1, px + 2, px + 2); }
-  if (Object.hasOwn(SITES, site.id)) {
+  if (landingZoneShown(site)) {
     const [x, y] = at(tileAt(site, ...SITES[site.id].landingZone));
     c.strokeStyle = "rgba(255, 210, 122, 0.9)";
     c.beginPath();
@@ -984,9 +1037,16 @@ function drawPois(site) {
   }
 }
 
+// Whether a site's landing zone is marked: only where no outpost stands yet,
+// since it's where a pioneer landing can still set down (step 22).
+function landingZoneShown(site) {
+  const s = state.sites.indexOf(site);
+  return Object.hasOwn(SITES, site.id) && !liveOutposts().some((o) => o.site === s);
+}
+
 // A site's landing zone, marked through the fog: a dashed ring and a label.
 function drawLandingZone(site) {
-  if (!Object.hasOwn(SITES, site.id)) return;
+  if (!landingZoneShown(site)) return;
   const [col, row] = SITES[site.id].landingZone;
   const { x, y } = tileCenter(tileAt(site, col, row));
   const r = view.size * 2.6;

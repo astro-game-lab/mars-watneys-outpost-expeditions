@@ -18,6 +18,13 @@ they relied on has moved.
   only pads and Control Centers may stand next to a pad, because a landing's plume
   sandblasts whatever is near. Pads need flat ground: not rocky, not ice. Rovers can drive
   across a pad. No mission has them yet: try them at any site with `?debugsite=acidalia`.
+- Ships and deliveries by pad. With `?debugpads`, NASA's supply drops and new crew come by
+  ship: a ship reserves a free pad at an outpost with a working Control Center, and
+  lands on it with a plume of dust; one that finds no free pad holds in orbit for a sol,
+  then goes home. A landed ship stays on its pad. Its hold counts as the outpost's stores,
+  like a docked rover's, and its cargo can be unloaded and loaded from the pad's panel.
+  The HUD and the sites panel show ships on their way. The landing zone is marked only on
+  sites with no outpost yet. Saves from before can't be continued.
 - Chapter 2, *Exploring*: four missions about rovers. *Field Trip* (Acidalia): find an ice
   field out in the fog and bring everyone home. *Ice Run* (a dry corner of Acidalia):
   found an outpost on the ice and haul water home. *Outpost Two* (Ares Vallis): a second
