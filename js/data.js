@@ -293,6 +293,30 @@ const BUILDINGS = {
     vehicle: true,              // becomes a vehicle when it's finished: js/vehicles.js
     why: "A pressurised rover is a small cabin on wheels. Inside it, the crew can drive out on long trips in ordinary clothes instead of spacesuits, and step outside through suitports when they need to. NASA's Space Exploration Vehicle concept carries a crew of two at about 10 km/h on batteries, and charges like an electric car. Apollo astronauts could only drive as far as they could walk back if their rover broke down.",
   },
+  // Ships land on pads (js/flight.js). Only pads and Control Centers may
+  // stand next to a pad (padNeighbourBlocker() in js/state.js), and ships
+  // land at an outpost only while its Control Center works.
+  control: {
+    name: "Control Center", icon: "📡", sprite: "control",
+    cost: { materials: 40, credits: 100 },
+    work: 9,
+    consumes: { power: 0.5 },
+    produces: {},
+    flight: true,               // only in missions with pads: buildingUnlocked()
+    priority: "normal",
+    why: "The Control Center runs the Landing Pads beside it: it talks each ship down, and it's where the crew take in the cargo. Without one working, no ship can land here. It's the one building, besides other pads, that may stand next to a Landing Pad.",
+  },
+  pad: {
+    name: "Landing Pad", icon: "🛬", sprite: "pad",
+    cost: { materials: 30, credits: 40 },
+    work: 12,
+    consumes: {},
+    produces: {},
+    flight: true,
+    rovable: true,              // rovers may drive across it (js/paths.js)
+    pad: true,
+    why: "A rocket landing on bare ground blasts dust and stones outwards at high speed. In 1969 Apollo 12 set down less than 200 metres from the Surveyor 3 probe, and astronauts brought back parts of it pitted and sandblasted by the landing. So a pad is built on flat ground, clear of boulders and ground ice, and only other pads and their Control Center stand next to it. When Phoenix landed in 2008, its descent engines blew the soil off the ice beneath it.",
+  },
 };
 // Rovers (js/vehicles.js, js/paths.js). A finished Rover is a vehicle, not a
 // building: it drives tile to tile at `speed` tiles a game second, spending
@@ -352,7 +376,7 @@ const REINFORCE = {
   why: "Martian soil (regolith) is free shielding. Piling a couple of metres of it over a structure blocks a large share of cosmic rays and solar particles. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
 };
 
-const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover"];
+const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover", "control", "pad"];
 
 for (const key of BUILD_ORDER) BUILDINGS[key].key = key;
 

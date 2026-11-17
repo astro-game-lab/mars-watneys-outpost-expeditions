@@ -13,6 +13,11 @@ they relied on has moved.
 
 ### Added
 
+- The Control Center and the Landing Pad, the first part of chapter 3's ships. A pad
+  goes next to a Control Center or another pad, so pads chain into fields of any shape;
+  only pads and Control Centers may stand next to a pad, because a landing's plume
+  sandblasts whatever is near. Pads need flat ground: not rocky, not ice. Rovers can drive
+  across a pad. No mission has them yet: try them at any site with `?debugsite=acidalia`.
 - Chapter 2, *Exploring*: four missions about rovers. *Field Trip* (Acidalia): find an ice
   field out in the fog and bring everyone home. *Ice Run* (a dry corner of Acidalia):
   found an outpost on the ice and haul water home. *Outpost Two* (Ares Vallis): a second

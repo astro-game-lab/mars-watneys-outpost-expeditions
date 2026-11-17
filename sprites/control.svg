@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost building sprite: control center -->
+<defs>
+<radialGradient id="c-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".55"></stop><stop offset=".6" stop-color="#000000" stop-opacity=".3"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="c-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FD3F4"></stop><stop offset="1" stop-color="#2D6E9E"></stop></linearGradient>
+<linearGradient id="c-dish" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#B8C0CB"></stop></linearGradient>
+</defs>
+<g transform="translate(0,-6)">
+<ellipse cx="60" cy="96" rx="54" ry="17" fill="url(#c-shadow)"></ellipse>
+<!-- base slab -->
+<polygon points="60,60 98,79 60,98 22,79" fill="#F4F6F9"></polygon>
+<polygon points="22,79 60,98 60,103 22,84" fill="#D9DEE5"></polygon>
+<polygon points="98,79 60,98 60,103 98,84" fill="#9FA9B6"></polygon>
+<!-- low block -->
+<polygon points="54,52 80,65 54,78 28,65" fill="#F4F6F9"></polygon>
+<polygon points="28,65 54,78 54,92 28,79" fill="#D9DEE5"></polygon>
+<polygon points="80,65 54,78 54,92 80,79" fill="#9FA9B6"></polygon>
+<polygon points="80,75 54,88 54,91 80,78" fill="#F28C28"></polygon>
+<!-- tower -->
+<polygon points="60,40 70,45 60,50 50,45" fill="#F4F6F9"></polygon>
+<polygon points="50,45 60,50 60,68 50,63" fill="#D9DEE5"></polygon>
+<polygon points="70,45 60,50 60,68 70,63" fill="#9FA9B6"></polygon>
+<!-- control cab with windows -->
+<polygon points="60,26 76,34 60,42 44,34" fill="#E6EAF0"></polygon>
+<polygon points="44,34 60,42 60,50 44,42" fill="url(#c-glass)" stroke="#3A424D" stroke-width=".6"></polygon>
+<polygon points="76,34 60,42 60,50 76,42" fill="url(#c-glass)" stroke="#3A424D" stroke-width=".6"></polygon>
+<path d="M52,38 L52,46 M68,38 L68,46" stroke="#3A424D" stroke-width=".6"></path>
+<!-- radar dish on the low block -->
+<path d="M36,62 L36,54" stroke="#5C6673" stroke-width="1.6"></path>
+<ellipse cx="36" cy="51" rx="8" ry="4.5" transform="rotate(-25 36 51)" fill="url(#c-dish)" stroke="#3A424D" stroke-width=".6"></ellipse>
+<circle cx="36" cy="51" r="1.4" fill="#F28C28"></circle>
+<!-- antenna and beacon -->
+<path d="M60,26 L60,14" stroke="#3A424D" stroke-width="1.2"></path>
+<circle cx="60" cy="13" r="2.6" fill="#E5484D" stroke="#3A424D" stroke-width=".6"></circle>
+</g>
+</svg>

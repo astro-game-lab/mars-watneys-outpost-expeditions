@@ -19,6 +19,7 @@
 //   start        overrides for DEFAULT_START (resources merge key by key)
 //   buildings    the buildings the player may build, or null for all but the Rover
 //   rovers       true to allow the Rover when `buildings` is null (chapter 1 has none)
+//   pads         true to allow the Control Center and Landing Pad when `buildings` is null (from chapter 3)
 //   camp         a second outpost to start with, on the home site: { name, at:
 //                [col, row], outpost: [types], crew, resources, startArea }
 //   overrides    per-building changes to BUILDINGS for this mission, merged

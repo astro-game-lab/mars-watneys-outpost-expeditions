@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
+<!-- Watney's Outpost building sprite: landing pad -->
+<defs>
+<radialGradient id="p-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000000" stop-opacity=".45"></stop><stop offset=".7" stop-color="#000000" stop-opacity=".2"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="p-deck" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9CED6"></stop><stop offset="1" stop-color="#9AA2AE"></stop></linearGradient>
+</defs>
+<g transform="translate(0,-6)">
+<ellipse cx="60" cy="86" rx="58" ry="20" fill="url(#p-shadow)"></ellipse>
+<!-- paved deck: a flat octagon seen in isometric -->
+<polygon points="40,62 80,62 104,74 104,82 80,94 40,94 16,82 16,74" fill="url(#p-deck)"></polygon>
+<polygon points="16,82 40,94 80,94 104,82 104,86 80,98 40,98 16,86" fill="#7C8592"></polygon>
+<!-- paving joints -->
+<path d="M28,68 L92,88 M28,88 L92,68 M16,78 L104,78" stroke="#8A929E" stroke-width=".7" opacity=".7"></path>
+<!-- landing circle and H -->
+<ellipse cx="60" cy="78" rx="26" ry="11" fill="none" stroke="#F2C94C" stroke-width="2.4"></ellipse>
+<path d="M50,73 L50,83 M70,73 L70,83 M50,78 L70,78" stroke="#F4F6F9" stroke-width="3" stroke-linecap="round"></path>
+<!-- edge lights -->
+<circle cx="40" cy="62.5" r="1.8" fill="#F28C28"></circle>
+<circle cx="80" cy="62.5" r="1.8" fill="#F28C28"></circle>
+<circle cx="104" cy="78" r="1.8" fill="#F28C28"></circle>
+<circle cx="16" cy="78" r="1.8" fill="#F28C28"></circle>
+<circle cx="40" cy="94" r="1.8" fill="#F28C28"></circle>
+<circle cx="80" cy="94" r="1.8" fill="#F28C28"></circle>
+</g>
+</svg>

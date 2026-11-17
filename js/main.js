@@ -7,8 +7,8 @@ const URL_SEED = (() => {
 })();
 
 // `?debugsite=<site>[,<site>…]` plays every mission at real sites from
-// js/sites.js, the first one home ("big" means Acidalia), with rovers allowed
-// so they can be tried before chapter 2 has them. A debug game's replay won't play back:
+// js/sites.js, the first one home ("big" means Acidalia), with rovers and
+// pads allowed, so they can be tried before the chapters that bring them. A debug game's replay won't play back:
 // playback rebuilds the mission as it really is.
 const DEBUG_SITES = (() => {
   const v = new URLSearchParams(location.search).get("debugsite");
@@ -25,7 +25,7 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true } : mission, seed, chosenDifficulty(mission.id));
+  createState(DEBUG_SITES ? { ...mission, map: null, sites: DEBUG_SITES, rovers: true, pads: true } : mission, seed, chosenDifficulty(mission.id));
   resetView();
   say(WATNEY_LINES.start, "good");
   updateHud();

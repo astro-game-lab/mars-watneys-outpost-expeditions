@@ -342,10 +342,13 @@ function difficulty() {
 }
 
 // A mission's buildings: the ones it lists, or every one. A Rover comes only
-// with a mission that lists it or sets `rovers` (chapter 1 has none).
+// with a mission that lists it or sets `rovers` (chapter 1 has none), and the
+// Control Center and Landing Pad only with one that sets `pads`.
 function buildingUnlocked(type) {
   if (state.mission.buildings) return state.mission.buildings.includes(type);
-  return !BUILDINGS[type].vehicle || state.mission.rovers === true;
+  if (BUILDINGS[type].vehicle) return state.mission.rovers === true;
+  if (BUILDINGS[type].flight) return state.mission.pads === true;
+  return true;
 }
 
 function makeBuilding(type) {
@@ -466,6 +469,32 @@ function touchesHabitat(site, t) {
   return neighbors(site, t).some((n) => n.building && n.building.type === "habitat");
 }
 
+// The plume rule: only Landing Pads and Control Centers may stand next to a
+// pad. A pad goes beside a Control Center or another pad and nothing else, so
+// pads chain into fields round a Control Center and never found an outpost;
+// nothing else goes beside a pad. Rovers aren't buildings: they may park there.
+function padNeighbourBlocker(site, type, t) {
+  if (!t) return null;
+  const near = neighbors(site, t).filter((n) => n.building).map((n) => BUILDINGS[n.building.type]);
+  if (BUILDINGS[type].pad) {
+    const other = near.find((b) => !b.pad && b.key !== "control");
+    if (other) return `Rocket plumes would sandblast the ${other.name}: only pads and Control Centers can stand next to a Landing Pad`;
+    if (!near.length) return "A Landing Pad goes next to a Control Center or another pad";
+    return null;
+  }
+  if (type !== "control" && near.some((b) => b.pad)) return "Too close to the Landing Pad: rocket plumes would sandblast it";
+  return null;
+}
+
+// A pad needs flat ground: regolith or a resource deposit. Boulders are a
+// landing hazard, and a plume would blast the cover off ground ice.
+function padGroundBlocker(type, t) {
+  if (!t || !BUILDINGS[type].pad) return null;
+  if (t.terrain === "rocky") return "Too rocky for a pad: it needs flat, level ground";
+  if (t.terrain === "ice") return "Not on ice: the rocket plume would blast the ground ice bare";
+  return null;
+}
+
 // Reason a building can't be placed on a tile, or null if it can.
 function buildBlocker(site, type, t) {
   if (!Object.hasOwn(BUILDINGS, type)) return "Unknown building";   // a replay's commands are outside data
@@ -474,6 +503,10 @@ function buildBlocker(site, type, t) {
   if (t && vehicleOn(site, t)) return "A rover is parked there";
   if (!canPlaceOn(site, t)) return "Must be next to an outpost, or next to a crewed rover";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
+  const ground = padGroundBlocker(type, t);
+  if (ground) return ground;
+  const plume = padNeighbourBlocker(site, type, t);
+  if (plume) return plume;
   const joins = outpostNear(site, t);
   if (joins) return canAfford(joins, type) ? null : "Not enough resources";
   // A new outpost, founded beside a crewed rover: paid from its cargo.
