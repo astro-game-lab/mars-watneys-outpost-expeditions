@@ -15,10 +15,11 @@ they relied on has moved.
 
 - Propellant. The Methane Plant turns water and power, with carbon dioxide from the air,
   into methane and liquid oxygen at the real reaction's 1 : 4 by mass. Propellant Tanks
-  keep them, and boil them off slowly without power; with no tank, what's made is lost.
-  An Oxygen Plant can send its oxygen to the LOX tanks instead of the air (*Air* /
-  *Propellant*). A landed ship's pad pumps propellant into it while *Fuel* is on and the
-  Control Center works. Methane and LOX show in the HUD once an outpost has any, and
+  keep them, and boil them off slowly without power; what the tanks can't hold fills the
+  holds of rovers docked there, and only then is it lost. An Oxygen Plant can send its
+  oxygen to the LOX tanks instead of the air (*Air* / *Propellant*). A landed ship's pad
+  pumps propellant into it while *Fuel* is on and the Control Center works, from the tanks
+  and then from docked rovers and ships. Methane and LOX show in the HUD once an outpost has any, and
   rovers and ships can carry them. Saves from before can't be continued.
 - The Control Center and the Landing Pad, the first part of chapter 3's ships. A pad
   goes next to a Control Center or another pad, so pads chain into fields of any shape;

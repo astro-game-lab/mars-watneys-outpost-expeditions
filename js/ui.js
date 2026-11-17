@@ -263,7 +263,7 @@ function hudRow(o, key) {
   // In rovers and ships docked here, drawn on once the outpost's runs out.
   const inRovers = Object.hasOwn(MASS, key) ? dockedAt(o).reduce((n, v) => n + (v.cargo[key] || 0), 0) : 0;
   const inShips = holdStock(o, key) - inRovers;
-  const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : "") +
+  const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : PROPELLANT.includes(key) ? `/${fmt(o.tankCapacity[key])}` : "") +
     (inRovers > 0.5 ? ` +${fmt(inRovers)}🚙` : "") + (inShips > 0.5 ? ` +${fmt(inShips)}🚀` : "");
   const left = status === "good" ? "" : sharedStock(o, key) <= 0.01 ? "EMPTY" : `${Math.ceil(timeLeft(o, key))}s left`;
   return { value, rate, status, left };
@@ -1076,7 +1076,7 @@ function pumpHtml(ship) {
     : full ? "Tanks full"
     : !landingControl(shipDock(ship)) ? `<span class="warn-text">Stopped: no working Control Center</span>`
     : rate.methane + rate.lox > 1e-9 ? `${ICON.methane} ${rate.methane.toFixed(1)}/s · ${ICON.lox} ${rate.lox.toFixed(1)}/s`
-    : `<span class="warn-text">Waiting: the outpost's tanks are empty</span>`;
+    : `<span class="warn-text">Waiting: no propellant in the tanks or aboard the docked rovers</span>`;
   return `<div class="orow rover-row"><span>⛽ Fuelling: ${status}</span>` +
     `<button data-act="ship-fuel" ${blocker ? "disabled" : ""} title="${blocker || (ship.fuelling ? "Stop the pumps" : "Pump propellant from the outpost's tanks into the ship")}">${ship.fuelling ? "Stop" : "Fuel"}</button></div>`;
 }

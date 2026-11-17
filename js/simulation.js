@@ -306,14 +306,15 @@ function computeFlows(outpost) {
   const warm = tankCap > 0 ? 1 - tankCold / tankCap : 1;
   for (const k of PROPELLANT) add(cons, k, BOILOFF_RATE * warm * (outpost.resources[k] || 0));
   // Pumping into ships: at the pump's power share, no faster than there's room
-  // in the ship's tanks or propellant left in the stores after this step's
-  // other flows, so the stores never go below zero.
+  // in the ship's tanks or propellant left after this step's other flows, in
+  // the outpost's tanks and then aboard its docked rovers and ships, which
+  // integrateStores() draws on once the tanks run dry (as for any store).
   const pumpLevel = pumpLevelOf(pumping, powerShare);
   for (const ship of state.ships) if (shipDock(ship) === outpost) ship.pumpRate = { methane: 0, lox: 0 };
   for (const ship of pumping) {
     const cap = SHIPS[ship.kind].tankCap;
     for (const k of PROPELLANT) {
-      const left = (outpost.resources[k] || 0) / SIM_STEP + (prod[k] || 0) - (cons[k] || 0);
+      const left = sharedStock(outpost, k) / SIM_STEP + (prod[k] || 0) - (cons[k] || 0);
       const rate = Math.max(0, Math.min(PUMP[k] * pumpLevel, (cap[k] - ship.tanks[k]) / SIM_STEP, left));
       ship.pumpRate[k] = rate;
       add(cons, k, rate);
@@ -360,8 +361,15 @@ function integrateStores(outpost, dt) {
     res[r.key] = Math.max(0, next);
   }
   res.power = Math.min(outpost.powerCapacity, res.power);
-  // Propellant beyond what the tanks hold is lost: vented, never stored.
-  for (const k of PROPELLANT) res[k] = Math.min(outpost.tankCapacity[k], res[k]);
+  // Propellant beyond what the tanks hold fills the docked rovers' free hold,
+  // lowest id first; what's left over is lost, vented, never stored.
+  for (const k of PROPELLANT) {
+    const over = res[k] - outpost.tankCapacity[k];
+    if (over > 0) {
+      res[k] = outpost.tankCapacity[k];
+      overflowToRovers(outpost, k, over);
+    }
+  }
   pumpShips(outpost, dt);
 }
 

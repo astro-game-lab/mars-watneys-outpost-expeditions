@@ -177,3 +177,47 @@ test("propellant unloads only into tanks with room", () => {
   outpost.tankCapacity = { methane: 0, lox: 0 };
   assert.equal(sim.shipCargoBlocker(ship, "unload", "methane", 10), "No Propellant Tank here to keep it in");
 });
+
+test("a docked rover's hold takes what the tanks can't, and the pump draws on it", () => {
+  const { sim, outpost, ship } = shipReady();
+  const { site } = home(sim);
+  // A rover docked at the outpost, empty.
+  const t = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) && !sim.buildBlocker(site, "rover", x));
+  assert.ok(sim.build(site, "rover", t));
+  const v = sim.spawnVehicle(site, t);
+  assert.equal(sim.dockOf(v), outpost);
+  // Overflow: the tanks are full, so a step's production beyond them goes aboard.
+  assert.equal(sim.overflowToRovers(outpost, "methane", 30), 30);
+  assert.equal(v.cargo.methane, 30);
+  // Pumping: the tanks empty, the rover's methane is drawn on, and nothing is lost.
+  outpost.resources.methane = 0;
+  outpost.resources.lox = 0;
+  v.cargo.lox = 100;
+  sim.refreshFlows(outpost);
+  assert.equal(sim.act({ kind: "fuel", ship: ship.id, on: true }), null);
+  const before = ship.tanks.methane + ship.tanks.lox + v.cargo.methane + v.cargo.lox;
+  const shipBefore = ship.tanks.methane;
+  steps(sim, 20);
+  assert.ok(ship.tanks.methane > shipBefore, "pumping");
+  assert.ok(v.cargo.methane < 30, "drawn from the rover");
+  const after = ship.tanks.methane + ship.tanks.lox + v.cargo.methane + v.cargo.lox +
+    outpost.resources.methane + outpost.resources.lox;
+  assert.ok(Math.abs(after - before) < 1e-6, `conserved: ${before} → ${after}`);
+});
+
+test("a Methane Plant with no tanks fills a docked rover, then wastes the rest", () => {
+  const { sim } = padWorld(loadSim);
+  const { site, outpost } = home(sim);
+  powered(sim);
+  place(sim, "methane");
+  const t = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) && !sim.buildBlocker(site, "rover", x));
+  assert.ok(sim.build(site, "rover", t));
+  const v = sim.spawnVehicle(site, t);
+  v.cargo = {};
+  steps(sim, 100);
+  assert.equal(outpost.resources.methane, 0, "no tank");
+  assert.ok(Math.abs(v.cargo.methane - 100 * sim.SIM_STEP * sim.BUILDINGS.methane.produces.methane) < 1e-6, "aboard instead");
+  steps(sim, 20000);
+  assert.ok(sim.holdFree(v) < 1e-6, "the hold fills, and the rest is lost");
+  assert.equal(outpost.resources.methane, 0);
+});

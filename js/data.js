@@ -443,9 +443,11 @@ const METHANE_PLANT = { waterPerMethane: 36 / 16, loxPerMethane: 64 / 16 };
 
 // Propellant storage and pumping (step 21). A Propellant Tank without full
 // power boils off BOILOFF_RATE of the outpost's propellant a second, scaled by
-// the share of its capacity that's unpowered. A pad's pump moves PUMP of each
-// a second into a landed ship that's fuelling (from the outpost's stores, while
-// its Control Center works), drawing PUMP_POWER. An Oxygen Plant switched to
+// the share of its capacity that's unpowered. What's made beyond the tanks
+// fills docked rovers' holds, else it's lost. A pad's pump moves PUMP of each
+// a second into a landed ship that's fuelling (from the outpost's tanks, then
+// its docked rovers' and ships' holds, while its Control Center works),
+// drawing PUMP_POWER. An Oxygen Plant switched to
 // propellant makes LOX instead of breathing oxygen, mass for mass.
 const BOILOFF_RATE = 0.005;
 const PUMP = { methane: 5, lox: 17.5 };   // in the engines' 3.5 : 1
@@ -570,11 +572,12 @@ const TIPS = [
     when: (s) => {
       for (const o of liveOutposts()) {
         const maker = buildings(o).find((t) => (t.building.type === "methane" || t.building.output === "lox") && (t.building.level || 0) > 0);
-        if (maker && PROPELLANT.some((k) => (o.rates[k] || 0) > 0 && o.resources[k] >= o.tankCapacity[k] - 1e-6)) return maker;
+        const roverRoom = dockedAt(o).some((v) => holdFree(v) > 1e-6);   // a docked rover takes the overflow
+        if (maker && !roverRoom && PROPELLANT.some((k) => (o.rates[k] || 0) > 0 && o.resources[k] >= o.tankCapacity[k] - 1e-6)) return maker;
       }
       return false;
     },
-    text: "The propellant's going to waste: there's nowhere to keep it. Build Propellant Tanks, or fuel a ship to make room.",
+    text: "The propellant's going to waste: there's nowhere to keep it. Build Propellant Tanks, dock a rover with room in its hold, or fuel a ship to make room.",
   },
   {
     id: "padBlocked",

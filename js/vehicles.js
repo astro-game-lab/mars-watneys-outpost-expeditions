@@ -202,6 +202,19 @@ function drawFromHolds(outpost, k, amount) {
   return taken;
 }
 
+// Propellant an outpost makes beyond its tanks goes into the free hold of
+// the rovers docked at it, lowest id first (step 21); returns what went aboard.
+function overflowToRovers(outpost, k, amount) {
+  let stowed = 0;
+  for (const v of dockedAt(outpost)) {
+    if (stowed >= amount) break;
+    const n = Math.max(0, Math.min(amount - stowed, holdFree(v) / MASS[k]));
+    v.cargo[k] = (v.cargo[k] || 0) + n;
+    stowed += n;
+  }
+  return stowed;
+}
+
 // What the cargo lacks of ROVER.minSupply seconds of water, food and oxygen
 // for `crew` aboard, as [resource, amount short] pairs; empty when it's enough.
 function suppliesShort(v, crew) {
