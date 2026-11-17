@@ -163,6 +163,9 @@ they relied on has moved.
 
 ### Fixed
 
+- Clicks on the rover panel's *Board*, *Leave*, transfer and *+25*/*−25* buttons were
+  sometimes lost: the panel's live parts were rebuilt many times a second, replacing the
+  button between the press and the release. They're now updated in place.
 - A rover's panel stayed view-only, with its buttons greyed, after the rover came back to
   crew: the banner is now cleared as soon as someone's there to act.
 - The rover panel's *Follow* box now shows whether the view is following, including after

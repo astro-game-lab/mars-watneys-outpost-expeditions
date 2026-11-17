@@ -545,13 +545,43 @@ function renderRoverPanel(panel) {
   updateRoverLive();
 }
 
-// Set an element's HTML only when it changes, so a button isn't replaced
-// under the pointer between its press and its release.
+// Set an element's HTML, keeping the nodes already there wherever they still
+// fit: only changed text and attributes are touched. The live parts of a panel
+// (health, supplies, cargo) change many times a second, and replacing a button
+// under the pointer between its press and its release loses the click.
 function setHtml(el, html) {
-  if (el && el.dataset.html !== html) {
-    el.innerHTML = html;
-    el.dataset.html = html;
-  }
+  if (!el || el.dataset.html === html) return;
+  el.dataset.html = html;
+  const tpl = document.createElement("template");
+  if (!el.childNodes || !tpl.content) { el.innerHTML = html; return; }   // the tests' stand-in DOM
+  tpl.innerHTML = html;
+  morphChildren(el, tpl.content);
+}
+
+// What a control does: a node is kept for another only when they'd do the same
+// thing, so a press never lands on a button that now acts on someone else.
+const ACTION_ATTRS = ["data-act", "data-key", "data-kind", "data-from", "data-to", "id"];
+function sameNode(a, b) {
+  if (a.nodeType !== b.nodeType) return false;
+  if (a.nodeType !== 1) return true;
+  return a.tagName === b.tagName && ACTION_ATTRS.every((k) => a.getAttribute(k) === b.getAttribute(k));
+}
+
+function morphChildren(into, from) {
+  const want = [...from.childNodes], have = [...into.childNodes];
+  want.forEach((w, i) => {
+    const h = have[i];
+    if (!h) into.appendChild(w);
+    else if (!sameNode(h, w)) into.replaceChild(w, h);
+    else if (h.nodeType !== 1) { if (h.nodeValue !== w.nodeValue) h.nodeValue = w.nodeValue; }
+    else {
+      for (const { name } of [...h.attributes]) if (!w.hasAttribute(name)) h.removeAttribute(name);
+      for (const { name, value } of [...w.attributes]) if (h.getAttribute(name) !== value) h.setAttribute(name, value);
+      if (h.tagName === "BUTTON" || h.tagName === "INPUT") h.disabled = w.hasAttribute("disabled");
+      morphChildren(h, w);
+    }
+  });
+  for (const h of have.slice(want.length)) if (h.parentNode === into) into.removeChild(h);
 }
 
 const RES_NAME = Object.fromEntries(RESOURCES.map((r) => [r.key, r.name]));
