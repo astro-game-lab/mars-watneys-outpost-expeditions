@@ -419,7 +419,11 @@ const CREW_MASS = 150;
 // A real sol, 88 775.244 s (Allison and McEwen 2000): a flight's real time is
 // compressed to game time by SOL_SECONDS / SOL_REAL_SECONDS.
 const SOL_REAL_SECONDS = 88775.244;
-const SHIP_SHIELDING = 5;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
+const SHIP_SHIELDING = 5;
+// The station in low Mars orbit (step 23): a lander's round trip there, climb
+// and descent included, takes STATION_TRIP game seconds. The climb is compressed
+// with the rest; the stay is a game value.
+const STATION_TRIP = 20;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds

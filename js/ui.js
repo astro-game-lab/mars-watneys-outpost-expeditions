@@ -253,9 +253,10 @@ function roverPowerRate(v) {
 
 // Ships on their way, for the HUD: "🚀 Supply ship lands in 12 s".
 function shipsHudText() {
-  return state.ships.filter((s) => ["inbound", "orbit", "hop"].includes(s.status)).map((s) => {
+  return state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
     const left = Math.max(0, Math.ceil((s.eta - state.tick) * SIM_STEP));
     if (s.status === "hop") return `🚀 ${shipName(s)} to ${siteLabel(s.site)}, lands in ${left} s`;
+    if (s.status === "station") return `🛰️ ${shipName(s)} at the station, back in ${left} s`;
     const name = s.label[0].toUpperCase() + s.label.slice(1);
     return s.status === "inbound" ? `🚀 ${name} lands in ${left} s${s.pad === null ? ` <span class="warn-text">· no free pad</span>` : ""}`
       : `🛰️ <span class="warn-text">${name} holding in orbit: no free pad, ${left} s left</span>`;
@@ -379,6 +380,7 @@ const ROSTER_MAX = 8;
 // Where a crew member is, for the roster: shown only once there's more than
 // one place to be.
 function locationText(m) {
+  if (m.retired) return `🏁 Retired: fly them to the station${m.location.kind === "ship" ? " (aboard)" : ""}`;
   if (m.location.kind === "vehicle") return `🚙 In rover ${m.location.vehicle + 1}`;
   if (m.location.kind === "ship") return `🚀 Aboard ${shipName(state.ships[m.location.ship])}`;
   if (liveOutposts().length < 2) return "";
@@ -1042,6 +1044,9 @@ function padHtml(t) {
   const ship = shipOn(site, t);
   const control = o && landingControl(o) ? "" : `<div class="ocost warn-text">No working Control Center at this outpost: ships can't land.</div>`;
   if (!ship) return `<div class="kv"><span>Pad</span><span>Empty</span></div>${control}`;
+  if (ship.status === "station") {
+    return `<div class="kv"><span>Pad</span><span>Kept for ${shipName(ship)}, at the station: back in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s</span></div>${control}`;
+  }
   if (ship.status === "inbound" || ship.status === "hop") {
     const what = ship.status === "hop" ? `${shipName(ship)}, from ${siteLabel(ship.from)},` : `a ${ship.label}`;
     return `<div class="kv"><span>Pad</span><span>Reserved: ${what} lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s</span></div>${control}`;
@@ -1103,6 +1108,11 @@ function shipRoversHtml(ship) {
 
 // Fly to…: every other site, with what the hop takes.
 function shipFlyHtml(ship) {
+  const up = flightPlan(ship, "orbit");
+  const leaving = crewAboardShip(ship).filter((m) => m.retired).map((m) => m.name);
+  const station = up.dv ? `<div class="orow rover-row"><span>🛰️ The station in orbit · Δv ${up.dv.toFixed(2)} km/s · ${ICON.methane} ${Math.ceil(up.need.methane)} ${ICON.lox} ${Math.ceil(up.need.lox)}` +
+    ` · back in ${STATION_TRIP} s${leaving.length ? ` · ${leaving.join(" and ")} go${leaving.length === 1 ? "es" : ""} home` : ""}</span>${actBtn("ship-fly", "orbit", "Fly", up.blocker)}</div>` +
+    (up.blocker ? `<div class="ocost warn-text">${up.blocker}</div>` : "") : "";
   const rows = state.sites.map((_, i) => i).filter((i) => i !== ship.site && Object.hasOwn(SITES, state.sites[i].id)).map((i) => {
     const plan = flightPlan(ship, i);
     if (!plan.dv) return "";
@@ -1110,7 +1120,7 @@ function shipFlyHtml(ship) {
       ` · ${ICON.methane} ${Math.ceil(plan.need.methane)} ${ICON.lox} ${Math.ceil(plan.need.lox)}</span>${actBtn("ship-fly", i, "Fly", plan.blocker)}</div>` +
       (plan.blocker ? `<div class="ocost warn-text">${plan.blocker}</div>` : "");
   });
-  return `<div class="kv"><span>Fly to…</span><span><button data-act="ship-map" title="See the hops on the world map (G)">🌍 Pick on the map</button></span></div>${rows.join("") || `<div class="ocost">No other site in this mission.</div>`}`;
+  return `<div class="kv"><span>Fly to…</span><span><button data-act="ship-map" title="See the hops on the world map (G)">🌍 Pick on the map</button></span></div>${station}${rows.join("")}`;
 }
 
 // The pad's pump: on or off, and what it's doing.
@@ -1138,7 +1148,7 @@ function shipAction(btn) {
     "ship-leave": { kind: "leave-ship", ship: ship.id, member: key },
     "ship-load-rover": { kind: "load-rover", ship: ship.id, vehicle: key },
     "ship-unload-rover": { kind: "unload-rover", ship: ship.id, vehicle: key },
-    "ship-fly": { kind: "fly", ship: ship.id, to: key },
+    "ship-fly": { kind: "fly", ship: ship.id, to: btn.dataset.key === "orbit" ? "orbit" : key },
   }[btn.dataset.act];
   if (command) {
     const refused = act(command);

@@ -522,3 +522,75 @@ test("no pioneer landing where anything stands within two tiles of the zone, or 
   assert.equal(sim.pioneerAllowed(1), true);
   assert.equal(sim.pioneerAllowed(0), false, "home has an outpost");
 });
+
+// ---------- The station in orbit (step 23) ----------
+
+test("a flight to the station climbs 3.9 km/s on Mars-made propellant, and comes back refuelled for the descent", () => {
+  const { sim, ship, outpost } = twoSites();
+  const dv = sim.orbitDeltaV();
+  // √(μ/R) + losses: 3.555 + 0.35, against Polsgrove et al.'s 3.901 km/s powered ascent.
+  assert.ok(Math.abs(dv - 3.905) < 0.002, `${dv}`);
+  const plan = sim.flightPlan(ship, "orbit");
+  assert.equal(plan.blocker, null);
+  const need = sim.propellantFor(sim.SHIPS.cargo.dry + sim.payloadMass(ship), dv);
+  const tanks = { ...ship.tanks };
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+  assert.equal(ship.status, "station");
+  assert.ok(Math.abs(tanks.methane - ship.tanks.methane - need.methane) < 1e-9);
+  // Its pad stays its own while it's away.
+  const site = sim.state.sites[ship.site];
+  assert.equal(sim.shipOn(site, site.tiles[ship.pad]), ship);
+  // Run the tanks dry in orbit: the station fills them for the descent.
+  ship.tanks = { methane: 0, lox: 0 };
+  steps(sim, Math.round(sim.STATION_TRIP / sim.SIM_STEP) + 1);
+  assert.equal(ship.status, "landed");
+  assert.equal(sim.shipDock(ship), outpost);
+  const descent = sim.propellantFor(sim.SHIPS.cargo.dry + sim.payloadMass(ship), sim.LANDING_DV);
+  assert.ok(Math.abs(ship.tanks.methane - descent.methane) < 1e-9);
+});
+
+test("the climb needs its propellant aboard", () => {
+  const { sim, ship } = twoSites();
+  ship.tanks = { methane: 100, lox: 300 };
+  assert.match(sim.flightPlan(ship, "orbit").blocker, /^Needs \d+ methane and \d+ LOX, has 100 and 300$/);
+});
+
+test("crew rotation: with pads, a member at the dose limit retires, stops work, and goes home only from the station", () => {
+  const { sim, ship, outpost } = twoSites();
+  sim.state.mission = { ...sim.state.mission, deliveries: "pad" };
+  const m = sim.addCrewMember(outpost);
+  m.dose = sim.DOSE_LIMIT;
+  steps(sim, 1);
+  assert.equal(m.retired, true);
+  assert.ok(sim.state.crewMembers.includes(m), "still on Mars");
+  steps(sim, 1);
+  assert.equal(m.job, null, "out of the work roster");
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: m.arrival }), null);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+  const crew = sim.state.crew;
+  steps(sim, Math.round(sim.STATION_TRIP / sim.SIM_STEP) + 1);
+  assert.equal(sim.state.crew, crew - 1);
+  assert.ok(!sim.state.crewMembers.includes(m));
+  assert.equal(sim.state.stats.left.at(-1).name, m.name);
+});
+
+test("with drops, a member at the dose limit still goes home at once", () => {
+  const { sim, outpost } = twoSites();
+  const m = sim.addCrewMember(outpost);
+  m.dose = sim.DOSE_LIMIT;
+  steps(sim, 1);
+  assert.ok(!sim.state.crewMembers.includes(m));
+});
+
+test("evacuation: in a mission that allows it, lifting every crew member to the station ends the run", () => {
+  const { sim, ship } = twoSites();
+  sim.state.mission = { ...sim.state.mission, evacuation: true };
+  for (const m of sim.state.crewMembers) assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: m.arrival }), null);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+  assert.equal(sim.state.over, "evacuated");
+  // Without the rule, it's just a flight.
+  const w = twoSites();
+  w.sim.act({ kind: "board-ship", ship: w.ship.id, member: 0 });
+  w.sim.act({ kind: "fly", ship: w.ship.id, to: "orbit" });
+  assert.equal(w.sim.state.over, null);
+});

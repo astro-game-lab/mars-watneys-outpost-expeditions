@@ -13,6 +13,12 @@ they relied on has moved.
 
 ### Added
 
+- The station in low Mars orbit. A landed ship can fly up to it, paying for the 3.9 km/s
+  climb from propellant made on Mars; the station refuels it for the descent, and it
+  lands back on its own pad. With ships, a crew member who reaches the career dose limit
+  retires, stops work, and goes home only by flying up to the station. In a mission that
+  allows it, lifting the whole crew to the station ends the run as an evacuation. Saves
+  from before can't be continued.
 - Hops between sites. A landed ship takes crew aboard from its pad's outpost (a seat each,
   and supplies in its hold, as a rover) and rovers parked beside its pad, and flies to
   another site's free pad: its *Fly to…* list gives each site's distance, Δv and the

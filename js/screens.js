@@ -381,9 +381,13 @@ function endGame(result, cause) {
   const wasComplete = chapterComplete(chapterOf(m));
   if (win) recordWin(m.id, state.difficulty);
 
-  $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : "💀 MISSION FAILED"}: ${m.name}`;
+  const evacuated = result === "evacuated";
+  $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : evacuated ? "🚀 EVACUATED" : "💀 MISSION FAILED"}: ${m.name}`;
   let debrief;
-  if (win) {
+  if (evacuated) {
+    $("end-text").textContent = `On ${whenText(state.time)}, the whole crew lifted off for the station in orbit. Everyone's alive, and the outposts are left to run themselves.`;
+    debrief = `<div class="lesson">🔬 A fuelled ship on a pad is a lifeboat. Getting everyone off Mars is a partial success: nobody died.</div>`;
+  } else if (win) {
     $("end-text").textContent = i === MISSIONS.length - 1
       ? `Watney's outpost survived until Sol ${state.sol}, and its science earned ${fmt(state.creditsEarned)} credits. NASA is sending a ride home!`
       : `Mission complete on Sol ${state.sol}.`;

@@ -144,7 +144,8 @@ function beingWorked(b, kind) {
 function updateWork(outpost, dt) {
   for (const t of buildings(outpost)) t.building.working = null;
   const jobs = pendingJobs(outpost);
-  const crew = crewAt(outpost);
+  const crew = crewAt(outpost).filter((m) => !m.retired);   // retired crew wait for a flight home
+  for (const m of crewAt(outpost)) if (m.retired) m.job = null;
   crew.forEach((m, i) => {
     const job = jobs[i];
     m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
@@ -537,11 +538,21 @@ function updateGame() {
 
 // Crew who reach the career dose limit go home. If it's Watney, the mission
 // is over.
+// With deliveries by pad (step 23), they retire instead: they stop working,
+// and go home only when a ship flies them up to the station (js/flight.js).
 function updateCareerLimits() {
   for (const m of [...state.crewMembers]) {
-    if (m.dose < DOSE_LIMIT) continue;
+    if (m.dose < DOSE_LIMIT || m.retired) continue;
+    if (m === state.crewMembers[0]) {
+      state.stats.left.push({ name: m.name, time: state.time });
+      return finish("lose", "dose");
+    }
+    if (state.mission.deliveries === "pad") {
+      m.retired = true;
+      emit(`${m.name} has reached the career radiation dose limit and stops work. Fly them up to the station to send them home.`, "bad");
+      continue;
+    }
     state.stats.left.push({ name: m.name, time: state.time });
-    if (m === state.crewMembers[0]) return finish("lose", "dose");
     removeCrewMember(m);
     emit(`${m.name} has reached the career radiation dose limit and is heading home. Crew is now ${state.crew}.`, "bad");
   }

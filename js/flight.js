@@ -35,7 +35,7 @@
 // The ship on a pad, or bound for it, or null.
 function shipOn(site, t) {
   const s = state.sites.indexOf(site), i = tileIndex(site, t);
-  return state.ships.find((sh) => sh.site === s && sh.pad === i && ["landed", "inbound", "hop"].includes(sh.status)) || null;
+  return state.ships.find((sh) => sh.site === s && sh.pad === i && ["landed", "inbound", "hop", "station"].includes(sh.status)) || null;
 }
 
 // Whether an outpost can bring ships down: a finished Control Center there,
@@ -113,6 +113,10 @@ function updateShips() {
   for (const ship of state.ships) {
     if (ship.status === "hop") {
       if (state.tick >= ship.eta) arriveFromHop(ship);
+      continue;
+    }
+    if (ship.status === "station") {
+      if (state.tick >= ship.eta) backFromStation(ship);
       continue;
     }
     if (ship.status !== "inbound" && ship.status !== "orbit") continue;
@@ -493,6 +497,7 @@ function padAtSite(siteIndex) {
 // it can go: { distKm, dv, need: { methane, lox }, time, blocker }.
 function flightPlan(ship, to) {
   if (!ship) return { blocker: "No such ship" };
+  if (to === "orbit") return orbitPlan(ship);
   if (!Number.isInteger(to) || !state.sites[to]) return { blocker: "No such site" };
   if (ship.status !== "landed") return { blocker: "It hasn't landed" };
   if (to === ship.site) return { blocker: "It's already here" };
@@ -507,6 +512,15 @@ function flightPlan(ship, to) {
 }
 
 function flyBlocker(ship, to, plan) {
+  const common = liftOffBlocker(ship, plan);
+  if (common) return common;
+  if (!padAtSite(to) && !pioneerAllowed(to)) return `Nowhere to land at ${siteLabel(to)}: no free Landing Pad with a working Control Center`;
+  return null;
+}
+
+// What stops any lift-off: the pump still on, no finished pad under the ship,
+// or not enough propellant for the plan.
+function liftOffBlocker(ship, plan) {
   if (ship.fuelling) return "Stop fuelling first";
   const under = state.sites[ship.site].tiles[ship.pad];
   if (!under.building || !BUILDINGS[under.building.type].pad || under.building.construct > 0) return "Needs a Landing Pad under it before it can take off";
@@ -514,7 +528,6 @@ function flyBlocker(ship, to, plan) {
   if (ship.tanks.methane < methane - 1e-9 || ship.tanks.lox < lox - 1e-9) {
     return `Needs ${Math.ceil(methane)} methane and ${Math.ceil(lox)} LOX, has ${Math.floor(ship.tanks.methane)} and ${Math.floor(ship.tanks.lox)}`;
   }
-  if (!padAtSite(to) && !pioneerAllowed(to)) return `Nowhere to land at ${siteLabel(to)}: no free Landing Pad with a working Control Center`;
   return null;
 }
 
@@ -552,6 +565,7 @@ function foundingShip(site, t) {
 function fly(ship, to) {
   const plan = flightPlan(ship, to);
   if (plan.blocker) return false;
+  if (to === "orbit") return flyToStation(ship, plan);
   ship.tanks.methane -= plan.need.methane;
   ship.tanks.lox -= plan.need.lox;
   const pad = padAtSite(to);
@@ -583,3 +597,57 @@ function arriveFromHop(ship) {
   emit(`${shipName(ship)} touched down at ${siteLabel(ship.site)}${outpost ? `, ${outpost.name}` : ""}` +
     `${crew ? `, with ${crew === 1 ? "one crew member" : `${crew} crew`} aboard` : ""}.`, "good", { site: ship.site, tile: ship.pad, pulse: true });
 }
+
+// ---------- The station in orbit (step 23) ----------
+// Every off-planet flight goes to a station in low Mars orbit, which has
+// plentiful propellant and makes the Earth legs itself. A lander pays only
+// for the climb, 3.9 km/s, from propellant made on Mars; the station fills
+// its tanks for the descent. Retired crew aboard go home from there, and
+// samples are sold to Earth's labs. Everything else comes back down with it.
+
+const orbitDeltaV = () => Math.sqrt(MARS_MU / MARS_RADIUS_KM) + ASCENT_LOSSES;
+
+function orbitPlan(ship) {
+  if (ship.status !== "landed") return { blocker: "It hasn't landed" };
+  const dv = orbitDeltaV();
+  const need = propellantFor(SHIPS[ship.kind].dry + payloadMass(ship), dv);
+  const plan = { orbit: true, dv, need, time: STATION_TRIP, blocker: null };
+  plan.blocker = liftOffBlocker(ship, plan);
+  return plan;
+}
+
+function flyToStation(ship, plan) {
+  ship.tanks.methane -= plan.need.methane;
+  ship.tanks.lox -= plan.need.lox;
+  ship.status = "station";   // its pad stays reserved for its return (shipOn())
+  ship.from = null;
+  ship.eta = state.tick + Math.max(1, Math.round(STATION_TRIP / SIM_STEP));
+  ship.pumpRate = { methane: 0, lox: 0 };
+  const crew = crewAboardShip(ship);
+  emit(`${shipName(ship)} lifted off for the station in orbit${crew.length ? `, with ${crew.map((m) => m.name).join(" and ")} aboard` : ""}.`, "good");
+  // Evacuation (a sandbox rule): every crew member aboard, off Mars.
+  if (state.mission.evacuation && crew.length && crew.length === state.crew) finish("evacuated", "evacuated");
+  return true;
+}
+
+// At the station, and back: retired crew go home, samples are sold, the
+// tanks are filled for the descent, and the ship lands on its own pad.
+function backFromStation(ship) {
+  const home = crewAboardShip(ship).filter((m) => m.retired);
+  for (const m of home) {
+    state.stats.left.push({ name: m.name, time: state.time });
+    removeCrewMember(m);
+  }
+  if (home.length) emit(`${home.map((m) => m.name).join(" and ")} ${home.length === 1 ? "is" : "are"} on the way home from the station. Crew is now ${state.crew}.`, "good");
+  sellSamples(ship);
+  const cap = SHIPS[ship.kind].tankCap;
+  const descent = propellantFor(SHIPS[ship.kind].dry + payloadMass(ship), LANDING_DV);
+  ship.tanks.methane = Math.min(cap.methane, Math.max(ship.tanks.methane, descent.methane));
+  ship.tanks.lox = Math.min(cap.lox, Math.max(ship.tanks.lox, descent.lox));
+  ship.status = "landed";
+  ship.landedAt = state.tick;
+  emit(`${shipName(ship)} is back from the station.`, "good", { site: ship.site, tile: ship.pad, pulse: true });
+}
+
+// Samples come in the next commit.
+function sellSamples(ship) {}

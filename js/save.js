@@ -28,7 +28,8 @@
 // 12, 13: instant cargo, the Robotic upgrade. 14: state.ships (step 20).
 // 15: methane and LOX stores, tank capacity, ships' pumps, plants' outputs (step 21).
 // 16: crew and rovers aboard ships, hops (step 22).
-const SAVE_FORMAT = 16;
+// 17: flights to the station, retired crew, orders, kits, outcrops and samples (step 23).
+const SAVE_FORMAT = 17;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

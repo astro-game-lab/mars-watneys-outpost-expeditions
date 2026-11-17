@@ -33,7 +33,7 @@ function createState(mission, seed, difficulty = "normal") {
     startTime,
     time: startTime,           // game seconds since the start of Sol 1
     sol: 1,
-    over: null,                // null | "win" | "lose"
+    over: null,                // null | "win" | "lose" | "evacuated" (a sandbox's crew off Mars, step 23)
     endCause: null,            // why it ended: "objectives" | "health" | "blackout" | "deadline"
     credits,                   // funding from Earth: one purse, whichever outpost spends it
     creditsEarned: 0,
