@@ -328,7 +328,7 @@ function updateHud() {
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
   $("btn-order").hidden = state.mission.deliveries !== "pad";
-  const kept = rover ? samplesCount(rover.samples) : samplesCount(o.samples);
+  const kept = rover ? samplesCount(rover.samples) : sharedSamples(o);
   const ships = [kept ? `🧪 ${Math.round(kept)} samples here` : "", shipsHudText()].filter(Boolean).join("<br>");
   if (ships) $("arrival").innerHTML += `<br>${ships}`;
   const rad = $("radiation");
@@ -527,6 +527,7 @@ function drawPanel() {
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
       ${t.building.type === "mine" ? outcropNote(t) : ""}
+      ${t.building.type === "lab" ? analyseControl(t) : ""}
       ${outputControl(t)}
       ${priorityControl(t)}
       ${whyToggle(b.why)}
@@ -570,6 +571,22 @@ function surveyNote(t) {
   const site = focusSite();
   const out = site.outcrops ? site.outcrops[tileIndex(site, t)] : 0;
   return outcropNote(t) + groundNote(t);
+}
+
+// A Science Lab's Analyse samples switch, as the priority buttons, with what
+// there is to analyse: the outpost's samples and its docked rovers'.
+function analyseControl(t) {
+  if (!buildingUnlocked("rover")) return "";
+  const on = !!t.building.analyse, o = outpostOf(focusSite(), t);
+  const n = o ? sharedSamples(o) : 0;
+  const btn = (v, label) => {
+    const blocker = analyseBlocker(focusSite(), t, v);
+    return `<button data-act="analyse" data-key="${v ? "on" : "off"}" class="prio-btn ${on === v ? "selected" : ""}" aria-pressed="${on === v}" ${blocker && on !== v ? "disabled" : ""}
+      title="${v ? `Analyse ${LAB_SAMPLES} samples a second for ${LAB_SAMPLE_CREDITS} credits each` : "Keep the samples, for the station"}">${label}</button>`;
+  };
+  return `<div class="prio"><div class="kv"><span>🧪 Analyse samples</span><span>${Math.round(n)} here and in docked rovers</span></div>` +
+    `<div class="prio-row">${btn(false, "Off")}${btn(true, "On")}</div>` +
+    `<div class="ocost">The station pays ${SAMPLE_VALUE} for a sample, more with variety; the Lab ${LAB_SAMPLE_CREDITS}.</div></div>`;
 }
 
 // An outcrop's note, and its Take samples button when an outpost's crew can.
@@ -1055,6 +1072,7 @@ $("panel").addEventListener("click", (e) => {
     action === "build" ? { kind: "build", ...where, type: btn.dataset.key }
     : action === "priority" ? { kind: "priority", ...where, to: btn.dataset.key }
     : action === "output" ? { kind: "output", ...where, to: btn.dataset.key }
+    : action === "analyse" ? { kind: "analyse", ...where, on: btn.dataset.key === "on" }
     : { kind: action, ...where };
   const name = t.building && BUILDINGS[t.building.type].name;   // before a demolish or cancel clears it
   const refused = act(command);

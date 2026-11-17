@@ -84,11 +84,17 @@ test("samples weigh in a rover's hold", () => {
   assert.ok(Math.abs(before - sim.holdFree(v) - 10 * sim.SAMPLE.mass) < 1e-9);
 });
 
-test("a working Science Lab analyses its outpost's samples for credits", () => {
+test("a working Science Lab with Analyse samples on analyses its outpost's samples for credits", () => {
   const sim = roverWorld(loadSim, { open: true });
   const { outpost } = home(sim);
   outpost.samples = { 0: 1 };
   const credits = sim.state.credits;
+  sim.analyseSamples(outpost, 1);
+  assert.equal(outpost.samples[0], 1, "off by default: nothing analysed");
+  const { site } = home(sim);
+  for (const t of sim.buildings(outpost).filter((x) => x.building.type === "lab")) {
+    assert.equal(sim.act({ kind: "analyse", site: 0, tile: sim.tileIndex(site, t), on: true }), null);
+  }
   sim.analyseSamples(outpost, 1);
   const labs = sim.buildings(outpost).filter((t) => t.building.type === "lab").length;
   assert.ok(labs > 0);
@@ -142,4 +148,37 @@ test("sampling from an outpost needs it beside the outcrop, with crew there", ()
   for (const m of sim.state.crewMembers) m.location = { kind: "vehicle", vehicle: 0 };
   assert.equal(sim.outpostSampleBlocker(site, t), "Nobody's at the outpost to go out and sample it");
   assert.ok(outpost);
+});
+
+test("a Lab analyses a docked rover's samples too, once the outpost's own are gone", () => {
+  const { sim, v } = atOutcrop();
+  const { site, outpost } = home(sim);
+  const dock = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.neighbors(site, x).some((n) => n.building));
+  v.tile = sim.tileIndex(site, dock);
+  v.samples = { 0: 5 };
+  outpost.samples = {};
+  assert.equal(sim.sharedSamples(outpost), 5);
+  for (const t of sim.buildings(outpost).filter((x) => x.building.type === "lab")) t.building.analyse = true;
+  sim.analyseSamples(outpost, 1);
+  assert.ok(v.samples[0] < 5, "drawn from the rover");
+});
+
+test("the station buys the samples in rovers in a ship's hold too", () => {
+  const sim = roverWorld(loadSim, { open: true });
+  const v = addRover(sim);
+  v.samples = { 2: 4 };
+  const ship = { samples: { 0: 6 }, rovers: [v.id] };
+  const credits = sim.state.credits;
+  sim.sellSamples(ship);
+  assert.equal(sim.state.credits - credits, 10 * sim.SAMPLE_VALUE * (1 + sim.VARIETY_BONUS));
+  assert.equal(sim.samplesCount(v.samples), 0);
+});
+
+test("the Analyse samples switch is a Science Lab's alone", () => {
+  const sim = roverWorld(loadSim, { open: true });
+  const { site } = home(sim);
+  const hab = site.tiles.find((x) => x.building && x.building.type === "habitat");
+  assert.equal(sim.analyseBlocker(site, hab, true), "Only a Science Lab analyses samples");
+  const lab = site.tiles.find((x) => x.building && x.building.type === "lab");
+  assert.equal(sim.analyseBlocker(site, lab, false), "Already off");
 });

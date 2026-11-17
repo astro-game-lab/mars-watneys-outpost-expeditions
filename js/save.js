@@ -29,8 +29,8 @@
 // 15: methane and LOX stores, tank capacity, ships' pumps, plants' outputs (step 21).
 // 16: crew and rovers aboard ships, hops (step 22).
 // 17: flights to the station, retired crew, orders, kits, outcrops and samples (step 23).
-// 18: outposts' sampling.
-const SAVE_FORMAT = 18;
+// 18: outposts' sampling. 19: Science Labs' Analyse samples switch.
+const SAVE_FORMAT = 19;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

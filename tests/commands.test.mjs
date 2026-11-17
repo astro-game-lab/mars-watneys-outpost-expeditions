@@ -24,7 +24,7 @@ const building = (sim, type) => home(sim).site.tiles.find((t) => t.building && t
 test("every kind of command has a blocker and an action", () => {
   const { COMMANDS } = loadSim();
   const kinds = Object.keys(COMMANDS);
-  assert.deepEqual([...kinds].sort(), ["automate", "board", "board-ship", "build", "cancel", "clean", "demolish", "drive", "fly", "fuel", "leave", "leave-ship", "load", "load-rover", "order", "output", "priority", "reinforce", "rename", "sample", "sample-here", "ship-load", "ship-unload", "stop", "survey", "transfer", "unload", "unload-rover", "vehicle-priority"]);
+  assert.deepEqual([...kinds].sort(), ["analyse", "automate", "board", "board-ship", "build", "cancel", "clean", "demolish", "drive", "fly", "fuel", "leave", "leave-ship", "load", "load-rover", "order", "output", "priority", "reinforce", "rename", "sample", "sample-here", "ship-load", "ship-unload", "stop", "survey", "transfer", "unload", "unload-rover", "vehicle-priority"]);
   for (const k of kinds) {
     assert.equal(typeof COMMANDS[k].blocker, "function", `${k} blocker`);
     assert.equal(typeof COMMANDS[k].apply, "function", `${k} apply`);
@@ -135,7 +135,7 @@ test("the UI changes the simulation only through act()", () => {
     "drive", "stop", "setVehiclePriority", "spawnVehicle", "updateVehicles",
     "board", "leave", "moveCargo", "drawFromHolds", "stepOutToBuild", "transfer", "disembarkIfOut", "reveal", "replan", "survey", "finishSurvey",
     "scheduleDelivery", "updateShips", "land", "moveShipCargo", "setFuelling", "setOutput", "pumpShips",
-    "fly", "boardShip", "leaveShip", "loadRover", "unloadRover", "updateShipCrew", "arriveFromHop", "placeOrder", "backFromStation", "sample", "moveAllSamples", "analyseSamples", "outpostSample", "outpostSamplingStep",
+    "fly", "boardShip", "leaveShip", "loadRover", "unloadRover", "updateShipCrew", "arriveFromHop", "placeOrder", "backFromStation", "sample", "moveAllSamples", "analyseSamples", "outpostSample", "outpostSamplingStep", "setAnalyse",
   ];
   const call = new RegExp(`(?<![\\w.$])(${MUTATORS.join("|")})\\s*\\(`);
   const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

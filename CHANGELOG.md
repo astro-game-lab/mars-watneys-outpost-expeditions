@@ -18,8 +18,9 @@ they relied on has moved.
   crew walking out from an outpost beside it (*Take samples* in its panel). Nothing but a
   Mine can be built over an outcrop until it's sampled. Samples
   remember the site they came from; rovers, ships and outposts carry them (*+all* /
-  *−all*); a Science Lab analyses them for credits, and the station buys them for
-  Earth's labs, paying more for samples from several sites.
+  *−all*). A Science Lab with *Analyse samples* switched on (it starts off) analyses its
+  outpost's samples and its docked rovers' for credits, and the station buys them for
+  Earth's labs, paying more for samples from several sites, rovers in the hold included.
 - Orders from Earth (📦 *Order*, in missions with ships): materials, food, water, oxygen, a
   crew member, and kits for a Nuclear Generator or a Rover, paid in credits and sent down
   together in one ship to a free pad. A kit goes into the outpost it lands at, and

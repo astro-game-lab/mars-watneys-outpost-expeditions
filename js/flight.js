@@ -663,6 +663,8 @@ function backFromStation(ship) {
 // every site beyond the first among them. It's science: it counts towards
 // creditsEarned.
 function sellSamples(ship) {
+  // The rovers in its hold bring theirs too.
+  for (const id of ship.rovers || []) moveAllSamples(state.vehicles[id], ship);
   const n = samplesCount(ship.samples), sites = samplesSites(ship.samples);
   if (!n) return;
   const value = Math.round(n * SAMPLE_VALUE * (1 + VARIETY_BONUS * (sites - 1)));

@@ -109,6 +109,11 @@ const COMMANDS = {
     blocker: (c, site, t, v) => sampleBlocker(v, site, t),
     apply: (c, site, t, v) => sample(v, site, t),
   },
+  // A Science Lab's Analyse samples switch.
+  analyse: {
+    blocker: (c, site, t) => analyseBlocker(site, t, c.on),
+    apply: (c, site, t) => setAnalyse(site, t, c.on),
+  },
   // An outcrop beside an outpost, sampled by its crew on foot.
   "sample-here": {
     blocker: (c, site, t) => outpostSampleBlocker(site, t),

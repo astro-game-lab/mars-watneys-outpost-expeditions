@@ -690,21 +690,47 @@ function samplingStep(v, site, dt) {
   emit(`${SAMPLE.yield} samples taken from the outcrop, sealed and stowed.`, "good", { site: v.site, tile: i });
 }
 
-// Science Labs analyse their outpost's samples for credits, lowest site
-// index first. Credits are science: they count towards creditsEarned.
+// The samples an outpost can analyse: its own, then its docked rovers', as
+// with every other store (D6). Ships' samples are left alone: they're usually
+// loaded to be sold at the station.
+const sampleHolders = (outpost) => [outpost, ...dockedAt(outpost)];
+const sharedSamples = (outpost) => sampleHolders(outpost).reduce((n, h) => n + samplesCount(h.samples), 0);
+
+// Science Labs with *Analyse samples* on analyse the outpost's shared samples
+// for credits: its own first, then its rovers' by id, each lowest site index
+// first. Credits are science: they count towards creditsEarned.
 function analyseSamples(outpost, dt) {
-  const labs = buildings(outpost).filter((t) => t.building.type === "lab" && !offline(t.building) && (t.building.level || 0) > 0).length;
+  const labs = buildings(outpost).filter((t) => t.building.type === "lab" && t.building.analyse && !offline(t.building) && (t.building.level || 0) > 0).length;
   let want = labs * LAB_SAMPLES * dt;
   if (!want) return;
-  for (const k of Object.keys(outpost.samples).sort((a, b) => a - b)) {
-    if (want <= 0) break;
-    const n = Math.min(want, outpost.samples[k]);
-    outpost.samples[k] -= n;
-    if (outpost.samples[k] <= 1e-9) delete outpost.samples[k];
-    want -= n;
-    state.credits += n * LAB_SAMPLE_CREDITS;
-    state.creditsEarned += n * LAB_SAMPLE_CREDITS;
+  for (const h of sampleHolders(outpost)) {
+    for (const k of Object.keys(h.samples).sort((a, b) => a - b)) {
+      if (want <= 0) return;
+      const n = Math.min(want, h.samples[k]);
+      h.samples[k] -= n;
+      if (h.samples[k] <= 1e-9) delete h.samples[k];
+      want -= n;
+      state.credits += n * LAB_SAMPLE_CREDITS;
+      state.creditsEarned += n * LAB_SAMPLE_CREDITS;
+    }
   }
+}
+
+// A Science Lab's *Analyse samples* switch: off until the player turns it on,
+// so samples meant for the station aren't used up by accident.
+function analyseBlocker(site, t, on) {
+  if (!t || !t.building || t.building.type !== "lab") return "Only a Science Lab analyses samples";
+  if (typeof on !== "boolean") return "On or off?";
+  if (!buildingUnlocked("rover")) return "Not available in this mission";
+  if (!!t.building.analyse === on) return on ? "Already analysing" : "Already off";
+  return null;
+}
+
+function setAnalyse(site, t, on) {
+  if (analyseBlocker(site, t, on)) return false;
+  if (on) t.building.analyse = true;
+  else delete t.building.analyse;
+  return true;
 }
 
 // Sampling from an outpost (step 23): an outcrop beside one of its buildings,
