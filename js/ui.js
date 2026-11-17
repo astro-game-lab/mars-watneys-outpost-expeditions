@@ -591,7 +591,7 @@ function morphChildren(into, from) {
 }
 
 const RES_NAME = Object.fromEntries(RESOURCES.map((r) => [r.key, r.name]));
-const CARGO_STEP = 25;   // units a Load or Unload button moves
+const CARGO_STEP = 50;   // units a Load or Unload button moves
 
 // Who's aboard (Leave), and at the dock who could be (Board).
 function roverCrewHtml(v) {

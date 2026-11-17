@@ -319,7 +319,7 @@ const ROVER = {
   chargeRate: 2,        // power drawn while charging at an outpost, a second
   solarCharge: 0.4,     // charge a second from its own panels, in full daylight
   seats: 2,
-  hold: 1000,           // game mass (MASS)
+  hold: 2000,           // game mass (MASS)
   seatHold: 150,        // game mass each crew member aboard takes
   reveal: 5,            // tiles
   shielding: 3,         // % exposure, like a Habitat's walls but less

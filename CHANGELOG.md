@@ -72,6 +72,8 @@ they relied on has moved.
 
 ### Changed
 
+- A rover's hold is twice as big, 2 000 instead of 1 000, and the rover panel loads and
+  unloads 50 at a time instead of 25.
 - A selected building's or rover's science note is hidden behind a *Why?* button, as in
   the build list, instead of always showing at the foot of its panel.
 - Crew can move between two rovers parked side by side, anywhere on a site: *To Rover N*
