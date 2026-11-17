@@ -139,6 +139,31 @@ test("every site's background is in the repo, and small", () => {
   }
 });
 
+test("a tiled background has every tile, each a small WebP covering its square and bleed", () => {
+  for (const key of KEYS) {
+    const bt = SITES[key].backgroundTiles;
+    if (!bt) continue;
+    assert.equal(bt.cols, Math.ceil(bt.width / bt.tile), `${key}: columns`);
+    assert.equal(bt.rows, Math.ceil(bt.height / bt.tile), `${key}: rows`);
+    // The tiles stand in for the whole image, so it has the map's shape too.
+    const SQRT3 = Math.sqrt(3), band = (sim.SITE_BAND_M / sim.SITE_TILE_M) * SQRT3;
+    const [cols, rows] = SITES[key].size;
+    const ratio = (SQRT3 * (cols + 0.5) + 2 * band) / (1.5 * (rows - 1) + 2 + 2 * band);
+    assert.ok(Math.abs(bt.width / bt.height - ratio) < 0.001, `${key}: ${bt.width} × ${bt.height} isn't the footprint's shape, ${ratio.toFixed(4)}`);
+    const names = new Set(fs.readdirSync(path.join(ROOT, bt.dir)));
+    assert.equal(names.size, bt.rows * bt.cols, `${key}: only the tiles in ${bt.dir}`);
+    for (let r = 0; r < bt.rows; r++) {
+      for (let c = 0; c < bt.cols; c++) {
+        const name = `r${r}-c${c}.webp`, file = path.join(ROOT, bt.dir, name);
+        assert.ok(names.has(name), `${key}: ${name}`);
+        const data = fs.readFileSync(file);
+        assert.ok(data.length < 1024 * 1024, `${key}: ${name} is over 1 MB`);
+        assert.equal(data.subarray(8, 12).toString(), "WEBP", `${key}: ${name} is a WebP`);
+      }
+    }
+  }
+});
+
 test("every site has a climate and a surface pressure from the Mars Climate Database", () => {
   for (const key of KEYS) {
     const { climate: c, pressure_pa: p } = SITES[key];

@@ -164,10 +164,63 @@ function hexPath(cx, cy, radius, c = ctx) {
 function drawBackground(w, h) {
   ctx.fillStyle = "#3b2014";
   ctx.fillRect(0, 0, w, h);
-  const img = backgroundOf(focusSite());
+  const site = focusSite();
+  const img = backgroundOf(site);
   if (!img.complete || !img.naturalWidth) return;
   const r = backgroundRect(img, w, h);
   ctx.drawImage(img, r.x, r.y, r.w, r.h);
+  const bt = Object.hasOwn(SITES, site.id) && pannable() ? SITES[site.id].backgroundTiles : null;
+  if (bt) drawBackgroundTiles(bt, r, w, h);
+}
+
+// ---------- Background tiles ----------
+// A site's full-resolution background, in tiles (js/sites.js, backgroundTiles),
+// drawn over its whole-site image. Only the tiles in view, and those a tile
+// beyond, are loaded; a tile shows once it has loaded, and the whole-site
+// image stands in until then. At most BG_TILE_CACHE stay decoded.
+const BG_TILE_CACHE = 30;
+const bgTiles = new Map();   // src → { img, used }
+let bgTileFrame = 0;
+
+function bgTile(src) {
+  let e = bgTiles.get(src);
+  if (!e) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    bgTiles.set(src, (e = { img, used: 0 }));
+  }
+  e.used = bgTileFrame;
+  return e.img;
+}
+
+// `r` is where the whole background lies on screen (backgroundRect()).
+function drawBackgroundTiles(bt, r, w, h) {
+  bgTileFrame++;
+  const k = r.w / bt.width;                     // screen px per image px
+  const ky = r.h / bt.height;
+  const T = bt.tile;
+  const c0 = Math.max(0, Math.floor(-r.x / k / T) - 1), c1 = Math.min(bt.cols, Math.ceil((w - r.x) / k / T) + 1);
+  const r0 = Math.max(0, Math.floor(-r.y / ky / T) - 1), r1 = Math.min(bt.rows, Math.ceil((h - r.y) / ky / T) + 1);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  for (let row = r0; row < r1; row++) {
+    for (let col = c0; col < c1; col++) {
+      const img = bgTile(`${bt.dir}/r${row}-c${col}.webp`);
+      if (!img.complete || !img.naturalWidth) continue;
+      // The tile's image covers its square plus the bleed round it, clipped
+      // at the background's edge. Draw all of it, so neighbours overlap by the
+      // bleed and the edge between them is never left half-covered.
+      const ix = Math.max(0, col * T - bt.bleed), iy = Math.max(0, row * T - bt.bleed);
+      ctx.drawImage(img, r.x + ix * k, r.y + iy * ky, img.naturalWidth * k, img.naturalHeight * ky);
+    }
+  }
+  ctx.restore();
+  if (bgTiles.size > BG_TILE_CACHE) {
+    const oldest = [...bgTiles].sort((a, b) => a[1].used - b[1].used);
+    for (const [src] of oldest.slice(0, bgTiles.size - BG_TILE_CACHE)) bgTiles.delete(src);
+  }
 }
 
 // Where the focused site's background image lies on screen. A site's image

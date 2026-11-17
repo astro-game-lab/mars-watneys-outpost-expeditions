@@ -117,7 +117,7 @@ js/panels.js      the sites panel, and switching the view between sites and outp
 js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress and saved game
 js/main.js        entry point, fixed-step frame loop, input, seeds
 sprites/          building sprites (SVG)
-assets/           map backgrounds: assets/sites/ has each site's orbital image
+assets/           map backgrounds: assets/sites/ has each site's image, and full-size tiles for some
 tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
 ```
 

@@ -77,6 +77,9 @@ they relied on has moved.
   where it had been a fixed 34). A site keeps all its tiles, so there's more to pan. Building
   sprites are sharp: they're rasterised from their SVGs at the size they're shown, and the
   map is placed on whole screen pixels, so nothing is scaled or blurred on the way.
+- Ares Vallis has a full-resolution background: 6800 × 4478 px of ground made from the
+  original game's background, as sharp as it, loaded in tiles as you pan. It's a texture,
+  not the real site's layout.
 - The fog over unexplored ground is a light veil instead of a dark shade: a dark grey at
   10% opacity, so the orbital image shows through almost as it is.
 - Loading and unloading a rover are instant. The loading queue and *Cancel loading* are

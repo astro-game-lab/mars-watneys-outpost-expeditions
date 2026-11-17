@@ -44,6 +44,12 @@ const SITE_TILE_M = 50;   // metres across a tile (provisional)
 // Each background shows this much ground past every edge of the map, so the
 // ground runs on to the window's edge where the camera pans past the map.
 const SITE_BAND_M = 360;
+// A site's `background` is one image of the map and its band. A site may also
+// have `backgroundTiles`: the same ground at full resolution, cut into
+// `tile`-px squares, rows × cols, named `<dir>/r<row>-c<col>.webp`, each with
+// `bleed` px of its neighbours round it (clipped at the image's edge). The
+// renderer draws `background` first and the tiles in view over it, loading
+// them as they come into view.
 
 const SITES = {
   acidalia: {
@@ -86,6 +92,7 @@ const SITES = {
       { kind: "ridge", count: 1, radius: [4, 8] },
     ],
     background: "assets/sites/ares-vallis.webp",
+    backgroundTiles: { dir: "assets/sites/ares-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [26, 16],
     pois: [{
