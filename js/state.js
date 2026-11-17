@@ -134,6 +134,7 @@ function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
     crewCapacity: 0,           // beds in its working Habitats
     powerCapacity: POWER_CAPACITY,
     tankCapacity: { methane: 0, lox: 0 },   // what its Propellant Tanks hold (step 21)
+    kits: {},                  // building type → kits from Earth waiting to be built (step 23)
     efficiency: 1,             // power-limited operating fraction
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
@@ -227,6 +228,8 @@ function mergeOutposts(target, other) {
   for (const i of other.tiles) addOutpostTile(target, i);
   other.tiles = [];
   target.baseCapacity += other.baseCapacity;
+  for (const [k, n] of Object.entries(other.kits || {})) target.kits[k] = (target.kits[k] || 0) + n;
+  other.kits = {};
   for (const m of state.crewMembers) if (m.location.kind === "outpost" && m.location.outpost === other.id) m.location.outpost = target.id;
   other.mergedInto = target.id;
   other.rates = {};
@@ -521,7 +524,7 @@ function buildBlocker(site, type, t) {
   const plume = padNeighbourBlocker(site, type, t);
   if (plume) return plume;
   const joins = outpostNear(site, t);
-  if (joins) return canAfford(joins, type) ? null : "Not enough resources";
+  if (joins) return (joins.kits[type] || 0) > 0 || canAfford(joins, type) ? null : "Not enough resources";
   // A new outpost, founded beside a crewed rover or a pioneer ship: paid from its cargo.
   if (BUILDINGS[type].vehicle) return "A Rover has to be built at an outpost";
   const hold = foundingHold(site, t), cost = BUILDINGS[type].cost;
@@ -536,7 +539,8 @@ function build(site, type, t) {
   const near = outpostsNear(site, t);
   let outpost = near[0];
   const founder = outpost ? null : foundingHold(site, t);
-  if (outpost) spend(outpost, BUILDINGS[type].cost);
+  if (outpost && (outpost.kits[type] || 0) > 0) outpost.kits[type]--;   // a kit from Earth instead of the cost
+  else if (outpost) spend(outpost, BUILDINGS[type].cost);
   else outpost = foundOutpost(site, t, type, founder);
   t.building = makeBuilding(type);
   addOutpostTile(outpost, tileIndex(site, t));

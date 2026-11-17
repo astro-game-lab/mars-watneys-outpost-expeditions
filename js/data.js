@@ -423,7 +423,23 @@ const SHIP_SHIELDING = 5;
 // The station in low Mars orbit (step 23): a lander's round trip there, climb
 // and descent included, takes STATION_TRIP game seconds. The climb is compressed
 // with the rest; the stay is a game value.
-const STATION_TRIP = 20;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
+const STATION_TRIP = 20;
+
+// Orders from Earth (step 23): what can be bought, and what it costs. Each
+// lands as a supply ship ORDER_TRANSIT game seconds after it's paid for. A
+// kit is a building's parts, made on Earth: it goes into the outpost the ship
+// lands at, and building that type there uses it instead of paying the cost.
+// Prices are balance values.
+const ORDERS = {
+  crate:   { name: "Materials crate",       icon: "⛏️", credits: 150, cargo: { materials: 200 } },
+  food:    { name: "Food",                  icon: "🥔", credits: 120, cargo: { food: 100 } },
+  water:   { name: "Water",                 icon: "💧", credits: 120, cargo: { water: 100 } },
+  oxygen:  { name: "Oxygen",                icon: "O₂", credits: 100, cargo: { oxygen: 200 } },
+  crew:    { name: "Crew member",           icon: "👨‍🚀", credits: 300, crew: 1 },
+  nuclear: { name: "Nuclear Generator kit", icon: "☢️", credits: 450, kit: "nuclear", mass: 300 },
+  rover:   { name: "Rover kit",             icon: "🚙", credits: 250, kit: "rover", mass: 400 },
+};
+const ORDER_TRANSIT = 40;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds

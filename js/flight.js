@@ -69,14 +69,14 @@ function landingPad(crew) {
 // A ship on its way: it reserves a free pad if there is one, and lands in
 // `transit` game seconds. With none free it comes anyway, and looks again
 // when it arrives.
-function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, label = "supply ship" }, transit) {
+function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, kits = {}, label = "supply ship" }, transit) {
   const pad = landingPad(crew > 0);
   const home = homeOutpost();
   const ship = {
     id: state.ships.length, kind: "cargo",
     site: pad ? pad.outpost.site : home.site,
     pad: pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null,
-    cargo: { ...cargo }, crew, credits,
+    cargo: { ...cargo }, crew, credits, kits: { ...kits },
     tanks: { methane: 0, lox: 0 },
     fuelling: false,
     pumpRate: { methane: 0, lox: 0 },
@@ -149,8 +149,12 @@ function land(ship, { outpost, tile }) {
   state.credits += ship.credits;   // funding from Earth, not science: creditsEarned doesn't count it
   const names = [];
   for (let i = 0; i < ship.crew; i++) names.push(addCrewMember(outpost).name);
+  // Kits go into the outpost at once: they're parts to build with, not stores.
+  for (const [k, n] of Object.entries(ship.kits || {})) outpost.kits[k] = (outpost.kits[k] || 0) + n;
+  const kitText = Object.entries(ship.kits || {}).map(([k, n]) => `${n} ${BUILDINGS[k].name} kit${n > 1 ? "s" : ""}`);
+  ship.kits = {};
   const aboard = Object.entries(ship.cargo).filter(([, n]) => n > 0).map(([k, n]) => `${Math.round(n)} ${k}`);
-  const parts = [...aboard, ...(ship.credits ? [`+${ship.credits} credits`] : [])];
+  const parts = [...aboard, ...kitText, ...(ship.credits ? [`+${ship.credits} credits`] : [])];
   const crewText = names.length ? ` ${names.join(" and ")} stepped out. Crew is now ${state.crew}.` : "";
   emit(`The ${ship.label} touched down at ${outpost.name}.${parts.length ? ` Aboard: ${parts.join(", ")}.` : ""}${crewText}`,
     "good", { site: ship.site, tile: ship.pad, pulse: true });
@@ -651,3 +655,44 @@ function backFromStation(ship) {
 
 // Samples come in the next commit.
 function sellSamples(ship) {}
+
+// ---------- Orders from Earth (step 23) ----------
+// `items` is { [ORDERS key]: how many }. The whole order goes in one ship: it
+// has to fit its hold and seats, and the credits are paid at once.
+
+function orderTotals(items) {
+  let credits = 0, mass = 0, crew = 0;
+  const cargo = {}, kits = {};
+  for (const [k, n] of Object.entries(items)) {
+    const o = ORDERS[k];
+    credits += o.credits * n;
+    crew += (o.crew || 0) * n;
+    if (o.kit) { kits[o.kit] = (kits[o.kit] || 0) + n; mass += o.mass * n; }
+    for (const [r, q] of Object.entries(o.cargo || {})) { cargo[r] = (cargo[r] || 0) + q * n; mass += q * n * MASS[r]; }
+  }
+  return { credits, mass, crew, cargo, kits };
+}
+
+function orderBlocker(items) {
+  if (state.mission.deliveries !== "pad") return "Orders from Earth come by ship: not in this mission";
+  if (!items || typeof items !== "object") return "Nothing ordered";
+  const keys = Object.keys(items);
+  if (!keys.length) return "Nothing ordered";
+  for (const k of keys) {
+    if (!Object.hasOwn(ORDERS, k)) return "Not in the catalogue";
+    if (!Number.isInteger(items[k]) || items[k] < 1 || items[k] > 50) return "Order between 1 and 50 of each";
+  }
+  const t = orderTotals(items), ship = SHIPS.cargo;
+  if (t.mass > ship.hold + 1e-9) return `Too heavy for one ship: ${Math.ceil(t.mass)} of ${ship.hold}`;
+  if (t.crew > ship.seats) return `One ship seats ${ship.seats}`;
+  if (t.credits > state.credits + 1e-9) return `Not enough credits: ${t.credits} needed`;
+  return null;
+}
+
+function placeOrder(items) {
+  if (orderBlocker(items)) return false;
+  const t = orderTotals(items);
+  state.credits -= t.credits;
+  scheduleDelivery({ cargo: t.cargo, crew: t.crew, kits: t.kits, label: "ship from Earth" }, ORDER_TRANSIT);
+  return true;
+}

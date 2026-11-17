@@ -113,6 +113,12 @@ const COMMANDS = {
     blocker: (c, site, t) => outputBlocker(site, t, c.to),
     apply: (c, site, t) => setOutput(site, t, c.to),
   },
+  // Orders from Earth: { kind: "order", items: { crate: 2, crew: 1 } }.
+  order: {
+    tile: false,
+    blocker: (c) => orderBlocker(c.items),
+    apply: (c) => placeOrder(c.items),
+  },
   // Ships: `ship` names one by id (js/flight.js).
   fly: {
     ship: true, tile: false,

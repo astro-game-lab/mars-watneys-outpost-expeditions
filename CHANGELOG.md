@@ -13,6 +13,10 @@ they relied on has moved.
 
 ### Added
 
+- Orders from Earth (📦 *Order*, in missions with ships): materials, food, water, oxygen, a
+  crew member, and kits for a Nuclear Generator or a Rover, paid in credits and sent down
+  together in one ship to a free pad. A kit goes into the outpost it lands at, and
+  builds its building there without the cost.
 - The station in low Mars orbit. A landed ship can fly up to it, paying for the 3.9 km/s
   climb from propellant made on Mars; the station refuels it for the descent, and it
   lands back on its own pad. With ships, a crew member who reaches the career dose limit

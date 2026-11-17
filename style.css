@@ -301,3 +301,11 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 #wm-canvas { display: block; position: static; border-radius: 4px; cursor: pointer; }   /* not the map's full-screen canvas rule */
 #wm-info { min-height: 22px; margin: 6px 0 2px; font-size: 13px; }
 #worldmap[hidden] { display: none; }
+
+/* Orders from Earth */
+.orders-box { width: 420px; max-width: calc(100vw - 32px); }
+#orders[hidden], #btn-order[hidden] { display: none; }
+.order-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.order-row .oname { flex: 1; }
+.order-row .oqty { width: 2em; text-align: center; }
+#orders-total { margin-top: 8px; }

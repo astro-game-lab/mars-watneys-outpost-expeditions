@@ -594,3 +594,46 @@ test("evacuation: in a mission that allows it, lifting every crew member to the 
   w.sim.act({ kind: "fly", ship: w.ship.id, to: "orbit" });
   assert.equal(w.sim.state.over, null);
 });
+
+// ---------- Orders from Earth (step 23) ----------
+
+test("an order is paid at once, refused past the hold, seats or credits, and lands after its transit", () => {
+  const { sim, outpost } = padReady();
+  sim.state.credits = 2000;
+  assert.match(sim.orderBlocker({ crate: 31 }), /^Too heavy for one ship: 6200 of 6000$/);
+  assert.equal(sim.orderBlocker({ crew: 5 }), "One ship seats 4");
+  assert.equal(sim.orderBlocker({ nuclear: 5 }), "Not enough credits: 2250 needed");
+  assert.equal(sim.orderBlocker({ bogus: 1 }), "Not in the catalogue");
+  assert.equal(sim.orderBlocker({}), "Nothing ordered");
+  outpost.resources.materials = 0;
+  assert.equal(sim.act({ kind: "order", items: { crate: 2, nuclear: 1 } }), null);
+  assert.equal(sim.state.credits, 2000 - 2 * sim.ORDERS.crate.credits - sim.ORDERS.nuclear.credits);
+  const ship = sim.state.ships.at(-1);
+  steps(sim, Math.round(sim.ORDER_TRANSIT / sim.SIM_STEP) - 1);
+  assert.equal(ship.status, "inbound");
+  steps(sim, 1);
+  assert.equal(ship.status, "landed");
+  assert.equal(ship.cargo.materials, 400);
+  assert.equal(outpost.kits.nuclear, 1, "the kit went into the outpost");
+});
+
+test("a kit builds its building without its cost, once", () => {
+  const { sim, site, outpost } = padReady();
+  outpost.kits.nuclear = 1;
+  outpost.resources.materials = 0;
+  sim.state.credits = 0;
+  const t = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) &&
+    sim.outpostNear(site, x) && !sim.padNeighbourBlocker(site, "nuclear", x));
+  assert.equal(sim.buildBlocker(site, "nuclear", t), null);
+  assert.equal(sim.act({ kind: "build", site: 0, tile: sim.tileIndex(site, t), type: "nuclear" }), null);
+  assert.equal(outpost.kits.nuclear, 0);
+  assert.equal(sim.state.credits, 0, "nothing paid");
+  const u = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) &&
+    sim.outpostNear(site, x) && !sim.padNeighbourBlocker(site, "nuclear", x));
+  assert.equal(sim.buildBlocker(site, "nuclear", u), "Not enough resources", "the kit is used up");
+});
+
+test("orders need deliveries by pad", () => {
+  const sim = roverWorld(loadSim);
+  assert.equal(sim.orderBlocker({ crate: 1 }), "Orders from Earth come by ship: not in this mission");
+});

@@ -56,6 +56,9 @@ function resetView() {
   ui.outpost = 0;        // its home
   ui.site = state.sites.indexOf(homeSite());
   ui.pans = {};
+  ui.order = {};
+  if (typeof closeWorldMap === "function") closeWorldMap();
+  $("orders").hidden = true;
   toggleSitesPanel(sitesOpen);   // redraw for this mission's sites
   astronauts.length = 0;
   $("messages").innerHTML = "";

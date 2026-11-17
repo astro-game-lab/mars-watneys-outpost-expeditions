@@ -21,6 +21,7 @@ const ui = {
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused
+  order: {},          // the order from Earth being put together: ORDERS key → how many
 };
 
 // The site and outpost the player is looking at. Which one is in focus is the
@@ -326,6 +327,7 @@ function updateHud() {
     $("arrival").innerHTML = `Next crew landing: Sol ${state.nextArrivalSol}` +
       (blocker ? ` <span class="warn-text">· blocked: ${blocker}</span>` : "");
   }
+  $("btn-order").hidden = state.mission.deliveries !== "pad";
   const ships = shipsHudText();
   if (ships) $("arrival").innerHTML += `<br>${ships}`;
   const rad = $("radiation");
@@ -615,6 +617,12 @@ function outputControl(t) {
     `${now === "lox" && why ? `<div class="ocost">${why}</div>` : ""}</div>`;
 }
 
+// Kits for a building type at the outpost a building on tile t would join.
+function kitAt(t, key) {
+  const o = outpostNear(focusSite(), t);
+  return o ? o.kits[key] || 0 : 0;
+}
+
 function buildOption(key, t) {
   const b = spec(key);
   const blocker = buildBlocker(focusSite(), key, t);
@@ -626,7 +634,7 @@ function buildOption(key, t) {
         <button data-act="why" data-key="${key}" class="whybtn">Why?</button>
         <button data-act="build" data-key="${key}" ${blocker ? "disabled" : ""}>Build</button>
       </div>
-      <div class="ocost">Cost: ${fmtList(b.cost)} · ${b.work}s to build <span class="blk">${blocker ? `· ${blocker}` : ""}</span></div>
+      <div class="ocost">Cost: ${kitAt(t, key) ? `🎁 a kit from Earth (${kitAt(t, key)} here)` : fmtList(b.cost)} · ${b.work}s to build <span class="blk">${blocker ? `· ${blocker}` : ""}</span></div>
       <div class="ocost">Uses: ${fmtList(b.consumes, true)}${b.heat ? ` + heating up to ${ICON.power} ${b.heat}/s, most before dawn` : ""} → Makes: ${makesText(b)}${b.solar ? " (× daylight)" : ""}</div>
       ${bonus ? `<div class="bonus">★ ${TERRAIN[t.terrain].name} bonus: ×${bonus} output</div>` : ""}
       ${b.needsHabitat ? `<div class="ocost">Must touch a Habitat</div>` : ""}
@@ -1169,6 +1177,48 @@ function shipAction(btn) {
   updatePanelLive();
   updateHud();
 }
+
+// ---------- Orders from Earth (step 23) ----------
+// The order being put together is the UI's own (ui.order); sending it is a
+// command, checked by orderBlocker().
+
+function openOrders() {
+  $("orders").hidden = false;
+  renderOrders();
+}
+
+function renderOrders() {
+  const items = ui.order || {};
+  $("orders-list").innerHTML = Object.entries(ORDERS).map(([k, o]) => {
+    const what = o.kit ? `parts for a ${BUILDINGS[o.kit].name}` : o.crew ? "a seat on the ship" : fmtList(o.cargo);
+    return `<div class="order-row"><span class="oname">${o.icon} ${o.name} <span class="sub">· ${what} · 💰 ${o.credits}</span></span>
+      <button data-order="${k}" data-step="-1" ${items[k] ? "" : "disabled"}>−</button><span class="oqty">${items[k] || 0}</span><button data-order="${k}" data-step="1">+</button></div>`;
+  }).join("");
+  const picked = Object.fromEntries(Object.entries(items).filter(([, n]) => n > 0));
+  const t = orderTotals(picked), blocker = orderBlocker(picked);
+  $("orders-total").innerHTML = `<div class="kv"><span>Total</span><span>💰 ${t.credits} of ${fmt(state.credits)} · mass ${fmt(t.mass)} / ${SHIPS.cargo.hold} · seats ${t.crew} / ${SHIPS.cargo.seats}</span></div>` +
+    `<div class="actions"><button id="orders-send" ${blocker ? "disabled" : ""} title="${blocker || "Pay, and send the order"}">Send the order</button></div>` +
+    (blocker && Object.keys(picked).length ? `<div class="ocost warn-text">${blocker}</div>` : "");
+}
+
+$("btn-order").addEventListener("click", openOrders);
+$("orders-close").addEventListener("click", () => { $("orders").hidden = true; });
+$("orders").addEventListener("click", (e) => {
+  const step = e.target.closest("button[data-order]");
+  if (step) {
+    const k = step.dataset.order;
+    ui.order[k] = Math.max(0, (ui.order[k] || 0) + Number(step.dataset.step));
+    return renderOrders();
+  }
+  if (e.target.id !== "orders-send") return;
+  const items = Object.fromEntries(Object.entries(ui.order).filter(([, n]) => n > 0));
+  const refused = act({ kind: "order", items });
+  if (refused) return say(refused, "bad");
+  say("Order sent. It'll come down on a free pad in about a minute.", "good");
+  ui.order = {};
+  $("orders").hidden = true;
+  updateHud();
+});
 
 // The rover panel's buttons: drive mode is the UI's own; the rest are commands.
 function roverAction(action, btn) {
