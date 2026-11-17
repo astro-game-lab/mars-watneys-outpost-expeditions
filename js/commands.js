@@ -184,8 +184,11 @@ const COMMANDS = {
 // crew's say. Renaming changes nothing anyone has to do. Step 24's relay lets
 // a few kinds through at crewless outposts. Stopping a rover is always
 // allowed: one sent off with nobody aboard could otherwise never be halted.
-// A robotic rover drives, loads and unloads itself (SELF_DRIVEN).
+// A robotic rover drives, loads and unloads itself (SELF_DRIVEN). Through a
+// relay in orbit (step 24), RELAY_KINDS work anywhere: switching, not fixing.
 const NOBODY_HERE = "Nobody's here to do that";
+const NEEDS_CREW = "Needs crew: the relay can switch things, not fix them";
+const RELAY_KINDS = ["priority", "output", "analyse", "vehicle-priority", "fuel", "fly", "ship-load", "ship-unload"];
 const ANYWHERE = ["rename", "stop"];
 // What a rover with the Robotic upgrade does by itself, with nobody there.
 const SELF_DRIVEN = ["drive", "load", "unload"];
@@ -196,6 +199,12 @@ function crewPresent(outpost) {
 }
 
 function presenceBlocker(c, site, t, v, ship) {
+  const reason = localPresenceBlocker(c, site, t, v, ship);
+  if (!reason || !relayActive()) return reason;
+  return RELAY_KINDS.includes(c.kind) ? null : NEEDS_CREW;
+}
+
+function localPresenceBlocker(c, site, t, v, ship) {
   if (ANYWHERE.includes(c.kind)) return null;
   if (ship) {
     if (crewAboardShip(ship).length) return null;

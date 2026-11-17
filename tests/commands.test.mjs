@@ -135,7 +135,7 @@ test("the UI changes the simulation only through act()", () => {
     "drive", "stop", "setVehiclePriority", "spawnVehicle", "updateVehicles",
     "board", "leave", "moveCargo", "drawFromHolds", "stepOutToBuild", "transfer", "disembarkIfOut", "reveal", "replan", "survey", "finishSurvey",
     "scheduleDelivery", "updateShips", "land", "moveShipCargo", "setFuelling", "setOutput", "pumpShips",
-    "fly", "boardShip", "leaveShip", "loadRover", "unloadRover", "updateShipCrew", "arriveFromHop", "placeOrder", "backFromStation", "sample", "moveAllSamples", "analyseSamples", "outpostSample", "outpostSamplingStep", "setAnalyse",
+    "fly", "boardShip", "leaveShip", "loadRover", "unloadRover", "updateShipCrew", "arriveFromHop", "placeOrder", "backFromStation", "sample", "moveAllSamples", "analyseSamples", "outpostSample", "outpostSamplingStep", "setAnalyse", "updateRelay",
   ];
   const call = new RegExp(`(?<![\\w.$])(${MUTATORS.join("|")})\\s*\\(`);
   const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

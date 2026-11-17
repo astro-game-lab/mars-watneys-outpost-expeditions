@@ -329,7 +329,9 @@ function updateHud() {
   }
   $("btn-order").hidden = state.mission.deliveries !== "pad";
   const kept = rover ? samplesCount(rover.samples) : sharedSamples(o);
-  const ships = [kept ? `🧪 ${Math.round(kept)} samples here` : "", shipsHudText()].filter(Boolean).join("<br>");
+  const relay = state.relayAt === null ? "" : relayActive() ? "📡 Relay in orbit"
+    : `📡 Relay satellite on its way: in orbit in ${Math.ceil((state.relayAt - state.tick) * SIM_STEP)} s`;
+  const ships = [kept ? `🧪 ${Math.round(kept)} samples here` : "", relay, shipsHudText()].filter(Boolean).join("<br>");
   if (ships) $("arrival").innerHTML += `<br>${ships}`;
   const rad = $("radiation");
   const exposure = (rover || o).radiation;   // at the outpost in view, or in the rover
@@ -941,7 +943,9 @@ function updatePanelLive() {
 // The command layer refuses actions where nobody's there (presenceBlocker()
 // in js/commands.js). The panel says so up front: a banner, and every action
 // greyed out with the reason. Looking, explaining and renaming stay open.
-const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer", "cargo"];  // a transfer is acted on by the crew moving, wherever the panel is
+const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer", "cargo", "ship-map"];
+// The panel's buttons for RELAY_KINDS (js/commands.js), which a relay lets through.
+const RELAY_ACTS = ["priority", "output", "analyse", "vpriority", "ship-fuel", "ship-fly", "ship-cargo"];  // a transfer is acted on by the crew moving, wherever the panel is
 
 function viewOnlyReason() {
   if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
@@ -962,11 +966,14 @@ function applyViewOnly() {
   if (!panel.innerHTML.includes('class="view-only"')) {
     const title = panel.querySelector(".ptitle");
     if (title && typeof title.insertAdjacentHTML === "function") {
-      title.insertAdjacentHTML("afterend", `<div class="view-only">👁 View only: ${reason.toLowerCase()}. Bring crew here to act.</div>`);
+      title.insertAdjacentHTML("afterend", relayActive()
+        ? `<div class="view-only">📡 Through the relay: you can switch things here, but building, repairs and other crew jobs need people.</div>`
+        : `<div class="view-only">👁 View only: ${reason.toLowerCase()}. Bring crew here to act.</div>`);
     }
   }
   for (const b of panel.querySelectorAll("button[data-act]")) {
     if (FREE_ACTIONS.includes(b.dataset.act)) continue;
+    if (relayActive() && RELAY_ACTS.includes(b.dataset.act)) continue;   // the button keeps its own state
     b.disabled = true;
     b.title = reason;
   }
@@ -1257,7 +1264,8 @@ function openOrders() {
 function renderOrders() {
   const items = ui.order || {};
   $("orders-list").innerHTML = Object.entries(ORDERS).map(([k, o]) => {
-    const what = o.kit ? `parts for a ${BUILDINGS[o.kit].name}` : o.crew ? "a seat on the ship" : fmtList(o.cargo);
+    const what = o.kit ? `parts for a ${BUILDINGS[o.kit].name}` : o.crew ? "a seat on the ship"
+      : o.relay ? "set up in orbit by the station: run outposts with nobody there" : fmtList(o.cargo);
     return `<div class="order-row"><span class="oname">${o.icon} ${o.name} <span class="sub">· ${what} · 💰 ${o.credits}</span></span>
       <button data-order="${k}" data-step="-1" ${items[k] ? "" : "disabled"}>−</button><span class="oqty">${items[k] || 0}</span><button data-order="${k}" data-step="1">+</button></div>`;
   }).join("");

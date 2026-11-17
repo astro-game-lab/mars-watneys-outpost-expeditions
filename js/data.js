@@ -97,6 +97,9 @@ const STORM_SPREAD_S_PER_KM = 0.07;   // game seconds a kilometre: about a sol p
 const WEATHER_LEAD_SOLS = 0.2;
 const WEATHER_NEIGHBOUR_LEAD = 0.1;
 const WEATHER_LEAD_MAX = 0.4;
+// A relay satellite in orbit (step 24) gives every site RELAY_LEAD_SOLS of
+// warning, station or not: an orbiter's camera watches the weather planet-wide.
+const RELAY_LEAD_SOLS = 0.1;
 
 // Difficulty tiers, unlocked once the campaign is finished. They scale crew
 // consumption, the starting water, food and oxygen (not the build budget),
@@ -438,6 +441,7 @@ const ORDERS = {
   crew:    { name: "Crew member",           icon: "👨‍🚀", credits: 300, crew: 1 },
   nuclear: { name: "Nuclear Generator kit", icon: "☢️", credits: 450, kit: "nuclear", mass: 300 },
   rover:   { name: "Rover kit",             icon: "🚙", credits: 250, kit: "rover", mass: 400 },
+  relay:   { name: "Relay satellite",       icon: "📡", credits: 800, relay: true },   // to orbit, not a pad: js/flight.js
 };
 const ORDER_TRANSIT = 40;
 

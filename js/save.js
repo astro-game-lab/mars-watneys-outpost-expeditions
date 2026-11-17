@@ -30,7 +30,8 @@
 // 16: crew and rovers aboard ships, hops (step 22).
 // 17: flights to the station, retired crew, orders, kits, outcrops and samples (step 23).
 // 18: outposts' sampling. 19: Science Labs' Analyse samples switch.
-const SAVE_FORMAT = 19;
+// 20: state.relayAt, the relay satellite (step 24).
+const SAVE_FORMAT = 20;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

@@ -52,6 +52,7 @@ function createState(mission, seed, difficulty = "normal") {
     log: [],                   // every accepted player command, in order: see js/commands.js
     vehicles: [],              // rovers, by id = index: see js/vehicles.js
     ships: [],                 // landers, by id = index: see js/flight.js
+    relayAt: null,             // the tick a relay satellite is in orbit from (step 24), or null
     checkpoints: [],           // { tick, hash } at the start, each sol and the end, for replays
     sites: mission.sites                     // the maps: see js/hexmap.js and js/sites.js
       ? mission.sites.map((key, i) => {

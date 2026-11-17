@@ -13,6 +13,11 @@ they relied on has moved.
 
 ### Added
 
+- The communications relay: a relay satellite, ordered from Earth and set up in orbit by
+  the station. Once it's there, outposts with nobody at them can be switched from
+  anywhere: priorities, an Oxygen Plant's output, a Lab's analysis, the pumps, a ship's
+  cargo and its launch. Building, repairs and other crew jobs still need people. It also
+  gives every site a short storm warning. Saves from before can't be continued.
 - Outcrops and samples. Every site has outcrops (🪨) to find, most at Mawrth Vallis and
   Oxia Planum. A crewed rover parked beside one takes samples from it, once, and so do
   crew walking out from an outpost beside it (*Take samples* in its panel). Nothing but a

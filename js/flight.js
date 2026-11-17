@@ -110,6 +110,7 @@ function reservedPadReady(ship) {
 // Each step: inbound ships arrive, and ships holding in orbit try again until
 // they give up.
 function updateShips() {
+  updateRelay();
   for (const ship of state.ships) {
     if (ship.status === "hop") {
       if (state.tick >= ship.eta) arriveFromHop(ship);
@@ -679,16 +680,17 @@ function sellSamples(ship) {
 // has to fit its hold and seats, and the credits are paid at once.
 
 function orderTotals(items) {
-  let credits = 0, mass = 0, crew = 0;
+  let credits = 0, mass = 0, crew = 0, relay = false;
   const cargo = {}, kits = {};
   for (const [k, n] of Object.entries(items)) {
     const o = ORDERS[k];
     credits += o.credits * n;
     crew += (o.crew || 0) * n;
     if (o.kit) { kits[o.kit] = (kits[o.kit] || 0) + n; mass += o.mass * n; }
+    if (o.relay) relay = true;
     for (const [r, q] of Object.entries(o.cargo || {})) { cargo[r] = (cargo[r] || 0) + q * n; mass += q * n * MASS[r]; }
   }
-  return { credits, mass, crew, cargo, kits };
+  return { credits, mass, crew, cargo, kits, relay };
 }
 
 function orderBlocker(items) {
@@ -700,6 +702,7 @@ function orderBlocker(items) {
     if (!Object.hasOwn(ORDERS, k)) return "Not in the catalogue";
     if (!Number.isInteger(items[k]) || items[k] < 1 || items[k] > 50) return "Order between 1 and 50 of each";
   }
+  if (items.relay !== undefined && (items.relay !== 1 || state.relayAt !== null)) return state.relayAt !== null ? "A relay is already in orbit, or on its way" : "One relay covers every site";
   const t = orderTotals(items), ship = SHIPS.cargo;
   if (t.mass > ship.hold + 1e-9) return `Too heavy for one ship: ${Math.ceil(t.mass)} of ${ship.hold}`;
   if (t.crew > ship.seats) return `One ship seats ${ship.seats}`;
@@ -711,6 +714,21 @@ function placeOrder(items) {
   if (orderBlocker(items)) return false;
   const t = orderTotals(items);
   state.credits -= t.credits;
-  scheduleDelivery({ cargo: t.cargo, crew: t.crew, kits: t.kits, label: "ship from Earth" }, ORDER_TRANSIT);
+  // A relay goes straight to orbit, set up by the station: no lander needed.
+  if (t.relay) state.relayAt = state.tick + Math.round(ORDER_TRANSIT / SIM_STEP);
+  if (t.crew || t.mass > 0) scheduleDelivery({ cargo: t.cargo, crew: t.crew, kits: t.kits, label: "ship from Earth" }, ORDER_TRANSIT);
   return true;
+}
+
+// ---------- The relay (step 24) ----------
+// One relay satellite in orbit covers every site. Through it, the crew at one
+// outpost can switch things at another with nobody there (RELAY_KINDS in
+// js/commands.js), but not fix or build anything.
+
+const relayActive = () => state.relayAt !== null && state.tick >= state.relayAt;
+
+function updateRelay() {
+  if (state.relayAt !== null && state.tick === state.relayAt) {
+    emit("The relay satellite is in orbit. Outposts with nobody there can now be switched from here: priorities, outputs, the pumps and launches.", "good");
+  }
 }

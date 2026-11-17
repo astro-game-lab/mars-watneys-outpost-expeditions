@@ -21,11 +21,13 @@ function stationAt(i) {
 // How far ahead, in game seconds, a site sees its storms coming: nothing
 // without a working station there; with one, WEATHER_LEAD_SOLS, plus
 // WEATHER_NEIGHBOUR_LEAD for each other site within STORM_REACH_KM that has
-// one too, up to WEATHER_LEAD_MAX.
+// one too, and RELAY_LEAD_SOLS anywhere once a relay is in orbit, up to
+// WEATHER_LEAD_MAX.
 function forecastLead(site) {
   const i = state.sites.indexOf(site);
-  if (!stationAt(i)) return 0;
-  let lead = WEATHER_LEAD_SOLS;
+  const relay = relayActive() ? RELAY_LEAD_SOLS : 0;   // a relay's orbiter sees every site (step 24)
+  if (!stationAt(i)) return relay * SOL_SECONDS;
+  let lead = WEATHER_LEAD_SOLS + relay;
   if (Object.hasOwn(SITES, site.id)) {
     state.sites.forEach((other, j) => {
       if (j === i || !Object.hasOwn(SITES, other.id) || !stationAt(j)) return;

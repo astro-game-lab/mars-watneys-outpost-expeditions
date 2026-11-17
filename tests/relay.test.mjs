@@ -1,0 +1,87 @@
+// The communications relay (step 24): one relay satellite in orbit lets the
+// crew switch things at an outpost with nobody there, but not fix or build
+// anything; and it gives every site a storm warning.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { home, padWorld, finish, addOutpost } from "./helpers.mjs";
+import { loadSim } from "./load-sim.mjs";
+
+const steps = (sim, n) => { for (let i = 0; i < n; i++) { sim.updateGame(); sim.state.outbox.length = 0; } };
+
+// A pad world with deliveries by pad, a second outpost on the home site with
+// nobody in it (a Solar Array, an Oxygen Plant, a Control Center and a pad
+// with a landed ship), and the crew all at home.
+function remote() {
+  const w = padWorld(loadSim);
+  const { sim, site, spot } = w;
+  sim.state.mission = { ...sim.state.mission, deliveries: "pad" };
+  assert.ok(sim.build(site, "pad", spot)); finish(spot);
+  const far = addOutpost(sim, [[50, 30, "solar"], [51, 30, "moxie"], [50, 31, "control"], [51, 32, "pad"]], { power: 100, materials: 500 });
+  for (const t of sim.tilesWithin(site, sim.tileAt(site, 50, 31), 3)) {   // its ground explored
+    site.fog[sim.tileIndex(site, t)] = 1;
+    if (!t.building) t.terrain = "regolith";
+  }
+  sim.refreshFlows(far);
+  const ship = sim.scheduleDelivery({ cargo: { materials: 50 } }, 1);
+  // Land it on the far pad, by hand.
+  sim.land(ship, { outpost: far, tile: sim.tileAt(site, 51, 32) });
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  return { ...w, far, ship, moxie: sim.tileAt(site, 51, 30), solar: sim.tileAt(site, 50, 30), farPad: sim.tileAt(site, 51, 32) };
+}
+
+const at = (sim, site, t) => ({ site: 0, tile: sim.tileIndex(site, t) });
+
+function deploy(sim) {
+  sim.state.credits = 1e4;
+  assert.equal(sim.act({ kind: "order", items: { relay: 1 } }), null);
+  assert.equal(sim.state.ships.filter((s) => s.label === "ship from Earth").length, 0, "no lander: it goes straight to orbit");
+  assert.equal(sim.relayActive(), false);
+  steps(sim, Math.round(sim.ORDER_TRANSIT / sim.SIM_STEP));
+  assert.equal(sim.relayActive(), true);
+}
+
+test("without a relay, every command at an outpost with nobody there is refused", () => {
+  const { sim, site, moxie, solar, ship } = remote();
+  assert.equal(sim.act({ kind: "priority", ...at(sim, site, moxie), to: "low" }), "Nobody's here to do that");
+  assert.equal(sim.act({ kind: "output", ...at(sim, site, moxie), to: "lox" }), "Nobody's here to do that");
+  assert.equal(sim.act({ kind: "fuel", ship: ship.id, on: true }), "Nobody's here to do that");
+  assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 10 }), "Nobody's here to do that");
+});
+
+test("with a relay, switching works remotely and crew jobs are still refused", () => {
+  const { sim, site, moxie, solar, ship, far } = remote();
+  deploy(sim);
+  assert.equal(sim.act({ kind: "priority", ...at(sim, site, moxie), to: "low" }), null);
+  assert.equal(sim.act({ kind: "output", ...at(sim, site, moxie), to: "lox" }), null);
+  assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 10 }), null);
+  const needs = "Needs crew: the relay can switch things, not fix them";
+  assert.equal(sim.act({ kind: "demolish", ...at(sim, site, solar) }), needs);
+  assert.equal(sim.act({ kind: "reinforce", ...at(sim, site, solar) }), needs);
+  const t = site.tiles.find((x) => !x.building && sim.outpostNear(site, x) === far && !sim.buildBlocker(site, "battery", x));
+  assert.equal(sim.act({ kind: "build", ...at(sim, site, t), type: "battery" }), needs);
+  // A crewless, fuelled ship can be launched to the station.
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+});
+
+test("the relay gives every site a storm warning, station or not", () => {
+  const { sim } = remote();
+  const site = sim.state.sites[0];
+  assert.equal(sim.forecastLead(site), 0);
+  deploy(sim);
+  assert.equal(sim.forecastLead(site), sim.RELAY_LEAD_SOLS * sim.SOL_SECONDS);
+});
+
+test("one relay is enough", () => {
+  const { sim } = remote();
+  deploy(sim);
+  assert.equal(sim.orderBlocker({ relay: 1 }), "A relay is already in orbit, or on its way");
+});
+
+test("a save keeps the relay", () => {
+  const { sim } = remote();
+  deploy(sim);
+  const other = loadSim();
+  const restored = other.restore(sim.serialize(sim.state));
+  assert.equal(restored.relayAt, sim.state.relayAt);
+});
