@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home, roverWorld, padWorld, finish } from "./helpers.mjs";
+import { home, roverWorld, padWorld, finish, addOutpost } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 const free = (sim, site, t) => t && !t.building && !sim.vehicleOn(site, t) && t.terrain !== "impassable";
@@ -320,4 +320,138 @@ test("the rocket equation: Δv = Isp g0 ln(m0/mf), split 3.5 : 1", () => {
   }
   // More payload, more propellant.
   assert.ok(sim.propellantFor(5000, 2.5).total > sim.propellantFor(4000, 2.5).total);
+});
+
+// ---------- Hops (step 22) ----------
+
+// Acidalia (home) and Ares Vallis, each with a Control Center and a pad, a
+// ship landed at home with full tanks and a week of supplies, and a rover
+// parked beside its pad, empty of crew.
+function twoSites() {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("the-outpost"), sites: ["acidalia", "ares-vallis"], events: null, rovers: true, pads: true }, 3, "normal");
+  const { site, outpost } = home(sim);
+  for (const t of site.tiles) if (sim.isDiscovered(site, t) && !t.building) t.terrain = "regolith";
+  for (const k of ["materials", "water", "food", "oxygen"]) outpost.resources[k] = 1e4;
+  outpost.resources.power = outpost.powerCapacity;
+  sim.state.credits = 1e4;
+  // Home: a Control Center and a pad where the rules allow.
+  const c = site.tiles.find((x) => !x.building && !sim.buildBlocker(site, "control", x) &&
+    sim.neighbors(site, x).some((n) => !n.building && sim.neighbors(site, n).every((m) => m === x || !m.building)));
+  assert.ok(sim.build(site, "control", c)); finish(c);
+  const p = sim.neighbors(site, c).find((n) => !n.building && !sim.buildBlocker(site, "pad", n));
+  assert.ok(sim.build(site, "pad", p)); finish(p);
+  sim.refreshFlows(outpost);
+  // Ares Vallis: an outpost of its own with a Control Center and a pad.
+  const away = sim.state.sites[1];
+  const far = addOutpost(sim, [[20, 20, "control"], [21, 20, "pad"], [19, 20, "solar"]], { power: 100 }, 1);
+  // Its ground round the pad explored and flat, as a pioneer landing leaves it.
+  for (const t of sim.tilesWithin(away, sim.tileAt(away, 21, 20), 3)) {
+    away.fog[sim.tileIndex(away, t)] = 1;
+    if (!t.building) t.terrain = "regolith";
+  }
+  sim.refreshFlows(far);
+  assert.ok(sim.landingControl(far));
+  // The ship lands at home, and gets full tanks and supplies.
+  const ship = sim.scheduleDelivery({ cargo: { water: 100, food: 100, oxygen: 200 } }, 1);
+  steps(sim, Math.round(1 / sim.SIM_STEP));
+  assert.equal(ship.status, "landed");
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  // A rover beside the pad.
+  const r = site.tiles.find((x) => !x.building && !sim.buildBlocker(site, "rover", x));
+  assert.ok(sim.build(site, "rover", r));
+  const v = sim.spawnVehicle(site, r);
+  const beside = sim.neighbors(site, p).find((n) => !n.building && !sim.vehicleOn(site, n));
+  v.tile = sim.tileIndex(site, beside);
+  v.cargo = { materials: 300, water: 40 };
+  return { sim, site, outpost, away, far, ship, v, pad: p };
+}
+
+test("a hop flies a ship with crew and a rover to another site's pad, spending the rocket equation's propellant", () => {
+  const { sim, ship, v, away, far } = twoSites();
+  const watney = sim.state.crewMembers[0];
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: watney.arrival }), null);
+  assert.equal(sim.act({ kind: "load-rover", ship: ship.id, vehicle: v.id }), null);
+  assert.equal(v.aboard, ship.id);
+  assert.equal(v.site, null);
+  const cargoBefore = JSON.stringify(v.cargo), charge = v.charge;
+  const plan = sim.flightPlan(ship, 1);
+  assert.equal(plan.blocker, null);
+  // Payload: the ship's cargo, the rover and its cargo, and the crew member.
+  const payload = sim.shipCargoMass(ship) + sim.ROVER.mass + sim.cargoMass(v) + sim.CREW_MASS;
+  assert.ok(Math.abs(sim.payloadMass(ship) - payload) < 1e-9);
+  const expected = sim.propellantFor(sim.SHIPS.cargo.dry + payload, sim.hopDeltaV(plan.distKm));
+  const tanks = { ...ship.tanks };
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  assert.equal(ship.status, "hop");
+  assert.ok(Math.abs(tanks.methane - ship.tanks.methane - expected.methane) < 1e-9);
+  assert.ok(Math.abs(tanks.lox - ship.tanks.lox - expected.lox) < 1e-9);
+  assert.equal(sim.shipOn(away, away.tiles[ship.pad]), ship, "its pad at Ares Vallis is reserved");
+  steps(sim, Math.round(plan.time / sim.SIM_STEP) + 1);
+  assert.equal(ship.status, "landed");
+  assert.equal(ship.site, 1);
+  assert.equal(sim.shipDock(ship), far);
+  assert.equal(watney.location.kind, "ship", "the crew stay aboard until they leave");
+  // The rover comes out as it went in.
+  assert.equal(sim.act({ kind: "unload-rover", ship: ship.id, vehicle: v.id }), null);
+  assert.equal(v.site, 1);
+  assert.equal(JSON.stringify(v.cargo), cargoBefore);
+  assert.equal(v.charge, charge);
+  assert.equal(sim.dockOf(v), far);
+  assert.equal(sim.act({ kind: "leave-ship", ship: ship.id, member: watney.arrival }), null);
+  assert.equal(watney.location.outpost, far.id);
+});
+
+test("hop blockers: propellant, fuelling, a pad to land on, a rover beside the pad with nobody in it", () => {
+  const { sim, ship, v, far, site, pad } = twoSites();
+  ship.tanks = { methane: 10, lox: 10 };
+  assert.match(sim.flightPlan(ship, 1).blocker, /^Needs \d+ methane and \d+ LOX, has 10 and 10$/);
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  ship.fuelling = true;
+  assert.equal(sim.flightPlan(ship, 1).blocker, "Stop fuelling first");
+  ship.fuelling = false;
+  sim.state.sites[1].tiles[far.tiles.find((i) => sim.state.sites[1].tiles[i].building.type === "control")].building.priority = "off";
+  sim.refreshFlows(far); sim.refreshFlows(far);
+  assert.equal(sim.flightPlan(ship, 1).blocker, "Nowhere to land at Ares Vallis: no free Landing Pad with a working Control Center");
+  assert.equal(sim.flightPlan(ship, 0).blocker, "It's already here");
+  // A rover away from the pad can't be loaded; one with crew aboard can't either.
+  const t = sim.vehicleTile(v);
+  v.tile = sim.tileIndex(site, site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.hexDistance(x, pad) > 2));
+  assert.equal(sim.loadRoverBlocker(ship, v), "Park the rover next to the pad to load it");
+  v.tile = sim.tileIndex(site, t);
+  sim.state.crewMembers[0].location = { kind: "vehicle", vehicle: v.id };
+  assert.equal(sim.loadRoverBlocker(ship, v), "The crew have to leave the rover first: they fly in the ship's seats");
+});
+
+test("crew aboard a ship live off its cargo, and step out at its outpost when it runs out", () => {
+  const { sim, ship, outpost } = twoSites();
+  const m = sim.state.crewMembers[0];
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: m.arrival }), null);
+  const o2 = ship.cargo.oxygen;
+  steps(sim, 20);
+  assert.ok(ship.cargo.oxygen < o2, "they breathe the ship's oxygen");
+  ship.cargo.oxygen = 0.001;
+  steps(sim, 2);
+  assert.equal(m.location.kind, "outpost");
+  assert.equal(m.location.outpost, outpost.id);
+});
+
+test("boarding a ship needs a seat and supplies", () => {
+  const { sim, ship } = twoSites();
+  const m = sim.state.crewMembers[0];
+  ship.cargo = {};
+  assert.match(sim.boardShipBlocker(ship, m), /^Load supplies first:/);
+});
+
+test("a save keeps crew and rovers aboard a ship in flight", () => {
+  const { sim, ship, v } = twoSites();
+  sim.act({ kind: "board-ship", ship: ship.id, member: 0 });
+  sim.act({ kind: "load-rover", ship: ship.id, vehicle: v.id });
+  sim.act({ kind: "fly", ship: ship.id, to: 1 });
+  const json = sim.serialize(sim.state);
+  const other = loadSim();
+  const restored = other.restore(json);
+  assert.equal(JSON.stringify(restored.ships), JSON.stringify(sim.state.ships));
+  assert.equal(JSON.stringify(restored.vehicles), JSON.stringify(sim.state.vehicles));
+  assert.equal(restored.crewMembers[0].location.kind, "ship");
 });

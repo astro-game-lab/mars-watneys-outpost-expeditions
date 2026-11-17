@@ -44,7 +44,7 @@ const memberByArrival = (n) => (Number.isInteger(n) ? state.crewMembers.find((m)
 // The outpost a parked rover is docked at: the first, by index, with a
 // building on a tile next to it. A driving rover isn't docked anywhere.
 function dockOf(v) {
-  if (v.route) return null;
+  if (v.route || !onMap(v)) return null;
   const site = vehicleSite(v);
   let dock = null;
   for (const n of neighbors(site, vehicleTile(v))) {
@@ -65,6 +65,7 @@ function spawnVehicle(site, t) {
     site: state.sites.indexOf(site), tile: tileIndex(site, t),
     charge: ROVER.battery, priority: "normal", level: 0, route: null,
     cargo: {}, autonomous: false, tempK: SETPOINT_K, radiation: 0, survey: null,
+    aboard: null,            // the ship whose hold it's in (js/flight.js), with no site or tile
   };
   state.vehicles.push(v);
   return v;
@@ -490,6 +491,7 @@ function chargingAt(outpost) {
 // and breathe from the cargo, and the cabin heater runs on the battery.
 function updateVehicles(dt) {
   for (const v of state.vehicles) {
+    if (!onMap(v)) continue;   // in a ship's hold: nothing moves, charges or cools
     const site = vehicleSite(v);
     if (v.route) driveStep(v, site, dt);
     else {

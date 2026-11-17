@@ -403,6 +403,7 @@ function updateGame() {
   for (const o of outposts) updateTemperatures(o, dt);
   for (const o of outposts) integrateStores(o, dt);
   updateVehicles(dt);   // after the flows, which set each docked rover's share of power
+  updateShipCrew(dt);   // crew aboard ships live off their cargo (js/flight.js)
 
   // Credits: one purse, fed by every outpost's Labs.
   let creditRate = 0, creditsMade = 0;
@@ -423,6 +424,7 @@ function updateGame() {
   });
   // And in each rover, behind its cabin's walls.
   for (const v of state.vehicles) {
+    if (!onMap(v)) continue;
     const site = vehicleSite(v);
     v.radiation = Math.max(0, Math.min(100,
       siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - ROVER.shielding));
@@ -463,6 +465,21 @@ function updateGame() {
     dmgIn.set(v.id, Object.values(harm).reduce((s, v2) => s + v2, 0));
     for (const [k, x] of Object.entries(harm)) stats.damage[k] += x * dt;
   }
+  // And aboard a ship, the same way (js/flight.js).
+  const dmgShip = new Map();   // by ship id
+  for (const ship of state.ships) {
+    if (!crewAboardShip(ship).length) continue;
+    const harm = {};
+    for (const k of ["water", "food", "oxygen"]) {
+      if ((ship.cargo[k] || 0) <= 0) {
+        harm[k] = k === "oxygen" ? 4 : 2;
+        if (stats.firstEmpty[k] === undefined) stats.firstEmpty[k] = state.time;
+      }
+    }
+    if (ship.radiation > 50) harm.radiation = (ship.radiation - 50) * 0.08;
+    dmgShip.set(ship.id, Object.values(harm).reduce((s, x) => s + x, 0));
+    for (const [k, x] of Object.entries(harm)) stats.damage[k] += x * dt;
+  }
 
   // The crew at an outpost share its air and stores, so its harm hits each of
   // them alike. Dose builds up for everyone and never heals; it lowers each
@@ -470,6 +487,16 @@ function updateGame() {
   // A cold Habitat hurts only the crew sleeping in it.
   let worstCold = 0;
   for (const m of state.crewMembers) {
+    if (m.location.kind === "ship") {   // aboard a ship: heated, with a bunk each
+      const ship = state.ships[m.location.ship];
+      m.dose += ((ship.radiation || 0) / 100) * dt;
+      m.bed = null;
+      const harmed = dmgShip.get(ship.id) || 0;
+      if (harmed > 0) m.health -= harmed * dt;
+      else m.health += 0.5 * dt;
+      m.health = Math.min(m.health, maxHealth(m));
+      continue;
+    }
     if (m.location.kind === "vehicle") {   // aboard a rover: its cabin is their bed
       const v = state.vehicles[m.location.vehicle];
       m.dose += (v.radiation / 100) * dt;

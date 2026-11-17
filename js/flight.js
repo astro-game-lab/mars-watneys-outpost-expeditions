@@ -12,11 +12,17 @@
 //     tanks,                 // { methane, lox }: its propellant, filled by its pad's pump
 //     fuelling,              // the pump is on (step 21)
 //     pumpRate,              // { methane, lox } a second it's being filled at this step (computeFlows())
-//     status,                // "inbound" | "orbit" | "landed" | "gone"
+//     status,                // "inbound" | "orbit" | "landed" | "hop" | "gone"
 //     eta,                   // the tick it arrives (inbound) or gives up (orbit)
 //     landedAt,              // the tick it landed, for the landing animation
 //     label,                 // what it is, for messages: "supply ship", "crew ship"
+//     rovers,                // ids of the rovers in its hold (step 22)
+//     from,                  // the site a hop left, while it flies and once it's down
 //   }
+//
+// Crew aboard a ship (step 22) have the location { kind: "ship", ship: id }:
+// they live off its cargo, as in a rover. A rover in its hold has `aboard` set
+// to the ship's id, and no site or tile until it's driven off.
 //
 // Ships are never removed, so a ship's id is its index. A pad's state is never
 // stored: shipOn() works it out (empty, a ship bound for it, a ship on it).
@@ -29,7 +35,7 @@
 // The ship on a pad, or bound for it, or null.
 function shipOn(site, t) {
   const s = state.sites.indexOf(site), i = tileIndex(site, t);
-  return state.ships.find((sh) => sh.site === s && sh.pad === i && (sh.status === "landed" || sh.status === "inbound")) || null;
+  return state.ships.find((sh) => sh.site === s && sh.pad === i && ["landed", "inbound", "hop"].includes(sh.status)) || null;
 }
 
 // Whether an outpost can bring ships down: a finished Control Center there,
@@ -78,6 +84,8 @@ function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, label = "supply s
     eta: state.tick + Math.round(transit / SIM_STEP),
     landedAt: null,
     label,
+    rovers: [],
+    from: null,
   };
   state.ships.push(ship);
   const where = pad ? ` It's bound for a pad at ${pad.outpost.name}.` : " There's no free Landing Pad for it yet.";
@@ -102,6 +110,10 @@ function reservedPadReady(ship) {
 // they give up.
 function updateShips() {
   for (const ship of state.ships) {
+    if (ship.status === "hop") {
+      if (state.tick >= ship.eta) arriveFromHop(ship);
+      continue;
+    }
     if (ship.status !== "inbound" && ship.status !== "orbit") continue;
     if (state.tick < ship.eta && ship.status === "inbound") continue;
     // Its own pad first, then any free one (for crew, where they can live).
@@ -152,7 +164,9 @@ function shipsAt(outpost) {
 }
 
 const shipCargoMass = (ship) => Object.entries(ship.cargo).reduce((s, [k, n]) => s + n * MASS[k], 0);
-const shipHoldFree = (ship) => SHIPS[ship.kind].hold - shipCargoMass(ship);
+// The hold carries cargo and rovers, each rover at its own mass plus its cargo.
+const roversMass = (ship) => (ship.rovers || []).reduce((n, id) => n + ROVER.mass + cargoMass(state.vehicles[id]), 0);
+const shipHoldFree = (ship) => SHIPS[ship.kind].hold - shipCargoMass(ship) - roversMass(ship);
 const shipName = (ship) => `${SHIPS[ship.kind].name} ${ship.id + 1}`;
 
 // Moving cargo between a landed ship and its pad's outpost: instant, like a
@@ -311,8 +325,7 @@ const hopFlightTime = (distKm) => (hopFlightSeconds(distKm) * SOL_SECONDS) / SOL
 // What a ship carries, in game mass: its cargo, each rover aboard with its own
 // cargo, and its crew.
 function payloadMass(ship) {
-  const rovers = (ship.rovers || []).reduce((n, id) => n + ROVER.mass + cargoMass(state.vehicles[id]), 0);
-  return shipCargoMass(ship) + rovers + crewAboardShip(ship).length * CREW_MASS;
+  return shipCargoMass(ship) + roversMass(ship) + crewAboardShip(ship).length * CREW_MASS;
 }
 
 // The rocket equation: the propellant to give `mass` (dry and payload, game
@@ -326,3 +339,202 @@ function propellantFor(mass, dv) {
 
 // The crew aboard a ship, in roster order.
 const crewAboardShip = (ship) => state.crewMembers.filter((m) => m.location.kind === "ship" && m.location.ship === ship.id);
+
+// ---------- Crew aboard (step 22) ----------
+// Crew board a landed ship from its pad's outpost, under the rover's rules:
+// a seat each, and supplies aboard for everyone for ROVER.minSupply seconds.
+// They leave only into the outpost it's docked at.
+
+function shipSuppliesShort(ship, crew) {
+  const short = [];
+  for (const k of ["water", "food", "oxygen"]) {
+    const need = CREW_NEEDS[k] * crew * difficulty().needs * ROVER.minSupply;
+    if ((ship.cargo[k] || 0) < need - 1e-9) short.push([k, need - (ship.cargo[k] || 0)]);
+  }
+  return short;
+}
+
+function boardShipBlocker(ship, m) {
+  if (!ship) return "No such ship";
+  if (!m) return "No such crew member";
+  if (ship.status !== "landed") return "It hasn't landed";
+  if (m.location.kind === "ship" && m.location.ship === ship.id) return "Already aboard";
+  const dock = shipDock(ship);
+  if (!dock) return "Nobody can reach it: there's no outpost at its pad";
+  if (m.location.kind !== "outpost" || m.location.outpost !== dock.id) return "They're not at this outpost";
+  const aboard = crewAboardShip(ship).length;
+  if (aboard >= SHIPS[ship.kind].seats) return "Every seat is taken";
+  const short = shipSuppliesShort(ship, aboard + 1);
+  if (short.length) return `Load supplies first: ${shortText(short)} more`;
+  return null;
+}
+
+function boardShip(ship, m) {
+  if (boardShipBlocker(ship, m)) return false;
+  m.location = { kind: "ship", ship: ship.id };
+  m.job = null;
+  m.bed = null;
+  return true;
+}
+
+function leaveShipBlocker(ship, m) {
+  if (!ship) return "No such ship";
+  if (!m) return "No such crew member";
+  if (m.location.kind !== "ship" || m.location.ship !== ship.id) return "They're not aboard";
+  if (ship.status !== "landed") return "Not while it's flying";
+  if (!shipDock(ship)) return "There's no outpost here yet: the crew stay with the ship";
+  return null;
+}
+
+function leaveShip(ship, m) {
+  if (leaveShipBlocker(ship, m)) return false;
+  m.location = { kind: "outpost", outpost: shipDock(ship).id };
+  return true;
+}
+
+// Each step: crew aboard live off the ship's cargo. At a pad's outpost, crew
+// whose supplies run out step out into it; anywhere else, they're harmed
+// (js/simulation.js). Radiation aboard is the site's, less the hull's.
+function updateShipCrew(dt) {
+  for (const ship of state.ships) {
+    if (ship.status !== "landed" && ship.status !== "hop") continue;
+    const site = state.sites[ship.site];
+    ship.radiation = Math.max(0, Math.min(100, siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - SHIP_SHIELDING));
+    const crew = crewAboardShip(ship);
+    if (!crew.length) continue;
+    for (const k of ["water", "food", "oxygen"]) {
+      ship.cargo[k] = Math.max(0, (ship.cargo[k] || 0) - CREW_NEEDS[k] * crew.length * difficulty().needs * dt);
+    }
+    const out = ["water", "food", "oxygen"].filter((k) => (ship.cargo[k] || 0) <= 0);
+    const dock = shipDock(ship);
+    if (out.length && dock) {
+      for (const m of crew) m.location = { kind: "outpost", outpost: dock.id };
+      emit(`The ship ran out of ${out.join(" and ")}, so ${crew.map((m) => m.name).join(" and ")} stepped out at ${dock.name}.`, "bad",
+        { site: ship.site, tile: ship.pad });
+    }
+  }
+}
+
+// ---------- Rovers aboard (step 22) ----------
+// A rover parked next to a landed ship's pad drives into its hold, with its
+// cargo, but no crew: they ride in the ship's seats. It comes out onto a free
+// tile next to the pad.
+
+const onMap = (v) => v.aboard === null || v.aboard === undefined;
+
+function loadRoverBlocker(ship, v) {
+  if (!ship) return "No such ship";
+  if (!v || !onMap(v)) return "No such rover here";
+  if (ship.status !== "landed") return "It hasn't landed";
+  if (v.route) return "On the move: stop it first";
+  const site = state.sites[ship.site];
+  if (v.site !== ship.site || hexDistance(vehicleTile(v), site.tiles[ship.pad]) !== 1) return "Park the rover next to the pad to load it";
+  if (crewIn(v).length) return "The crew have to leave the rover first: they fly in the ship's seats";
+  const mass = ROVER.mass + cargoMass(v), free = shipHoldFree(ship);
+  if (mass > free + 1e-9) return `Hold full: ${Math.max(0, Math.floor(free))} left, the rover weighs ${Math.ceil(mass)}`;
+  return null;
+}
+
+function loadRover(ship, v) {
+  if (loadRoverBlocker(ship, v)) return false;
+  ship.rovers.push(v.id);
+  v.aboard = ship.id;
+  v.site = null;
+  v.tile = null;
+  v.survey = null;
+  return true;
+}
+
+// The free tile next to a ship's pad a rover would come out onto, or null.
+function roverExit(ship) {
+  const site = state.sites[ship.site];
+  return neighbors(site, site.tiles[ship.pad]).find((n) => !n.building && !vehicleOn(site, n) && passable(site, n, { fog: "block" })) || null;
+}
+
+function unloadRoverBlocker(ship, v) {
+  if (!ship) return "No such ship";
+  if (!v || v.aboard !== ship.id) return "That rover isn't aboard";
+  if (ship.status !== "landed") return "Not while it's flying";
+  if (!roverExit(ship)) return "No free ground next to the pad to drive it out onto";
+  return null;
+}
+
+function unloadRover(ship, v) {
+  if (unloadRoverBlocker(ship, v)) return false;
+  const site = state.sites[ship.site], t = roverExit(ship);
+  ship.rovers = ship.rovers.filter((id) => id !== v.id);
+  v.aboard = null;
+  v.site = ship.site;
+  v.tile = tileIndex(site, t);
+  return true;
+}
+
+// ---------- Hops (step 22) ----------
+
+const siteLabel = (i) => (Object.hasOwn(SITES, state.sites[i].id) ? SITES[state.sites[i].id].name : state.sites[i].id);
+
+// A free pad to land on at a site, at an outpost with a working Control
+// Center: home first, then by index.
+function padAtSite(siteIndex) {
+  const o = landingOutposts().find((x) => x.site === siteIndex);
+  return o ? { outpost: o, tile: freePads(o)[0] } : null;
+}
+
+// What a hop from where the ship is to another site would take, and whether
+// it can go: { distKm, dv, need: { methane, lox }, time, blocker }.
+function flightPlan(ship, to) {
+  if (!ship) return { blocker: "No such ship" };
+  if (!Number.isInteger(to) || !state.sites[to]) return { blocker: "No such site" };
+  if (ship.status !== "landed") return { blocker: "It hasn't landed" };
+  if (to === ship.site) return { blocker: "It's already here" };
+  const a = state.sites[ship.site], b = state.sites[to];
+  if (!Object.hasOwn(SITES, a.id) || !Object.hasOwn(SITES, b.id)) return { blocker: "No route to there" };
+  const distKm = siteDistanceKm(SITES[a.id], SITES[b.id]);
+  const dv = hopDeltaV(distKm);
+  const need = propellantFor(SHIPS[ship.kind].dry + payloadMass(ship), dv);
+  const plan = { distKm, dv, need, time: hopFlightTime(distKm), blocker: null };
+  plan.blocker = flyBlocker(ship, to, plan);
+  return plan;
+}
+
+function flyBlocker(ship, to, plan) {
+  if (ship.fuelling) return "Stop fuelling first";
+  if (ship.pioneer) return "Needs a Landing Pad under it before it can take off";
+  const { methane, lox } = plan.need;
+  if (ship.tanks.methane < methane - 1e-9 || ship.tanks.lox < lox - 1e-9) {
+    return `Needs ${Math.ceil(methane)} methane and ${Math.ceil(lox)} LOX, has ${Math.floor(ship.tanks.methane)} and ${Math.floor(ship.tanks.lox)}`;
+  }
+  if (!padAtSite(to) && !pioneerAllowed(to)) return `Nowhere to land at ${siteLabel(to)}: no free Landing Pad with a working Control Center`;
+  return null;
+}
+
+// Pioneer landings come in the next commit; until then, none.
+function pioneerAllowed(to) { return false; }
+
+function fly(ship, to) {
+  const plan = flightPlan(ship, to);
+  if (plan.blocker) return false;
+  ship.tanks.methane -= plan.need.methane;
+  ship.tanks.lox -= plan.need.lox;
+  const pad = padAtSite(to);
+  ship.from = ship.site;
+  ship.site = to;
+  ship.pad = pad ? tileIndex(siteOf(pad.outpost), pad.tile) : null;
+  ship.status = "hop";
+  ship.eta = state.tick + Math.max(1, Math.round(plan.time / SIM_STEP));
+  ship.pumpRate = { methane: 0, lox: 0 };
+  emit(`${shipName(ship)} lifted off for ${siteLabel(to)}: ${Math.round(plan.distKm)} km, ${plan.dv.toFixed(2)} km/s.`, "good");
+  return true;
+}
+
+// A hop comes down on the pad it reserved, which nothing can take or knock
+// down while it's on its way.
+function arriveFromHop(ship) {
+  const site = state.sites[ship.site];
+  ship.status = "landed";
+  ship.landedAt = state.tick;
+  const outpost = ship.pad === null ? null : outpostOf(site, site.tiles[ship.pad]);
+  const crew = crewAboardShip(ship).length;
+  emit(`${shipName(ship)} touched down at ${siteLabel(ship.site)}${outpost ? `, ${outpost.name}` : ""}` +
+    `${crew ? `, with ${crew === 1 ? "one crew member" : `${crew} crew`} aboard` : ""}.`, "good", { site: ship.site, tile: ship.pad, pulse: true });
+}

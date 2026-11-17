@@ -13,6 +13,9 @@
 //   act({ kind: "rename", outpost: 1, name: "Ice Field" })   // an outpost, by id
 //   act({ kind: "ship-unload", ship: 0, resource: "materials", amount: 50 })   // a ship, by id
 //   act({ kind: "fuel", ship: 0, on: true })                 // its pad's pump
+//   act({ kind: "fly", ship: 0, to: 1 })                     // a hop to another site, by index
+//   act({ kind: "board-ship", ship: 0, member: 2 })          // also leave-ship
+//   act({ kind: "load-rover", ship: 0, vehicle: 1 })         // also unload-rover
 //   act({ kind: "output", site: 0, tile: 57, to: "lox" })    // an Oxygen Plant: Air or Propellant
 //
 // A command is plain data. It names its tile by identity, a site index and a
@@ -111,6 +114,31 @@ const COMMANDS = {
     apply: (c, site, t) => setOutput(site, t, c.to),
   },
   // Ships: `ship` names one by id (js/flight.js).
+  fly: {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => flightPlan(ship, c.to).blocker,
+    apply: (c, site, t, v, ship) => fly(ship, c.to),
+  },
+  "board-ship": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => boardShipBlocker(ship, memberByArrival(c.member)),
+    apply: (c, site, t, v, ship) => boardShip(ship, memberByArrival(c.member)),
+  },
+  "leave-ship": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => leaveShipBlocker(ship, memberByArrival(c.member)),
+    apply: (c, site, t, v, ship) => leaveShip(ship, memberByArrival(c.member)),
+  },
+  "load-rover": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => loadRoverBlocker(ship, Number.isInteger(c.vehicle) ? state.vehicles[c.vehicle] : null),
+    apply: (c, site, t, v, ship) => loadRover(ship, state.vehicles[c.vehicle]),
+  },
+  "unload-rover": {
+    ship: true, tile: false,
+    blocker: (c, site, t, v, ship) => unloadRoverBlocker(ship, Number.isInteger(c.vehicle) ? state.vehicles[c.vehicle] : null),
+    apply: (c, site, t, v, ship) => unloadRover(ship, state.vehicles[c.vehicle]),
+  },
   fuel: {
     ship: true, tile: false,
     blocker: (c, site, t, v, ship) => fuelBlocker(ship, c.on),
@@ -142,12 +170,14 @@ const ANYWHERE = ["rename", "stop"];
 const SELF_DRIVEN = ["drive", "load", "unload"];
 
 function crewPresent(outpost) {
-  return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost);
+  return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost) ||
+    state.ships.some((ship) => crewAboardShip(ship).length > 0 && shipDock(ship) === outpost);
 }
 
 function presenceBlocker(c, site, t, v, ship) {
   if (ANYWHERE.includes(c.kind)) return null;
   if (ship) {
+    if (crewAboardShip(ship).length) return null;
     const dock = shipDock(ship);
     return dock && crewPresent(dock) ? null : NOBODY_HERE;
   }

@@ -78,6 +78,10 @@ function focusMember(arrival) {
     focusSiteIndex(v.site);
     selectVehicle(v.id);
     panToTile(vehicleTile(v));
+  } else if (m.location.kind === "ship") {   // aboard: their ship's pad, on the site it's at or bound for
+    const ship = state.ships[m.location.ship];
+    focusSiteIndex(ship.site);
+    if (ship.pad !== null) { const t = state.sites[ship.site].tiles[ship.pad]; selectTile(t); panToTile(t); }
   } else focusOutpostId(outpostById(m.location.outpost).id);
 }
 
@@ -101,7 +105,7 @@ function siteSummary(i) {
     explored: Math.round(exploredShare(site) * 100),
     storm,
     driving: rovers.some((v) => v.route),
-    inbound: state.ships.filter((sh) => sh.site === i && (sh.status === "inbound" || sh.status === "orbit")).length,
+    inbound: state.ships.filter((sh) => sh.site === i && ["inbound", "orbit", "hop"].includes(sh.status)).length,
     outposts: outposts.map((o) => {
       const worst = ["water", "food", "oxygen", "power"]
         .map((k) => ({ k, status: resourceStatus(o, k), left: timeLeft(o, k) }))

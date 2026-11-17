@@ -760,7 +760,7 @@ function drawShips(time) {
     const t = site.tiles[ship.pad];
     const c = tileCenter(t);
     if (c.x < -view.size * 3 || c.y < -view.size * 4 || c.x > window.innerWidth + view.size * 3 || c.y > window.innerHeight + view.size * 3) continue;
-    if (ship.status === "inbound") {
+    if (ship.status === "inbound" || ship.status === "hop") {
       const a = 0.35 + 0.35 * Math.sin(time * 5);
       drawHighlight(t, `rgba(242, 140, 40, ${a.toFixed(2)})`, 3, 14);
       continue;
@@ -861,7 +861,7 @@ function render(time) {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const site = focusSite();
-  if (ui.follow !== null && state.vehicles[ui.follow]) {
+  if (ui.follow !== null && state.vehicles[ui.follow] && onMap(state.vehicles[ui.follow])) {
     const p = vehicleMapPos(state.vehicles[ui.follow]);
     panTo(p.x, p.y, 0);
   }

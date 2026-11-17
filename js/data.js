@@ -419,6 +419,7 @@ const CREW_MASS = 150;
 // A real sol, 88 775.244 s (Allison and McEwen 2000): a flight's real time is
 // compressed to game time by SOL_SECONDS / SOL_REAL_SECONDS.
 const SOL_REAL_SECONDS = 88775.244;
+const SHIP_SHIELDING = 5;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds
@@ -585,7 +586,7 @@ const TIPS = [
   {
     id: "roverBoxedIn",
     when: (s) => {
-      const v = s.vehicles.find((x) => !x.route && neighbors(vehicleSite(x), vehicleTile(x)).every((n) => !passable(vehicleSite(x), n, routeOpts(x))));
+      const v = s.vehicles.find((x) => onMap(x) && !x.route && neighbors(vehicleSite(x), vehicleTile(x)).every((n) => !passable(vehicleSite(x), n, routeOpts(x))));
       return v ? vehicleTile(v) : false;
     },
     text: "The outpost has boxed the rover in: it can't drive over buildings or rock. Keep a lane open, or demolish something to let it out.",
