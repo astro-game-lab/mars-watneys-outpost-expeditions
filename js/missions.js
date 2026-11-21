@@ -51,6 +51,11 @@
 //                  { type: "crewHome" }          every crew member back at home
 //                  { type: "outposts", value, crewed }  outposts standing (with crew)
 //                  { type: "delivered", value }  units robotic rovers have unloaded
+//                  { type: "unloaded", value }   units unloaded from landed ships
+//                  { type: "fuelled" }           a ship landed at home with the propellant to climb to the station
+//                  { type: "padAt", site }       a finished Landing Pad at that site
+//                  { type: "flownHome", value }  retired crew flown up to the station
+//                  { type: "samples", value, sites }  samples sold at the station, from at least that many sites
 //   failures     extra ways to lose, besides crew health reaching zero:
 //                  { type: "blackout" }          stored power reaches zero
 //                  { type: "deadline", sol }     this sol starts, objectives unmet

@@ -135,6 +135,15 @@ they relied on has moved.
 
 ### Changed
 
+- The README describes *Expeditions* as it is: the sites, rovers, outposts, ships and
+  propellant, the four chapters, saving and replays, every control, and the debug flags.
+- `docs/PHYSICS.md` is swept for release. Status and Conventions cover the game mass unit,
+  the real quantities, Mars Coordinated Time, the deterministic maths and every
+  simulation file. *What is modelled* covers pads, deliveries, propellant, ships, hops,
+  pioneer landings, the station, orders, the relay and samples. New departures cover a
+  free descent from orbit and other flight shortcuts. The Validation table names every
+  test file. The claims table drops its step numbers and an orphaned relay row, and marks
+  game texts that still need a source as **To source**.
 - The HUD's *How to play* button is now *Help*, and its buttons (Help, Missions, Sites
   and Order) sit in two columns of equal width.
 - Tiles and buildings are drawn at the original game's size again: the size *Mars:

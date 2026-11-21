@@ -231,7 +231,7 @@ const BUILDINGS = {
     consumes: {},
     produces: { power: 6 },
     solar: true,
-    why: "Solar panels give clean, renewable power, but only when the Sun is up. Mars gets less than half of Earth's sunlight, nights are long and dust storms can block the Sun for days. Dust also settles on the panels and slowly smothers them: it ended NASA's InSight lander in 2022. Now and then a gust or a dust devil sweeps them clean, as happened to the Spirit rover more than once.",
+    why: "Solar panels give clean, renewable power, but only when the Sun is up. Mars gets less than half of Earth's sunlight, and dust storms can block the Sun for days. Dust also settles on the panels and slowly smothers them: it ended NASA's InSight lander in 2022. Now and then a gust or a dust devil sweeps them clean, as happened to the Spirit rover more than once.",
   },
   nuclear: {
     name: "Nuclear Generator", icon: "☢️", sprite: "nuclear",
@@ -422,7 +422,7 @@ const CREW_MASS = 150;
 // A real sol, 88 775.244 s (Allison and McEwen 2000): a flight's real time is
 // compressed to game time by SOL_SECONDS / SOL_REAL_SECONDS.
 const SOL_REAL_SECONDS = 88775.244;
-const SHIP_SHIELDING = 5;
+const SHIP_SHIELDING = 5;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
 // The station in low Mars orbit (step 23): a lander's round trip there, climb
 // and descent included, takes STATION_TRIP game seconds. The climb is compressed
 // with the rest; the stay is a game value.
@@ -456,7 +456,7 @@ const SAMPLE = { work: 10, yield: 10, mass: 2 };
 const LAB_SAMPLES = 0.1;
 const LAB_SAMPLE_CREDITS = 10;
 const SAMPLE_VALUE = 40;
-const VARIETY_BONUS = 0.5;   // % exposure a ship's hull blocks for crew aboard, as a Habitat's walls
+const VARIETY_BONUS = 0.5;   // a sample's station value grows by this for each further site in the shipment
 const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on landing
 // Deliveries by pad (a mission's deliveries: "pad"): a supply ship or a crew
 // ship lands this many game seconds after it's announced, and one that finds

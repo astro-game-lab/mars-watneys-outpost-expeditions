@@ -1,80 +1,113 @@
 # Mars: Watney's Outpost – Expeditions
 
-Explore and settle Mars. A browser game about keeping outposts alive across the Red Planet: power, water, air and radiation, rovers sent out into the unknown, and rockets fuelled with methane made on Mars.
+Explore and settle Mars. A browser game about keeping outposts alive across the Red Planet: power, water, air and radiation, rovers sent out into the fog, and rockets fuelled with methane made on Mars.
 
-*Expeditions* is the sequel to [*Mars: Watney's Outpost*](https://github.com/astro-game-lab/mars-watneys-outpost), and starts from its code. **It's in early development.** Today it plays the same as *Mars: Watney's Outpost* 0.1.0. The sections below describe that game, and change as *Expeditions* is built.
+*Expeditions* is the sequel to [*Mars: Watney's Outpost*](https://github.com/astro-game-lab/mars-watneys-outpost), and grew out of its code. The original's eight missions are its first chapter, moved onto real places on Mars. Three more chapters add rovers, outposts, landing pads, ships and hops between sites, and a sandbox ties all of it together.
 
 ## Play
 
-*Expeditions* isn't published yet. It goes live once it's ready to play. Until then, play the original at **<https://astro-game-lab.github.io/mars-watneys-outpost/>**, or run this repo locally.
+*Expeditions* isn't published yet. It goes live at <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> once it's released. Until then, run it locally (see [Development](#development)), or play the original at <https://astro-game-lab.github.io/mars-watneys-outpost/>.
 
-[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* will get its own once there's something new to show.
+[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* will get its own before release.
 
-To run it locally, see [Development](#development) below.
+## The game
 
-## What's coming
+Each mission is set on a real site on Mars: Acidalia Planitia, where *The Martian*'s Ares 3 landed; Ares Vallis, Pathfinder's flood channel; the clays of Oxia Planum and Mawrth Vallis; Chryse and Utopia Planitia, where the Vikings landed; and the buried ice of Arcadia Planitia. A site is a 60 × 40 hex map, several screens across, that you pan around. Only the starting area is known. The rest lies under fog until a crewed rover drives out and looks.
 
-- **Sites much bigger than the screen**, panned like a web map and hidden under fog until a crewed rover explores them
-- **Rovers** that survey for ice and minerals, found new outposts, and haul supplies between them
-- **Landing pads and ships**: deliveries from Earth, rocket hops between sites across Mars, and flights home
-- **Methane propellant** made from Martian ice and air, as real Mars mission plans propose
-- **An orbital relay** for running uncrewed outposts from a distance
+Each site keeps its own local time, set by its longitude, so two sites can be in day and night at once. Each has its own climate, from the Mars Climate Database, and its own radiation, from the air above it.
 
-The eight existing missions move to real sites across Mars, keeping what each teaches.
+### The outpost
 
-## Status
+- **Buildings.** Sixteen of them: Habitats, Water Extractors, Greenhouses, Oxygen Plants, Solar Arrays, Nuclear Generators, Battery Banks, Mines, Science Labs, Radiation Shields and Weather Stations, and later Rovers, Control Centers, Landing Pads, Methane Plants and Propellant Tanks. Each one's panel explains the real reason it exists, behind a *Why?* button.
+- **Ground.** Build only on explored ground, onto regolith, rock, ice and high-resource tiles. Impassable tiles block you. Every building connects to its outpost, and nothing may split an outpost in two. Any building can be buried under regolith for shielding.
+- **Resources.** Water, food, oxygen, power, materials and credits, and later methane, liquid oxygen (LOX) and samples. They're produced and used at fixed rates. When power or water runs short, buildings are served by priority: *critical*, then *normal*, then *low*. You can change any building's priority, or switch it off.
+- **The crew** drink, eat and breathe, and each has their own health and radiation dose. They build, repair micrometeorite damage, clean dust off Solar Arrays and reinforce buildings, one job each at a time. Dose never heals. At the career limit a crew member goes home at once, or, in missions with ships, retires and waits on Mars for a ship to fly them up to the station.
+- **The environment.** A sol lasts 120 seconds, with night, morning, midday and evening. Solar output follows the sun and the dust. Habitats, Greenhouses and Labs have a temperature, and their heaters work hardest before dawn. Events come every 40–70 seconds: dust storms (which spread to nearby sites), solar flares, micrometeorites, pump failures, dust devils and supply drops. A Weather Station gives warning of a storm before it hits.
 
-**Chapters 1 and 2 are playable: the *Mars: Watney's Outpost* 0.1.0 campaign moved to real places on Mars, and four missions of exploring by rover.** Eight missions, each on a real site and played inside its starting area with the fog of war all around, with eleven buildings, crew arrivals, a day/night cycle and six kinds of event. Each mission teaches one piece of Mars science. Difficulty tiers unlock once you finish it.
+### Rovers and outposts
 
-| | |
+- **Driving.** A Rover is built like a building, then drives tile to tile on its battery along the shortest path. It charges from an outpost's power when parked beside it, and from its own solar panels anywhere else.
+- **Exploring.** Two crew can board it, with enough water, food and oxygen aboard for everyone. With crew aboard it explores: the fog opens within 5 tiles as it drives, and it finds a way round whatever turns up. Out there the crew live off the supplies aboard.
+- **Cargo.** Loading and unloading are instant. A docked rover's hold counts as part of its outpost's stores.
+- **The *Robotic* upgrade** lets a rover drive, load and unload with nobody aboard, over explored ground only.
+- **Founding.** A building beside a crewed rover founds a new outpost, with stores of its own, paid for from the rover's cargo. A building that touches two outposts joins them.
+- **Finding things.** Exploring reports ice fields, mineral deposits and points of interest: the Pathfinder and Viking landers pay science credits when a crewed rover reaches them. A parked crewed rover can run a radar survey for ice buried under the regolith. Crew can take samples from outcrops (⛰️), which a Science Lab analyses for credits.
+- **Where you can act.** You can look at any site or outpost, but you can act only where crew are, unless a relay satellite is in orbit: then you can switch things at an outpost with nobody there, but not build or repair.
+
+### Pads, ships and propellant
+
+- **Pads.** A Control Center guides ships down onto the Landing Pads chained beside it. Only pads and Control Centers may stand next to a pad, because a landing's plume sandblasts whatever is near.
+- **Deliveries.** Supply ships, new crew and orders from Earth land on a free pad and stay there. A landed ship's hold counts as its outpost's stores.
+- **Propellant.** A Methane Plant makes methane and LOX from water and the carbon dioxide in the air. Propellant Tanks keep them cold, and without power they slowly boil off. A pad's pump fills the ship on it.
+- **Flights.** A fuelled ship can hop to another site, with crew, cargo and rovers aboard, at the Δv a ballistic hop really takes and the propellant the rocket equation gives for it. Or it can climb to a station in low Mars orbit, which takes retired crew and samples on to Earth.
+- **Pioneer landings.** The first ship to a new site lands on bare ground. Its crew build a Control Center beside it and a pad under it before it can fly again.
+
+### The campaign
+
+| Chapter | Missions |
 | --- | --- |
-| **The campaign** | Chapter 1, *Surviving*: *First Night* at Acidalia Planitia (storage), *Ice Line* at Acidalia (water from the ground, with an ice field behind a ridge), *Thin Air* at Oxia Planum (oxygen from the atmosphere), *Dust Season* at Chryse Planitia, Viking 1's site (nuclear power), *Long Night* at Utopia Planitia, Viking 2's, in late winter (heating), *Flare Watch* at Ares Vallis, Pathfinder's (radiation shielding and dose), *Crew Rotation* back at Acidalia (life support for a growing crew), and *The Outpost*, which combines them all on a fresh patch of Acidalia each run. Chapter 2, *Exploring*: *Field Trip* at Acidalia (pack for the way back), *Ice Run* at Acidalia (found an outpost on the ice and haul water home), *Outpost Two* at Ares Vallis (an outpost needs its own life support) and *Supply Line* at Oxia Planum (a robotic rover runs the route). Chapter 3, *Flying*: *Pad* (a Landing Pad and an order from Earth), *Fill It Up* (making a ship's propellant), *First Hop* (a pioneer landing at Ares Vallis), *Going Home* (flying a retired crew member up to the station) and *Sample Return* (samples from two sites, sold at the station). Then *Mars Base*, the sandbox: Acidalia and three to five other sites chosen by the seed, one of them far, everything unlocked, and evacuation as a way out. Each site keeps its own local time, climate and radiation. The mission screen and the HUD name the site. Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. The intro screen tells the story and explains the loop. Progress is saved in the browser, and so is the mission in progress: it's saved as each sol starts and when you leave the tab, and the mission screen offers to continue it. Any finished mission can be watched again as a replay from the end screen, saved as a small file, and loaded from the mission screen or a `?replay=<url>` link. |
-| **Difficulty** | *Normal*, *Hard* and *Martian*, unlocked chapter by chapter: chapter 1's once *The Outpost* is won, chapter 2's once *Supply Line* is, chapter 3's once *Sample Return* is, and the sandbox's once it's won. They raise crew consumption, cut starting water, food and oxygen, and bring events more often. |
-| **The outpost** | Most missions start with two Habitats, a Science Lab and a Solar Array, at their site's start, on terrain generated from the mission's seed. Only discovered ground can be built on: in chapter 1 that's the starting area, about 10 tiles across (larger in *Crew Rotation* and *The Outpost*). Build outward from it onto regolith, rock, ice and high-resource tiles; impassable tiles block you. Every building has to connect to the outpost, Science Labs have to touch a Habitat, and you can't demolish a building if that would split the outpost in two or leave the crew without beds. You can bury any building under regolith for passive shielding. Every building takes crew time to build, shown as a faint sprite with a 🔨 marker ringed by its progress, and you can cancel one for a full refund until it's done. The crew also repair micrometeorite damage, clean Solar Arrays and reinforce buildings, one job each at a time. The HUD shows who's busy and how many jobs are waiting. |
-| **Resources** | Water, food, oxygen, power, materials and credits, and with ships, methane and LOX. Each building produces and consumes them at fixed per-second rates. When power or water runs short, buildings are served by priority: *critical* first, then *normal*, then *low*. Life support is critical and science is low by default, and you can change any building's priority or switch it off (except Habitats). Power is capped by battery capacity. |
-| **The crew** | They drink, eat and breathe. NASA lands one more astronaut every two sols, but only if there's a free bed and supplies are healthy. Each extra crew member adds 25% to Science Lab output. Each has their own health, shown in the HUD's crew roster, and their own radiation dose, which never heals: it lowers their maximum health (the hatched end of their bar), and at the career limit they go home. |
-| **The environment** | A 120-second sol with night, morning, midday and evening. Solar output follows it, less whatever dust has settled on each array: dust builds up every sol, faster in storms, until you clean the array or a dust devil does. Habitats, Greenhouses and Labs have a temperature. Their heaters work hardest in the cold before dawn, and anything that loses power cools toward the outside air: a frozen Greenhouse loses its crop for a while, a cold Lab stops working, and crew sleeping in a cold Habitat get hurt. Background radiation sits at 35% and shielding brings it down. Crew health falls when water, food or oxygen runs out or radiation tops 50%, and recovers otherwise. |
-| **Events** | By default every 40–70 seconds: a dust storm (solar −70%), a solar flare (radiation +40%), a micrometeorite (one building out until a crew member repairs it), a pump failure (water −50%), a dust devil (sweeps dust off some Solar Arrays), or a NASA supply drop. Missions change the mix, and some script events for a set time. A Weather Station warns of a dust storm heading for its site a little before it hits, and stations at nearby sites add to the warning. |
-| **Rovers** | A Rover is built like any building, then drives tile to tile on a battery along the shortest path, avoiding rock, buildings and other rovers. It charges from the outpost's power when parked beside it, and from its own solar panels anywhere else. Two crew can board it at the outpost, once there's enough water, food and oxygen aboard for everyone; each seat takes room in the hold. With crew aboard it explores: it heads into the fog, the ground within 5 tiles opens up as it drives, and it finds a way round whatever turns up. Out there the crew live off the supplies aboard, and a flat battery leaves the cabin to freeze; if the supplies run out at an outpost, they step out into it. Loading and unloading are instant, at an outpost the rover is parked beside, with someone aboard or at the outpost. A docked rover's hold counts as part of the outpost's stores, so the outpost draws on it once its own run out. Crew can move between two rovers parked side by side. A rover needs crew to drive until it gets the *Robotic* upgrade, bought at an outpost: then it drives, loads and unloads by itself, over explored ground only. Out there, a building beside a crewed rover founds a new outpost, paid for from the rover's cargo, with stores of its own; a building that touches two outposts joins them. Building at an outpost with nobody in it steps a crew member out of a rover beside it to do the work. Selecting a building brings its outpost's stores into the HUD, and its panel can rename it. Exploring reports what it finds (ice fields, mineral deposits, and the Pathfinder and Viking landers, which pay science credits when a crewed rover reaches them). The sites panel (`Tab`) lists every site the mission knows, with a thumbnail, its local time, crew, share explored, its outposts and what's wrong; click one to look at it. Anywhere, you can look, but you can act only where crew are. A parked crewed rover can run a radar survey that finds ice buried under the regolith nearby, which a Water Extractor then pulls out at the ice rate; at Arcadia, ice mapped from orbit glows faintly through the fog. A crewed rover parked beside an outcrop (⛰️), or crew at an outpost beside it, takes samples (and nothing but a Mine is built over an unsampled outcrop), which a Science Lab with *Analyse samples* on analyses for credits (the outpost's and its docked rovers'), or a ship flies up to the station in orbit for more. Chapter 2's missions use rovers; try one in any mission, at any site, with `?debugsite=acidalia`. |
-| **Pads and ships** | A Control Center runs the Landing Pads beside it. A pad goes next to a Control Center or another pad, so pads chain into fields of any shape, and only pads and Control Centers may stand next to a pad: a landing's plume sandblasts whatever is near. Pads need flat ground, not rock or ice. A supply ship or a crew ship reserves a free pad at an outpost with a working Control Center, comes down on it, and stays: its hold counts as the outpost's stores, and its cargo can be unloaded and loaded from the pad's panel. A ship that finds no free pad holds in orbit for a sol, then goes home. A Methane Plant makes methane and liquid oxygen from water and the air, Propellant Tanks keep them cold (without power they slowly boil off), a docked rover's hold takes what the tanks can't, an Oxygen Plant can be switched to feed the LOX tanks, and a pad's pump fills a landed ship's tanks, from the outpost's tanks and then from docked rovers and ships. A fuelled ship hops to another site with crew, cargo and rovers aboard, at the Δv a ballistic hop really takes and the propellant the rocket equation gives for it. The first ship to a new site lands on bare ground at its landing zone; the crew build a Control Center beside it and a Landing Pad under it before it can fly again. No mission has pads yet: chapter 3 brings them. Try them with `?debugsite=acidalia`, and have supply drops and crew come by ship with `?debugpads`. |
-| **Winning** | Each mission has its own objectives: reach a sol, earn credits, grow the crew, store water, or bring radiation down. Every mission is lost if any crew member dies or Watney reaches the career dose limit, and some also end on a blackout or a deadline. |
+| 1, *Surviving* | *First Night* at Acidalia (store power for the night), *Ice Line* at Acidalia (water from the ground), *Thin Air* at Oxia Planum (oxygen from the air), *Dust Season* at Chryse Planitia (nuclear power through the storms), *Long Night* at Utopia Planitia in late winter (heating), *Flare Watch* at Ares Vallis (shielding and dose), *Crew Rotation* at Acidalia (life support for a growing crew), and *The Outpost*, all of it at once on a fresh patch of Acidalia each run |
+| 2, *Exploring* | *Field Trip* (take a rover out and come home), *Ice Run* (found an outpost on the ice and haul water home), *Outpost Two* (an outpost needs its own life support) and *Supply Line* (a robotic rover runs the route) |
+| 3, *Flying* | *Pad* (a Landing Pad and an order from Earth), *Fill It Up* (make a ship's propellant), *First Hop* (a pioneer landing at Ares Vallis), *Going Home* (fly a retired crew member up to the station) and *Sample Return* (samples from two sites, sold at the station) |
+| *Mars Base* | The sandbox: Acidalia and three to five other sites chosen by the seed, one of them far away, with everything unlocked. Keep everyone alive to Sol 8 and earn 4,000 credits, or evacuate everyone to the station |
 
-What isn't here yet: settings beyond turning Watney's tips on and off, sound, keyboard-only play, or touch input. Beyond the intro, the briefings and each building's explanation, Watney's tips are the only tutorial: hints at teachable moments, each shown once a mission. The code is plain browser JavaScript with no build step. The simulation, and the UI's text and campaign rules, have automated tests, which run in CI.
+Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. Watney's tips point things out at the right moment, once a mission, and can be turned off. *Normal*, *Hard* and *Martian* difficulty unlock chapter by chapter, once each chapter's last mission is won.
 
-The simulation is deterministic. A seeded generator drives all randomness, the simulation runs on a fixed timestep, and its one trigonometric function is computed from basic arithmetic so every browser rounds it the same way. So the same seed plus the same moves replays the same mission, in any browser. Every player action is a logged command, and a replay is just the seed and that log, with a hash of the state each sol to catch a playback that comes out differently. The seed is shown on the end screen, and `?seed=N` in the URL replays a map in *The Outpost*. The simulation is separate from the UI and runs headless under Node, but its units are abstract. See [`docs/PHYSICS.md`](docs/PHYSICS.md#conventions).
+### Saving and replays
+
+- **Saving.** Progress is saved in the browser, and so is the mission in progress: at the start of each sol, and when you leave the tab. The mission screen offers to continue it. A save from an older version of the game can't be continued.
+- **Replays.** Any finished mission can be watched again from the end screen, at up to 16×, with a timeline to scrub. *Save replay* downloads it as a small file. Load one from the mission screen, or share a link with `?replay=<url>`.
+- **Seeds.** The end screen shows the seed. In *The Outpost* and *Mars Base*, `?seed=N` plays the same map again.
 
 ## The science
 
-This isn't an orbital-mechanics game. It's about the other half of living in space: a closed loop of power, water, air and food, with a sun that sets and a sky that doesn't stop radiation. Solar power stops at night and in dust storms. Water comes out of the ground, not from Earth. Radiation needs walls. Every building's info panel explains the real reason it exists.
+The game is about living on Mars: a closed loop of power, water, air and food, under a sun that sets and a sky that doesn't stop radiation, at real places with real climates. It's also about getting around: rovers limited by their batteries and the supplies aboard, and rockets limited by the propellant they can make.
 
-The numbers are a game economy, not a life-support model. [`docs/PHYSICS.md`](docs/PHYSICS.md) says what the game claims about Mars and what it deliberately makes up. If a claim is wrong, please [report it](https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/issues/new/choose) using the physics discrepancy template.
+The numbers are a game economy. A sol lasts two minutes, ships are small and plants work fast. The relationships are claims about Mars:
+
+- solar power stops at night and in dust storms
+- water comes out of the ground, and ice yields more than regolith
+- radiation needs mass between you and the sky
+- the Methane Plant's 4 : 1 ratio of oxygen to methane is the real chemistry
+- a hop's Δv and the rocket equation are computed, not invented
+
+Every claim the game makes has a sourced row in [`docs/PHYSICS.md`](docs/PHYSICS.md), next to every place it deliberately departs from reality. If a claim is wrong, please [report it](https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/issues/new/choose) using the physics discrepancy template.
+
+The simulation is deterministic:
+
+- A seeded generator drives all randomness, and the simulation runs on a fixed timestep.
+- Its trigonometry and exponentials are computed from basic arithmetic (`js/detmath.js`), so every browser gets the same bits.
+- Every player action is a logged command. A replay is the seed and that log, with a hash of the state each sol to catch a playback that comes out differently.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | Click a dashed tile | Open the build menu for it |
-| Click a building | Info, shortage priority, reinforce, clean, demolish; cancel a construction site |
-| Right-click / `Esc` | Close the panel, or go back to the outpost from an overlay |
+| Click a building | Info, shortage priority, reinforce, clean, demolish, rename its outpost; cancel a construction site |
+| Right-click / `Esc` | Close the panel, or leave drive mode |
 | `Space` | Pause |
 | `1` / `2` / `3` | Speed 1× / 2× / 4× (and `4`: 16×, while watching a replay) |
-| Drag the map, arrow keys or `W` `A` `S` `D` | Pan a map bigger than the screen; the minimap in the corner shows where you are, and a click on it jumps there |
+| Drag the map, arrow keys or `W` `A` `S` `D` | Pan. The minimap in the corner shows where you are, and a click on it jumps there |
 | `Home` | Back to the outpost |
-| 📦 **Order** (missions with ships) | Order supplies, crew or building kits from Earth: one ship, paid in credits. Or a relay satellite: then outposts with nobody there can be switched from anywhere |
-| `G` | The world map: Mars, the mission's sites, the night side, and ships in flight. From a ship's panel, *Pick on the map* chooses where to fly |
-| `Tab` | The sites panel: every site and outpost, and a click to look at it. A message about a place, or a crew member in the roster, can be clicked to go there too |
-| Click a rover, then **Drive…** | Plan a drive: the map previews the path to the tile under the pointer, a click picks it, and **Drive here** sets off. `Esc` leaves drive mode. **Follow** keeps the rover in view |
-| Rover panel: **Board** / **Leave**, **To Rover N** / **Bring aboard**, **+50** / **−50**, **Upgrade** | Crew in and out at the dock, or across to a rover parked alongside; load and unload supplies or materials; buy the *Robotic* upgrade. A drive the supplies aboard won't cover asks for a second click |
-| Click a Landing Pad with a ship on it | The ship's tanks and hold; **+50** / **−50** load and unload its cargo; **Fuel** / **Stop** run the pump; **Board** / **Leave** crew, **Load** / **Unload** rovers beside the pad; **Fly** to another site |
-| Oxygen Plant panel: **Air** / **Propellant** | Where its oxygen goes: the air, or the LOX tanks (in missions with pads) |
+| `Tab` | The sites panel: every site and outpost, with its time, crew and troubles. Click one to look at it. Messages about a place, and crew in the roster, can be clicked to go there |
+| `G` | The world map: the mission's sites, the night side, and ships in flight |
+| Click a rover, then **Drive…** | Plan a drive: the path to the tile under the pointer is previewed, a click picks it, and **Drive here** sets off. **Follow** keeps the rover in view |
+| Rover panel | **Board** / **Leave** crew at a dock, or move them **To Rover N** alongside; **+50** / **−50** cargo; **Survey**; **Sample** an outcrop beside it; **Upgrade** to *Robotic* |
+| Click a Landing Pad with a ship on it | The ship's tanks and hold: **+50** / **−50** cargo, **Fuel** / **Stop** the pump, **Board** / **Leave** crew, **Load** / **Unload** a rover beside the pad, and **Fly to…** another site or the station (or **Pick on the map**) |
+| Oxygen Plant: **Air** / **Propellant** | Send its oxygen to the air or to the LOX tanks |
+| Science Lab: **Analyse samples** | Turn sample analysis on or off |
+| 📦 **Order** (missions with ships) | Order supplies, crew, building kits or a relay satellite from Earth, paid in credits |
 | `H` | Help |
 | `M` | Missions |
+
+There's no sound, touch input or keyboard-only play yet.
 
 ## Development
 
 ### Requirements
 
-A browser, and any static file server. There is no build step and nothing to install. Running the tests needs Node 22 or later.
+A browser and any static file server. There's no build step and nothing to install. Running the tests needs Node 22 or later.
 
 ### Setup
 
@@ -84,15 +117,23 @@ cd mars-watneys-outpost-expeditions
 python3 -m http.server 8000     # or: npx serve
 ```
 
-Then open <http://localhost:8000/>. Opening `index.html` straight from disk mostly works, but browsers restrict `file://` pages, so serve it.
+Then open <http://localhost:8000/>. Opening `index.html` straight from disk mostly works, but browsers restrict `file://` pages, so serve it. The Python server lets the browser cache scripts, so hard-reload after editing them.
+
 ### Common tasks
 
 | Task | Command |
 | --- | --- |
 | Run locally | `python3 -m http.server 8000` |
-| Test | `npm test` |
+| Test everything | `npm test` (a few minutes, most of it the balance tests) |
+| Test one file | `node --test tests/flight.test.mjs` |
 | Lint | _none yet_ |
-| Build | _none — the repository is the site_ |
+| Build | _none: the repository is the site_ |
+
+**Debug flags**, in the URL:
+
+- `?debugsite=<site>` plays any mission at that site, or at several (`?debugsite=acidalia,ares-vallis`), with rovers and pads allowed.
+- `?debugpads` sends supply drops and crew by ship.
+- `?seed=N` sets the seed.
 
 ### Layout
 
@@ -100,50 +141,52 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from disk most
 index.html        page shell, HUD markup, script order
 style.css         HUD and panel styling
 favicon.ico       browser-tab icon (16, 32, 48 px)
-js/data.js        every balance number, terrain, buildings, events, difficulty, Watney's lines
+js/data.js        every balance number, terrain, buildings, events, ships, orders, difficulty, Watney's lines
 js/missions.js    the campaign: sites, objectives, briefings, and the intro story
-js/sites.js       the real sites: where they are, their terrain, their backgrounds
+js/sites.js       the real sites: where they are, their terrain, climate, radiation and backgrounds
 js/rng.js         the seeded random number generator
-js/detmath.js     sine and cosine from basic arithmetic, the same in every browser
+js/detmath.js     sine, cosine, arcsine and exp from basic arithmetic, the same in every browser
 js/hexmap.js      odd-r hex grid, neighbours, connectivity
-js/fog.js         fog of war: what's been discovered, and the starting area
-js/state.js       game state, build / reinforce / demolish rules
+js/fog.js         fog of war, the starting area, buried ice, discoveries
+js/state.js       game state, sites and outposts, the build / reinforce / demolish rules
 js/paths.js       pathfinding for rovers (A* over the hex grid)
-js/vehicles.js    rovers: driving, docking and charging
-js/events.js      random events and timed effects
+js/vehicles.js    rovers: driving, crew, cargo, docking, charging, surveys and samples
+js/flight.js      ships: pads, deliveries, propellant, hops, pioneer landings, the station, orders, the relay
+js/events.js      random events and timed effects, per site
 js/weather.js     Weather Stations and dust-storm forecasts
-js/simulation.js  resource flows, shortages, day/night, radiation, health, win/lose
+js/simulation.js  resource flows, shortages, local time, heating, radiation, health, win/lose
 js/commands.js    act(): every player action, checked, applied and logged; replays and their checkpoints
 js/save.js        saving and restoring a mission in progress
 js/view.js        map geometry: tile positions, picking, pan limits, chunks
-js/render.js      canvas drawing through a panning camera, chunked static layer, minimap, night overlay, crew
-js/ui.js          HUD, objectives, build panel, messages
+js/render.js      canvas drawing through a panning camera, chunked map, fog, minimap, ships, crew
+js/ui.js          HUD, objectives, build, rover and ship panels, messages, the order screen
 js/panels.js      the sites panel, and switching the view between sites and outposts
-js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress and saved game
-js/main.js        entry point, fixed-step frame loop, input, seeds
+js/worldmap.js    the world map and picking where to fly
+js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress, replays
+js/main.js        entry point, fixed-step frame loop, input, seeds, debug flags
 sprites/          building sprites (SVG)
-assets/           map backgrounds: assets/sites/ has each site's image, and full-size tiles for some
+assets/           each site's background and its full-resolution tiles, and the world map
 tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
 ```
 
 The scripts are classic `<script>` tags that share one global scope. **The order in `index.html` matters.** Tune the game in `js/data.js` and the missions in `js/missions.js`. The rest of the code shouldn't contain balance numbers.
 
-The simulation (`js/data.js` through `js/save.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests can run it under Node without a browser.
+The simulation (`js/data.js` through `js/save.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests run it under Node without a browser. The balance tests play every mission at every difficulty with a scripted bot: the winning strategy must win, and the strategy the briefing warns against must lose.
 
 ### Deployment
 
-Deploys are **off** for now. [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs only when started by hand, and GitHub Pages is switched off. When *Expeditions* is ready, it will deploy to <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> on every push to `main`. The workflow publishes only the files the game loads, and `media/` once there is one, not the docs.
+Deploys are **off** for now. [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs only when started by hand, and GitHub Pages is switched off. Once *Expeditions* is released, every push to `main` will deploy it. The workflow publishes only the files the game loads, not the docs.
 
 ## Documentation
 
-- [`docs/PHYSICS.md`](docs/PHYSICS.md) — what the simulation claims, and where it's a game.
-- [`docs/DESIGN.md`](docs/DESIGN.md) — what the game is and who it's for.
-- [`CHANGELOG.md`](CHANGELOG.md) — notable changes, including changes to the model.
-- [`CLAUDE.md`](CLAUDE.md) — conventions, for humans and for Claude Code.
+- [`docs/PHYSICS.md`](docs/PHYSICS.md): what the simulation claims, and where it's a game.
+- [`docs/DESIGN.md`](docs/DESIGN.md): what the game is and who it's for.
+- [`CHANGELOG.md`](CHANGELOG.md): notable changes, including changes to the model.
+- [`CLAUDE.md`](CLAUDE.md): conventions, for humans and for Claude Code.
 
 ## Contributing
 
-Contributions are welcome. Code, playtest feedback, art, balance and bug reports all count. See the org [contributing guide](https://github.com/astro-game-lab/.github/blob/main/CONTRIBUTING.md).
+Contributions are welcome: code, playtest feedback, art, balance and bug reports. See the org [contributing guide](https://github.com/astro-game-lab/.github/blob/main/CONTRIBUTING.md). A replay file makes a bug report exact.
 
 ## Fan work notice
 

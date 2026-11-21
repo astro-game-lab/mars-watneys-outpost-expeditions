@@ -12,8 +12,8 @@
 // from the Mars Climate Database at one season, northern spring equinox: the
 // game has no seasons. The pressure sets the site's radiation (siteRadiation).
 //
-// A tile is about 50 m across (provisional, set in step 9; rover speeds in
-// step 14 may revise it), so a 60 × 40 site is about 3.0 × 1.75 km.
+// A tile is about 50 m across (provisional; the simulation counts in tiles,
+// and only the backgrounds use metres), so a 60 × 40 site is about 3.0 × 1.75 km.
 //
 // The terrain of a site is a game model, loosely after its character:
 //   terrain      weights for the base layer (pickWeighted)
@@ -39,7 +39,7 @@
 //
 // The three landers (Pathfinder, Viking 1 and 2) are at their sites'
 // coordinates, so they belong at the middle of the map, where the starting
-// outpost is. Each is drawn about 12 tiles (600 m) away instead, out in the
+// outpost is. Each is drawn 14 or 15 tiles (700–750 m) away instead, out in the
 // fog, for a crewed rover to find: a departure in docs/PHYSICS.md.
 
 const SITE_TILE_M = 50;   // metres across a tile (provisional)
