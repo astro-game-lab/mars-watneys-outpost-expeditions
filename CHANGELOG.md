@@ -262,6 +262,10 @@ they relied on has moved.
 
 ### Fixed
 
+- *Going Home*'s briefing and tips named Okafor, but the crew member who starts retired
+  is Lindqvist. They now name Lindqvist.
+- The crew roster kept a retired crew member until their ship reached the station. It
+  now drops them as soon as the ship lifts off.
 - The mission screen listed buildings a mission doesn't offer: the Rover in chapter 1, and
   the Control Center, Landing Pad, Methane Plant and Propellant Tank everywhere. It now
   lists what the build menu offers in play.

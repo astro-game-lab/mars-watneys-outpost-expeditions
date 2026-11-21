@@ -265,7 +265,7 @@ export const STRATEGIES = {
   },
 
   "going-home": {
-    // A Methane Plant and its power, the pump on, then Okafor up to the station.
+    // A Methane Plant and its power, the pump on, then Lindqvist up to the station.
     win: [{ build: "nuclear" }, { build: "methane" }, { fuel: true }, { build: "water", prefer: ["ice"] },
       { until: (sim) => sim.hasClimbPropellant(sim.state.ships[0]) },
       { shipBoard: "retired" }, { fly: "orbit" }],
