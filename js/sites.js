@@ -125,7 +125,7 @@ const SITES = {
       { kind: "boulders", count: 1, radius: [2, 4] },
     ],
     background: "assets/sites/oxia-planum.webp",
-    backgroundTiles: { dir: "assets/sites/oxia-planum", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
+    backgroundTiles: { dir: "assets/sites/oxia-planum", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [36, 18],
     outcrops: 20,
@@ -148,7 +148,7 @@ const SITES = {
       { kind: "ridge", count: 1, radius: [4, 8] },
     ],
     background: "assets/sites/mawrth-vallis.webp",
-    backgroundTiles: { dir: "assets/sites/mawrth-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
+    backgroundTiles: { dir: "assets/sites/mawrth-vallis", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [24, 22],
     outcrops: 24,
@@ -199,7 +199,7 @@ const SITES = {
       { kind: "boulders", count: 1, radius: [2, 3] },
     ],
     background: "assets/sites/utopia.webp",
-    backgroundTiles: { dir: "assets/sites/utopia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
+    backgroundTiles: { dir: "assets/sites/utopia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [28, 24],
     outcrops: 4,
@@ -232,7 +232,7 @@ const SITES = {
     buriedIce: [{ count: 3, radius: [5, 9] }],
     orbitalIce: true,
     background: "assets/sites/arcadia.webp",
-    backgroundTiles: { dir: "assets/sites/arcadia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },   // Acidalia's for now
+    backgroundTiles: { dir: "assets/sites/arcadia", width: 6800, height: 4478, tile: 1024, bleed: 2, rows: 5, cols: 7 },
     start: [30, 20],
     landingZone: [34, 18],
     outcrops: 3,
