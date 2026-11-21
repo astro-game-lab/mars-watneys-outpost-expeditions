@@ -489,13 +489,13 @@ const MISSIONS = [
     name: "Going Home",
     lesson: "A crew member at the career dose limit stays a mouth to feed until a ship flies them up: crew rotation is a logistics job.",
     briefing: [
-      "Okafor has reached the career radiation dose limit and stopped work. NASA wants them home: the station in orbit will take them the rest of the way, if we can get them up there.",
+      "Lindqvist has reached the career radiation dose limit and stopped work. NASA wants them home: the station in orbit will take them the rest of the way, if we can get them up there.",
       "Our ship's tanks hold a fifth of what the climb needs. The rest has to be made here.",
-      "Fly Okafor up to the station before Sol 6.",
+      "Fly Lindqvist up to the station before Sol 6.",
     ],
     tips: [
       "Build a Methane Plant and the power to run it, and switch the pump on.",
-      "When the ship has enough for the climb, board Okafor and fly to the station. The station refuels the ship for its way back down.",
+      "When the ship has enough for the climb, board Lindqvist and fly to the station. The station refuels the ship for its way back down.",
     ],
     seed: 9801,
     sites: ["acidalia"],
@@ -522,7 +522,7 @@ const MISSIONS = [
       "Sell 20 samples from two sites at the station before Sol 8.",
     ],
     tips: [
-      "Drive the rover with a crew member to an outcrop (🪨) and take samples. Then park it beside the pad.",
+      "Drive the rover with a crew member to an outcrop (⛰️) and take samples. Then park it beside the pad.",
       "Load the rover into the ship, board its driver, and fly to Oxia Planum. Sample an outcrop there too.",
       "Refuel at the camp, load everything, and fly up to the station: it buys the samples.",
     ],

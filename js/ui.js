@@ -399,8 +399,13 @@ function locationText(m) {
   return m.location.kind === "outpost" ? `🏠 ${outpostById(m.location.outpost).name}` : "";
 }
 
+// Retired crew who have lifted off for the station have left Mars: the
+// simulation drops them when the ship gets there, but the roster already has.
+const onMars = (m) => !(m.retired && m.location.kind === "ship" && state.ships[m.location.ship].status === "station");
+
 function renderRoster() {
-  let shown = state.crewMembers;
+  const crew = state.crewMembers.filter(onMars);
+  let shown = crew;
   if (shown.length > ROSTER_MAX) {
     shown = [...shown].sort((a, b) => a.health - b.health || a.arrival - b.arrival).slice(0, ROSTER_MAX - 2)
       .sort((a, b) => a.arrival - b.arrival);
@@ -425,8 +430,8 @@ function renderRoster() {
       <div class="bar"><div class="fill ${level}" style="width:${m.health}%"></div><div class="lost" style="width:${100 - max}%"></div></div>
       <span class="cval">${Math.ceil(m.health)}</span>
     </div>${where ? `<div class="crew-loc">${where}</div>` : ""}`;
-  }).join("") + (shown.length < state.crewMembers.length
-    ? `<div class="crew-more">+${state.crewMembers.length - shown.length} more, all healthier</div>` : "");
+  }).join("") + (shown.length < crew.length
+    ? `<div class="crew-more">+${crew.length - shown.length} more, all healthier</div>` : "");
 }
 
 // "being built by Tanaka" or "waiting for a free crew member", for a job on a building.
@@ -602,10 +607,10 @@ function analyseControl(t) {
 function outcropNote(t) {
   const site = focusSite(), out = site.outcrops ? site.outcrops[tileIndex(site, t)] : 0;
   if (!out) return "";
-  if (out === 2) return `<div class="ocost">🪨 Outcrop: sampled.</div>`;
+  if (out === 2) return `<div class="ocost">⛰️ Outcrop: sampled.</div>`;
   const s = site.outcrops && outpostsAtOutcrop(site, t).find((o) => o.sampling && o.sampling.tile === tileIndex(site, t));
   const blocker = outpostSampleBlocker(site, t);
-  return `<div class="opt"><div class="orow"><b>🪨 Outcrop</b>` +
+  return `<div class="opt"><div class="orow"><b>⛰️ Outcrop</b>` +
     (s ? `<span class="bonus">🧪 being sampled</span>` : `<button data-act="sample-here" ${blocker ? "disabled" : ""} title="${blocker || `Take ${SAMPLE.yield} samples: ${SAMPLE.work}s of crew time`}">🧪 Take samples</button>`) +
     `</div><div class="ocost">Layered rock worth sampling. Crew at an outpost beside it can walk out; a crewed rover parked beside it can too.</div></div>`;
 }
@@ -889,7 +894,7 @@ function updateRoverLive() {
   const sampleBtn = document.querySelector('#panel button[data-act="sample"]');
   if (sampleBtn) {
     const t = outcropBeside(v);
-    const blocker = t ? sampleBlocker(v, vehicleSite(v), t) : "Park next to an outcrop (🪨)";
+    const blocker = t ? sampleBlocker(v, vehicleSite(v), t) : "Park next to an outcrop (⛰️)";
     sampleBtn.disabled = !!blocker;
     sampleBtn.title = blocker || `Take ${SAMPLE.yield} samples from the outcrop beside it: ${SAMPLE.work}s of crew time`;
   }

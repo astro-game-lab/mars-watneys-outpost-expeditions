@@ -56,3 +56,23 @@ test("every mission is on a real site, and the mission screen names it", () => {
   for (const name of new Set(Object.values(want))) assert.ok(list.includes(`<span class="msite">${name}</span>`), name);
   assert.ok(ui.$el("briefing").innerHTML.includes("📍 Chryse Planitia"));
 });
+
+test("Going Home: the briefing names the retired crew member, and the roster drops them at lift-off", () => {
+  const ui = at("going-home", 0.5);
+  const retired = ui.state.crewMembers.filter((m) => m.retired);
+  assert.equal(retired.length, 1);
+  const m = ui.missionById("going-home");
+  const others = ui.state.crewMembers.filter((x) => !x.retired && x.arrival !== 0).map((x) => x.name);
+  for (const line of [...m.briefing, ...m.tips]) for (const name of others) assert.ok(!line.includes(name), `${name} isn't the one going home: ${line}`);
+  assert.ok(m.briefing.some((line) => line.includes(retired[0].name)));
+
+  const ship = ui.state.ships[0];
+  assert.equal(ui.act({ kind: "board-ship", ship: ship.id, member: retired[0].arrival }), null);
+  ship.tanks = { ...ui.SHIPS[ship.kind].tankCap };
+  ui.updateHud();
+  assert.ok(ui.$el("roster").innerHTML.includes(retired[0].name), "aboard, still on the pad");
+  assert.equal(ui.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+  ui.updateHud();
+  assert.ok(!ui.$el("roster").innerHTML.includes(retired[0].name), "gone once the ship lifts off");
+  assert.ok(ui.$el("roster").innerHTML.includes("Watney"));
+});

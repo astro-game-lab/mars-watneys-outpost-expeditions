@@ -564,7 +564,7 @@ function drawTileDynamic(t) {
     ctx.font = `${Math.round(size * 0.45)}px system-ui`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("🪨", x, y);
+    ctx.fillText("⛰️", x, y);
     ctx.restore();
   }
   if (!t.building) return;

@@ -26,7 +26,7 @@ they relied on has moved.
   anywhere: priorities, an Oxygen Plant's output, a Lab's analysis, the pumps, a ship's
   cargo and its launch. Building, repairs and other crew jobs still need people. It also
   gives every site a short storm warning. Saves from before can't be continued.
-- Outcrops and samples. Every site has outcrops (🪨) to find, most at Mawrth Vallis and
+- Outcrops and samples. Every site has outcrops (⛰️) to find, most at Mawrth Vallis and
   Oxia Planum. A crewed rover parked beside one takes samples from it, once, and so do
   crew walking out from an outpost beside it (*Take samples* in its panel). Nothing but a
   Mine can be built over an outcrop until it's sampled. Samples
@@ -135,6 +135,8 @@ they relied on has moved.
 
 ### Changed
 
+- The HUD's *How to play* button is now *Help*, and its buttons (Help, Missions, Sites
+  and Order) sit in two columns of equal width.
 - Tiles and buildings are drawn at the original game's size again: the size *Mars:
   Watney's Outpost* fits its 11 × 8 map to the window (about 69 px a hex at 1920 × 1080,
   where it had been a fixed 34). A site keeps all its tiles, so there's more to pan. Building

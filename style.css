@@ -167,8 +167,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .obj .prog { opacity: 0.7; }
 .obj.fail { color: #f2c94c; }
 .badge { display: inline-block; padding: 0 6px; border-radius: 4px; background: #8a3b2a; font-size: 11px; font-weight: normal; }
-.hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
-.hud-buttons button { flex: 1; font-size: 12px; background: #3a2418; }
+.hud-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.hud-buttons button { min-width: 0; font-size: 12px; white-space: nowrap; background: #3a2418; }
 .hud-buttons button:hover { background: #5a3624 !important; }
 
 /* Overlays: intro, missions, end screen */
