@@ -233,12 +233,14 @@ export const STRATEGIES = {
   // ---------- Chapter 3 ----------
 
   pad: {
-    // A Control Center on the outpost's west edge, a pad beside it, then an
-    // order of materials, unloaded as soon as it lands.
-    win: [{ build: "control", toward: [24, 20] }, { build: "pad", toward: [22, 20] }, { order: { crate: 1 } }, { shipUnload: { materials: 200 } }],
+    // A Control Center on the outpost's west edge, a pad beside it, then one
+    // order of three crates and a crew member, once the Lab has earned what
+    // it costs, unloaded as soon as it lands.
+    win: [{ build: "control", toward: [24, 20] }, { build: "pad", toward: [22, 20] }, { order: { crate: 3, crew: 1 } },
+      { shipUnload: { materials: 600 } }],
     warned: {
       why: "ordering with no pad to land on",
-      moves: [{ order: { crate: 1 } }],
+      moves: [{ order: { crate: 3, crew: 1 } }],
     },
   },
 
@@ -253,10 +255,14 @@ export const STRATEGIES = {
   },
 
   "first-hop": {
-    // Materials for a Control Center and a pad, one crew member and the rover
-    // aboard, the hop, then the Control Center beside the ship and the pad under it.
-    win: [{ shipLoad: { materials: 100 } }, { shipBoard: 1 }, { loadRover: true }, { fly: "ares-vallis" },
-      { build: "control", near: "ship" }, { build: "pad", under: "ship" }],
+    // Materials for a Control Center, a pad and an outpost, supplies, one crew
+    // member and the rover aboard, the hop, the Control Center beside the
+    // ship and the pad under it (building it steps the crew member out), then
+    // a Habitat, water and power there, living off the ship's hold meanwhile.
+    win: [{ shipLoad: { materials: 250, water: 100, food: 60, oxygen: 60 } }, { shipBoard: 1 }, { loadRover: true }, { fly: "ares-vallis" },
+      { build: "control", near: "ship" }, { build: "pad", under: "ship" },
+      { build: "habitat", outpost: 1 }, { build: "solar", outpost: 1 }, { build: "battery", outpost: 1 },
+      { build: "water", outpost: 1 }, { build: "solar", outpost: 1 }],
     warned: {
       why: "a pioneer hop without the pad's materials",
       moves: [{ shipBoard: 1 }, { loadRover: true }, { fly: "ares-vallis" },
@@ -280,13 +286,23 @@ export const STRATEGIES = {
     // parks beside the pad (where the rover is docked at the outpost, so the
     // driver can step out); the rover goes into the hold, its samples with it,
     // and the driver into a seat.
+    // Each trip out starts with the rover's supplies topped up at the dock.
+    const supplies = { water: 60, food: 60, oxygen: 120 };
     const homeSamples = [{ board: 1 }, { drive: { beside: "outcrop" } }, { sample: true }, { drive: "pad" }, { leave: "all" },
       { loadRover: true }, { shipBoard: 1 }];
     return {
-      // The hop to Oxia Planum's camp, a second outcrop, the camp's tanks
-      // pumped into the ship, and up to the station with both sites' samples.
-      win: [...homeSamples, { fly: "oxia-planum" },
-        { unloadRover: true }, { shipLeave: "all" }, { board: 1 }, { drive: { beside: "outcrop" } }, { sample: true },
+      // A pioneer hop to Mawrth Vallis with a pad's materials: the Control
+      // Center beside the ship, the pad under it, a second outcrop. Then the
+      // hop to Oxia Planum's camp, a third outcrop, the camp's tanks pumped
+      // into the ship, and up to the station with three sites' samples.
+      win: [...homeSamples, { shipLoad: { materials: 100 } }, { fly: "mawrth-vallis" },
+        { build: "control", near: "ship" }, { build: "pad", under: "ship" },
+        { until: (sim) => sim.padsAt("mawrth-vallis") > 0 },   // the driver builds them before driving off
+        { unloadRover: true }, { fill: supplies }, { board: 1 }, { drive: { beside: "outcrop" } }, { sample: true },
+        { drive: "pad" }, { leave: "all" }, { loadRover: true }, { shipBoard: 1 }, { fly: "oxia-planum" },
+        { unloadRover: true }, { shipLeave: "all" }, { fill: supplies },
+        { until: (sim) => sim.state.vehicles[0].charge >= 60 },   // charged at the camp's dock: two trips have flattened it
+        { board: 1 }, { drive: { beside: "outcrop" } }, { sample: true },
         { drive: "pad" }, { leave: "all" }, { loadRover: true }, { shipBoard: 1 }, { fuel: true },
         { until: (sim) => sim.hasClimbPropellant(sim.state.ships[0]) }, { fly: "orbit" }],
       warned: {

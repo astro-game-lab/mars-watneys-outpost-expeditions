@@ -32,6 +32,9 @@ const EVENTS = {
   meteor(site) {
     const list = siteBuildings(site).filter((t) => !(t.building.construct > 0));
     const t = list[Math.floor(rand() * list.length)];
+    // Nothing finished to hit (a new outpost's first building still going up):
+    // it misses. The draw above still happens, so later draws don't move.
+    if (!t) return;
     // Damage waits for a crew member to repair it (updateWork in js/simulation.js).
     if (t.building.disabled > 0) addWork(t, "repair", state.events.durations.meteor);
     else startJob(t, "repair", state.events.durations.meteor);

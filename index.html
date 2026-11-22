@@ -23,6 +23,7 @@
 
   <div id="hud" class="box">
     <h1 id="hud-title">🚀 MARS: WATNEY'S OUTPOST – EXPEDITIONS</h1>
+    <div id="hud-place" class="hud-place" hidden></div>
     <div id="resources"></div>
     <div id="power-note" class="crit-text"></div>
     <hr>
@@ -83,7 +84,7 @@
   <div id="orders" class="overlay" hidden aria-label="Order from Earth">
     <div class="box orders-box">
       <div class="ptitle">📦 Order from Earth<button id="orders-close" class="close" title="Close" aria-label="Close">✕</button></div>
-      <p class="sub">Everything comes down in one ship, on a free Landing Pad, about a minute after you send the order. Kits go into the outpost it lands at. A relay satellite goes straight to orbit.</p>
+      <p class="sub">Everything comes down in one ship, on a free Landing Pad, shortly after you send the order: the HUD counts it down. Kits go into the outpost it lands at. A relay satellite goes straight to orbit.</p>
       <div id="orders-list"></div>
       <div id="orders-total"></div>
     </div>
@@ -104,7 +105,11 @@
       <table class="controls">
         <tr><td>Click a dashed tile</td><td>Build next to the outpost</td></tr>
         <tr><td>Click a building</td><td>Why it matters, priority in a shortage, reinforce, demolish</td></tr>
-        <tr><td>Right-click / Esc</td><td>Close the panel</td></tr>
+        <tr><td>Click a rover</td><td>Its crew, cargo and charge; <b>Drive…</b>, then click where to go</td></tr>
+        <tr><td>Click a Landing Pad</td><td>The ship on it: its cargo, crew, tanks and <b>Fly to…</b></td></tr>
+        <tr><td>Right-click / Esc</td><td>Close the panel, or stop planning a drive</td></tr>
+        <tr><td>Drag, arrows / WASD</td><td>Pan the map; Home goes back to the outpost</td></tr>
+        <tr><td>Tab / G</td><td>Sites and outposts / the world map</td></tr>
         <tr><td>Space</td><td>Pause</td></tr>
         <tr><td>1 / 2 / 3</td><td>Speed ×1 / ×2 / ×4</td></tr>
         <tr><td>H / M</td><td>This screen / missions</td></tr>
@@ -131,7 +136,7 @@
   </div>
 
   <div id="end" class="overlay" hidden>
-    <div class="box screen endbox" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="box screen endbox" role="dialog" aria-modal="true" aria-labelledby="end-title" tabindex="-1">
       <h2 id="end-title"></h2>
       <p id="end-text"></p>
       <div id="end-debrief"></div>

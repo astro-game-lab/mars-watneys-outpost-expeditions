@@ -16,7 +16,7 @@ they relied on has moved.
 - Chapter 3, *Flying*: five missions about ships. *Pad* (a Landing Pad, an order from
   Earth, unloading), *Fill It Up* (making a ship's propellant on Mars), *First Hop* (a
   pioneer landing at Ares Vallis), *Going Home* (flying a retired crew member up to the
-  station) and *Sample Return* (samples from two sites, sold at the station). Then *Mars
+  station) and *Sample Return* (samples from three sites, sold at the station). Then *Mars
   Base*, the sandbox: Acidalia and three to five other sites chosen by the seed, one of
   them far, everything unlocked, and evacuation as a way out. Watney has tips for tanks
   boiling off and a retired crew member waiting for a ride, and the debrief names a ship
@@ -135,6 +135,15 @@ they relied on has moved.
 
 ### Changed
 
+- Chapter 3's three quick missions ask for more. *Pad*: 600 materials and a new crew
+  member, more than the starting credits buy. *First Hop*: the crew stay at Ares Vallis,
+  living off the ship's hold until Sol 3. *Sample Return*: samples from three sites,
+  Mawrth Vallis by a pioneer landing, before Sol 6.
+- The HUD names the outpost or rover it's showing on a line of its own, under the site.
+- The intro's controls list rovers, ships, panning, the sites panel and the world map.
+- Dashed build outlines and tile edges have a dark underlay, so they show on busy ground.
+- Closing a replay of the mission just won opens the next one on the mission screen.
+- The order screen warns when there's no Landing Pad ready for the ship to land on.
 - The README describes *Expeditions* as it is: the sites, rovers, outposts, ships and
   propellant, the four chapters, saving and replays, every control, and the debug flags.
 - `docs/PHYSICS.md` is swept for release. Status and Conventions cover the game mass unit,
@@ -271,6 +280,28 @@ they relied on has moved.
 
 ### Fixed
 
+- A micrometeorite striking a site whose only outpost had nothing finished yet (a
+  Control Center going up after a pioneer landing) crashed the game. It now misses.
+- A starting outpost or camp listing more than seven buildings silently lost the rest:
+  *Sample Return*'s Science Lab and second Propellant Tank never appeared, and *Going
+  Home*'s list named three buildings it never had. Every listed building is placed now,
+  on a second ring round the first; *Going Home* lists the seven it has always had.
+- The sites panel called a site with a ship and its crew on the ground "Not yet reached"
+  after a pioneer landing, and counted none of its crew.
+- The intro opened scrolled down, hiding its title, on a window shorter than the screen.
+- Pressing Space (pause) as a mission ended restarted it at once: the end screen focused
+  *Retry*. The dialog takes focus now, and Tab reaches its buttons.
+- Messages about a place said "Show me" but couldn't be clicked: the click went through
+  to the map. They take the click now, and go to the place.
+- A ship holding in orbit said "no free pad" even when a pad was free and its Control
+  Center had no power. The HUD gives the real reason: no Landing Pad, no free pad, or no
+  working Control Center.
+- Clicking the setting already chosen on a Lab's *Analyse samples* or an Oxygen Plant's
+  *Air / Propellant* got a red "Already off" from Watney. It does nothing now.
+- On the world map, a site's label could cover another site's marker.
+- Watney opened every mission with "I'm alone on Mars", even with a crew; *Field Trip*'s
+  tip still called loading a crew job; and the order screen and *Pad*'s tip said a ship
+  lands "about a minute" after an order.
 - *Going Home*'s briefing and tips named Okafor, but the crew member who starts retired
   is Lindqvist. They now name Lindqvist.
 - The crew roster kept a retired crew member until their ship reached the station. It

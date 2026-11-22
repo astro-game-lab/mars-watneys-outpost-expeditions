@@ -76,3 +76,19 @@ test("Going Home: the briefing names the retired crew member, and the roster dro
   assert.ok(!ui.$el("roster").innerHTML.includes(retired[0].name), "gone once the ship lifts off");
   assert.ok(ui.$el("roster").innerHTML.includes("Watney"));
 });
+
+test("a ship with nowhere to land says why: no pad, a Control Center not working, or every pad taken", () => {
+  const ui = at("pad", 0.5);
+  assert.equal(ui.noLandingReason(), "no Landing Pad");
+  ui.placeStartPad(home(ui).outpost);
+  const cc = home(ui).site.tiles.find((t) => t.building && t.building.type === "control");
+  cc.building.disabled = 5;   // a micrometeorite: no guidance until it's repaired
+  ui.refreshFlows(home(ui).outpost);
+  assert.equal(ui.noLandingReason(), "no working Control Center");
+  cc.building.disabled = 0;
+  ui.refreshFlows(home(ui).outpost);
+  const pad = home(ui).site.tiles.find((t) => t.building && t.building.type === "pad");
+  ui.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: ui.tileIndex(home(ui).site, pad), cargo: {}, crew: [],
+    tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: 0 });
+  assert.equal(ui.noLandingReason(), "no free pad");
+});

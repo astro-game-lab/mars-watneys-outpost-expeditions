@@ -33,7 +33,8 @@ function newGame(missionId, seed) {
   if (DEBUG_PADS) Object.assign(debug, { pads: true, deliveries: "pad" });
   createState({ ...mission, ...debug }, seed, chosenDifficulty(mission.id));
   resetView();
-  say(WATNEY_LINES.start, "good");
+  const n = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"][state.crew] || String(state.crew);
+  say(state.crew > 1 ? WATNEY_LINES.startCrew.replace("{n}", n) : WATNEY_LINES.start, "good");
   updateHud();
 }
 

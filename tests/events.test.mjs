@@ -69,6 +69,19 @@ test("a micrometeorite hits a finished building, never a construction site", () 
   assert.ok(state.sites[0].tiles.some((t) => t.building && t.building.disabled > 0));
 });
 
+test("a micrometeorite at a site whose only building is still going up misses, and draws as before", () => {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("the-outpost"), sites: ["acidalia", "mawrth-vallis"], events: null }, 1, "normal");
+  const away = addOutpost(sim, [[30, 20, "control"]], {}, 1);
+  const t = sim.buildings(away)[0];
+  t.building.construct = 9;   // founded a moment ago: the Control Center is a construction site
+  const rng = sim.rngState(sim.state.rng);
+  assert.doesNotThrow(() => sim.EVENTS.meteor(1));
+  assert.equal(t.building.disabled, 0);
+  const one = sim.rngFrom(rng); sim.rngNext(one);
+  assert.equal(sim.rngState(sim.state.rng), sim.rngState(one), "exactly one draw, as a hit takes");
+});
+
 test("a supply drop adds the mission's supplies to storage, but not to credits earned", () => {
   const sim = calm();
   const before = stores(sim);

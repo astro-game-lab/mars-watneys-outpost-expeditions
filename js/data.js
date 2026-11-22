@@ -731,6 +731,7 @@ const TIPS = [
 // Watney's lines, keyed by trigger
 const WATNEY_LINES = {
   start: "Okay. I'm alone on Mars. Let's science the heck out of this.",
+  startCrew: "Okay. There are {n} of us on Mars now. Let's science the heck out of this.",
   lowPower: "We're going to need more power.",
   noPower: "Batteries are dead. We're living on whatever the generators make right now, critical stuff first. Not great.",
   lowWater: "Water reserves are getting low.",

@@ -523,7 +523,13 @@ function reinforce(site, t) {
 // regolith. The centre gets the first type, so a Lab placed later touches it.
 function placeStartingOutpost(site, outpost, types, at = [Math.floor(site.cols / 2) - 1, Math.floor(site.rows / 2)]) {
   const center = tileAt(site, at[0], at[1]);
-  const cluster = [center, ...neighbors(site, center)].slice(0, types.length);
+  // The centre and its ring of six, then, for a longer list, the next ring
+  // out, in tile order: every building listed is placed, none dropped.
+  const ring1 = neighbors(site, center);
+  const ring2 = types.length > 7
+    ? site.tiles.filter((t) => hexDistance(t, center) === 2).sort((a, b) => tileIndex(site, a) - tileIndex(site, b)) : [];
+  const cluster = [center, ...ring1, ...ring2].slice(0, types.length);
+  if (cluster.length < types.length) throw new Error(`No room for ${types.length} starting buildings`);
   cluster.forEach((t, i) => {
     t.terrain = "regolith";
     t.building = makeBuilding(types[i]);

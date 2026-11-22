@@ -56,6 +56,18 @@ test("while a replay is on screen, commands are refused; starting a mission leav
   assert.equal(ui.act({ kind: "build", site: 0, tile: t, type: "solar" }), null);
 });
 
+test("closing a replay of the run just won offers the next mission; any other replay, its own", () => {
+  const ui = page();
+  ui.run(`progress.last = "first-night"; recordWin("first-night", "normal");`);
+  ui.watchReplay(ui.readReplay(firstNightReplay()));
+  ui.stopReplay();
+  assert.equal(ui.run("shownMission"), "ice-line", "the next mission, as Next mission would");
+  ui.run(`progress.last = "thin-air";`);
+  ui.watchReplay(ui.readReplay(firstNightReplay()));
+  ui.stopReplay();
+  assert.equal(ui.run("shownMission"), "first-night", "a replay loaded from a file stays on its mission");
+});
+
 test("a jump along the timeline is clamped to the replay", () => {
   const ui = page();
   const file = firstNightReplay();

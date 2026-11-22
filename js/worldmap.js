@@ -105,14 +105,19 @@ function drawWorldMap() {
   // The sites: filled once there's an outpost, hollow before. Each label goes
   // where it fits: right of its marker, else left, else a line above or below.
   const from = worldmap.ship === null ? null : state.ships[worldmap.ship];
-  const placed = [];
+  // Every marker is placed before any label, so no label covers another site.
+  const placed = wmSites().map(({ site }) => {
+    const p = wmXY(SITES[site.id].lat_deg, SITES[site.id].lon_deg, w, h);
+    return { x: p.x - 8, y: p.y - 8, w: 16, h: 16 };
+  });
   c.font = "bold 12px system-ui";
   const labelAt = (p, text) => {
     const tw = c.measureText(text).width, th = 14;
     for (const [dx, dy] of [[10, 0], [-10 - tw, 0], [10, -14], [10, 14], [-10 - tw, -14], [-10 - tw, 14]]) {
       const box = { x: p.x + dx, y: p.y + dy - th / 2, w: tw, h: th };
+      const own = (b) => b.x === p.x - 8 && b.y === p.y - 8;
       if (box.x < 2 || box.x + tw > w - 2) continue;
-      if (placed.some((b) => box.x < b.x + b.w && b.x < box.x + box.w && box.y < b.y + b.h && b.y < box.y + box.h)) continue;
+      if (placed.some((b) => !own(b) && box.x < b.x + b.w && b.x < box.x + box.w && box.y < b.y + b.h && b.y < box.y + box.h)) continue;
       placed.push(box);
       return { x: box.x, y: p.y + dy };
     }

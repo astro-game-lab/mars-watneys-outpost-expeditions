@@ -94,12 +94,16 @@ function siteSummary(i) {
   const site = state.sites[i];
   const outposts = liveOutposts().filter((o) => o.site === i);
   const rovers = state.vehicles.filter((v) => v.site === i);
-  const crew = outposts.reduce((n, o) => n + crewAt(o).length, 0) + rovers.reduce((n, v) => n + crewIn(v).length, 0);
+  // A landed ship counts too: after a pioneer landing its crew are the only
+  // people at the site until they found an outpost.
+  const ships = state.ships.filter((sh) => sh.site === i && sh.status === "landed");
+  const crew = outposts.reduce((n, o) => n + crewAt(o).length, 0) + rovers.reduce((n, v) => n + crewIn(v).length, 0)
+    + ships.reduce((n, sh) => n + crewAboardShip(sh).length, 0);
   const t = localSolTime(site);
   const storm = hasEffect(site, "dust") ? "storm" : forecast(site) !== null ? "forecast" : null;
   return {
     name: siteName(site),
-    reached: outposts.length > 0 || rovers.length > 0,
+    reached: outposts.length > 0 || rovers.length > 0 || ships.length > 0,
     time: `${dayPhase(t).split(" ")[0]} ${clockText(t)}`,
     crew,
     explored: Math.round(exploredShare(site) * 100),

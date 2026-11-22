@@ -106,7 +106,10 @@ function showIntro() {
   $("intro-story").innerHTML = STORY.map((p) => `<p>${p}</p>`).join("");
   $("intro-go").textContent = inMission ? "Back to the outpost" : "Choose a mission";
   $("intro").hidden = false;
-  $("intro-go").focus();
+  // Focus the button for Enter, but start the screen at its top: focusing would
+  // scroll a box taller than the window down to the button.
+  $("intro-go").focus({ preventScroll: true });
+  $("intro").querySelector(".screen").scrollTop = 0;
 }
 
 function closeIntro() {
@@ -249,7 +252,7 @@ $("missions").addEventListener("click", (e) => {
   if (btn.dataset.mission) {
     shownMission = btn.dataset.mission;
     renderMissions();
-    $("begin").focus();
+    $("begin").focus({ preventScroll: true });
   } else if (btn.dataset.tips) {
     progress.tips = !progress.tips;
     saveProgress();
@@ -364,7 +367,7 @@ function lossDebrief(cause) {
       : `${lost.name} was out in a rover. Pack supplies for the whole trip, there and back, with a margin: the rover panel says how long they'll last.`);
   }
   if (dosed && dosed.dose > 0.25 * DOSE_LIMIT) {
-    hints.push(`${lost.name}'s radiation dose had already cut their maximum health to ${Math.round(maxHealth(dosed))}. The most exposed crew are the most fragile.`);
+    hints.push(`Radiation dose had already cut ${lost.name}'s maximum health to ${Math.round(maxHealth(dosed))}. The most exposed crew are the most fragile.`);
   }
   return {
     text: `${who}. Most of the harm came from ${what}` +
@@ -411,7 +414,10 @@ function endGame(result, cause) {
   const next = win && i < MISSIONS.length - 1 ? MISSIONS[i + 1] : null;
   $("end-next").hidden = !next;
   $("end").hidden = false;
-  (next ? $("end-next") : $("end-retry")).focus();
+  // The dialog takes focus, not a button: the end screen appears on its own,
+  // often mid-keypress, and Space (pause) on a focused Retry would restart the
+  // mission at once. Tab reaches the buttons.
+  $("end").querySelector(".endbox").focus({ preventScroll: true });
 }
 
 $("end-retry").addEventListener("click", () => beginMission(state.mission.id, state.seed));
@@ -450,9 +456,15 @@ function watchReplay(replay) {
 
 // Back to the game: the replay goes, and the mission screen comes back.
 function stopReplay() {
+  // A replay of the run just finished hands on to the next mission, as the end
+  // screen's Next mission would, once it's unlocked. Any other replay goes back
+  // to its own mission.
+  const i = missionIndex(state.mission.id);
+  const next = state.mission.id === progress.last && i + 1 < MISSIONS.length && missionUnlocked(i + 1)
+    ? MISSIONS[i + 1].id : state.mission.id;
   leaveReplay();
   newGame(progress.last);   // the backdrop behind the mission screen
-  showMissions();
+  showMissions(next);
 }
 
 function leaveReplay() {

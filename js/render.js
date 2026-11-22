@@ -314,17 +314,27 @@ function drawTileStatic(c, t, x, y, hint, fogged) {
   c.fillStyle = TERRAIN[t.terrain].color;
   c.fill();
   c.globalAlpha = 1;
+  // A dark line under the light one keeps the edges readable on busy ground
+  // (Ares Vallis's boulders), as the dashes below are.
+  c.lineWidth = 2;
+  c.strokeStyle = "rgba(0, 0, 0, 0.18)";
+  c.stroke();
   c.lineWidth = 1;
   c.strokeStyle = "rgba(255, 235, 220, 0.35)";
   c.stroke();
 
-  // Show where the outpost can expand
+  // Show where the outpost can expand: light dashes on a dark underlay.
   if (hint) {
     hexPath(x, y, size * 0.85, c);
+    c.lineWidth = 3;
+    c.strokeStyle = "rgba(0, 0, 0, 0.35)";
+    c.stroke();
     c.setLineDash([4, 4]);
-    c.strokeStyle = "rgba(160, 255, 190, 0.45)";
+    c.lineWidth = 1.5;
+    c.strokeStyle = "rgba(170, 255, 200, 0.75)";
     c.stroke();
     c.setLineDash([]);
+    c.lineWidth = 1;
   }
 
   if (t.building) {

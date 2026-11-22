@@ -350,8 +350,10 @@ function tryMove(sim, move) {
   }
   if (move.build) {
     if (move.near !== "rover" && !sim.canAfford(outpostFor(sim, move), move.build) && !(outpostFor(sim, move).kits[move.build] > 0)) return false;
-    const t = chooseTile(sim, site, move);
-    return !!t && sim.act({ kind: "build", ...at(t), type: move.build }) === null;
+    // An outpost named by the move may be at another site (a pioneer's).
+    const bs = move.outpost !== undefined ? state.sites[outpostFor(sim, move).site] : site;
+    const t = chooseTile(sim, bs, move);
+    return !!t && sim.act({ kind: "build", site: state.sites.indexOf(bs), tile: sim.tileIndex(bs, t), type: move.build }) === null;
   }
   if (move.clean) {
     for (const t of site.tiles) if (t.building && t.building.type === move.clean) sim.act({ kind: "clean", ...at(t) });

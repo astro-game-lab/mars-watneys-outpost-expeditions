@@ -29,6 +29,20 @@ test("the panel sums up each site: reached or not, its local time, crew and shar
   assert.match(ui.siteEntryHtml(1, utopia), /Not yet reached/);
 });
 
+test("a site with only a landed ship and its crew is reached, and counts them", () => {
+  const ui = twoSites();
+  const away = ui.state.sites[1];
+  const zone = ui.landingZoneTile(away);
+  ui.state.ships.push({ id: 0, kind: "cargo", site: 1, pad: ui.tileIndex(away, zone), cargo: {}, crew: [],
+    tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: 0, pioneer: true });
+  ui.state.crewMembers[0].location = { kind: "ship", ship: 0 };
+  const s = ui.siteSummary(1);
+  assert.equal(s.reached, true);
+  assert.equal(s.crew, 1);
+  assert.doesNotMatch(ui.siteEntryHtml(1, s), /Not yet reached/);
+  assert.equal(ui.siteSummary(0).crew, 0, "the crew member isn't counted at home too");
+});
+
 test("an outpost's worst store shows when it's running short", () => {
   const ui = twoSites();
   const home = ui.state.outposts[0];

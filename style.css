@@ -24,6 +24,7 @@ canvas {
 }
 
 h1 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.5px; }
+.hud-place { margin: -4px 0 8px; font-size: 12px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 hr { border: 0; border-top: 1px solid rgba(255, 200, 160, 0.2); margin: 8px 0; }
 button {
   font: inherit;
@@ -255,6 +256,7 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .close[hidden] { display: none; }
 
 .endbox { width: min(520px, 100%); }
+.endbox:focus { outline: none; }
 .endbox h2 { text-align: center; }
 #end-text { font-size: 15px; }
 .unlock { color: #f2c94c; font-weight: bold; }
@@ -290,7 +292,7 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .site-outpost { font-size: 12px; padding: 2px 4px; border-radius: 4px; }
 .site-outpost:hover, .site-entry:hover { background: rgba(255, 255, 255, 0.08); }
 .site-outpost.focus { color: #ffd27a; }
-.msg.where { cursor: pointer; }
+.msg.where { cursor: pointer; pointer-events: auto; }   /* the log is click-through; a message about a place is not */
 .msg .place { color: #ffd27a; }
 .crew-row { cursor: pointer; }
 .view-only { margin: 6px 0; padding: 4px 6px; border-radius: 4px; background: rgba(90, 160, 255, 0.18); font-size: 12px; }

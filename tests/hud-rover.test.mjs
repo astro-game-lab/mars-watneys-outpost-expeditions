@@ -24,7 +24,7 @@ function world() {
   return { sim, site, v, home: outpost, away, park };
 }
 
-const title = (sim) => sim.$el("hud-title").textContent;
+const title = (sim) => `${sim.$el("hud-title").textContent} · ${sim.$el("hud-place").textContent}`;
 // The water row as the HUD shows it now.
 const water = (sim) => sim.run(`ui.hudRover === null ? hudRow(focusOutpost(), "water").value : hudRoverRow(state.vehicles[ui.hudRover], "water").value`);
 

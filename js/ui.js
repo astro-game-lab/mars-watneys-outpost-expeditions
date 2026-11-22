@@ -259,6 +259,14 @@ function roverPowerRate(v) {
   return rate > 0 && v.charge >= ROVER.battery - 1e-9 ? 0 : rate;
 }
 
+// Why a ship from Earth has nowhere to land: no pad at all, every pad taken,
+// or free pads whose Control Center isn't working (unpowered, damaged or unfinished).
+function noLandingReason() {
+  const withFree = liveOutposts().filter((o) => freePads(o).length);
+  if (withFree.length) return "no working Control Center";
+  return liveOutposts().some((o) => buildings(o).some((t) => BUILDINGS[t.building.type].pad)) ? "no free pad" : "no Landing Pad";
+}
+
 // Ships on their way, for the HUD: "🚀 Supply ship lands in 12 s".
 function shipsHudText() {
   return state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
@@ -266,8 +274,8 @@ function shipsHudText() {
     if (s.status === "hop") return `🚀 ${shipName(s)} to ${siteLabel(s.site)}, lands in ${left} s`;
     if (s.status === "station") return `🛰️ ${shipName(s)} at the station, back in ${left} s`;
     const name = s.label[0].toUpperCase() + s.label.slice(1);
-    return s.status === "inbound" ? `🚀 ${name} lands in ${left} s${s.pad === null ? ` <span class="warn-text">· no free pad</span>` : ""}`
-      : `🛰️ <span class="warn-text">${name} holding in orbit: no free pad, ${left} s left</span>`;
+    return s.status === "inbound" ? `🚀 ${name} lands in ${left} s${s.pad === null ? ` <span class="warn-text">· ${noLandingReason()}</span>` : ""}`
+      : `🛰️ <span class="warn-text">${name} holding in orbit: ${noLandingReason()}, ${left} s left</span>`;
   }).join("<br>");
 }
 
@@ -304,8 +312,12 @@ function updateHud() {
   const rover = ui.hudRover === null ? null : state.vehicles[ui.hudRover];
   // The title names the site on screen; a mission's own map is just Mars.
   const site = focusSite();
-  $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase() +
-    (rover ? ` · ${roverName(rover)}` : liveOutposts().length > 1 || o.site !== ui.site ? ` · ${o.name}` : "");
+  $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase();
+  // The outpost or rover the stores are for, on a line of its own, so a long
+  // name never wraps the site's.
+  const place = rover ? `🚙 ${state.vehicles.length > 1 ? roverName(rover) : "Rover"}` : liveOutposts().length > 1 || o.site !== ui.site ? `🏠 ${o.name}` : "";
+  $("hud-place").textContent = place;
+  $("hud-place").hidden = !place;
   for (const r of RESOURCES) {
     const row = $(`res-${r.key}`);
     row.hidden = PROPELLANT.includes(r.key) && !propellantShown(rover, o);
@@ -1087,6 +1099,12 @@ $("panel").addEventListener("click", (e) => {
   const site = focusSite();
   const where = { site: state.sites.indexOf(site), tile: tileIndex(site, t) };
   if (action.startsWith("ship-")) return shipAction(btn);
+  // A switch's current setting, clicked again, does nothing: no command, no
+  // "Already off" from Watney.
+  const b = t.building, key = btn.dataset.key;
+  if (b && ((action === "priority" && b.priority === key)
+    || (action === "output" && (b.output || BUILDINGS[b.type].outputs?.[0]) === key)
+    || (action === "analyse" && !!b.analyse === (key === "on")))) return;
   const command =
     action === "build" ? { kind: "build", ...where, type: btn.dataset.key }
     : action === "priority" ? { kind: "priority", ...where, to: btn.dataset.key }
@@ -1285,7 +1303,11 @@ function renderOrders() {
   const t = orderTotals(picked), blocker = orderBlocker(picked);
   $("orders-total").innerHTML = `<div class="kv"><span>Total</span><span>💰 ${t.credits} of ${fmt(state.credits)} · mass ${fmt(t.mass)} / ${SHIPS.cargo.hold} · seats ${t.crew} / ${SHIPS.cargo.seats}</span></div>` +
     `<div class="actions"><button id="orders-send" ${blocker ? "disabled" : ""} title="${blocker || "Pay, and send the order"}">Send the order</button></div>` +
-    (blocker && Object.keys(picked).length ? `<div class="ocost warn-text">${blocker}</div>` : "");
+    (blocker && Object.keys(picked).length ? `<div class="ocost warn-text">${blocker}</div>` : "") +
+    // Not a refusal (a pad may be ready by the time it arrives), but say so:
+    // with nowhere to land, the ship holds in orbit, then goes home with it all.
+    (!landingOutposts().length && Object.keys(picked).some((k) => !ORDERS[k].relay)
+      ? `<div class="ocost warn-text">No free Landing Pad with a working Control Center yet. If there still isn't one when the ship arrives, it holds in orbit for ${HOLD_SOLS === 1 ? "a sol" : `${HOLD_SOLS} sols`}, then goes home with the order.</div>` : "");
 }
 
 $("btn-order").addEventListener("click", openOrders);
@@ -1301,7 +1323,7 @@ $("orders").addEventListener("click", (e) => {
   const items = Object.fromEntries(Object.entries(ui.order).filter(([, n]) => n > 0));
   const refused = act({ kind: "order", items });
   if (refused) return say(refused, "bad");
-  say("Order sent. It'll come down on a free pad in about a minute.", "good");
+  say(`Order sent. It'll come down on a free pad in ${ORDER_TRANSIT} s.`, "good");
   ui.order = {};
   $("orders").hidden = true;
   updateHud();

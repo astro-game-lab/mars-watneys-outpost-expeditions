@@ -125,11 +125,11 @@ Five missions teach ships, then the sandbox puts it all together (`tests/strateg
 
 | Mission | Site | Teaches | Win | Warned against |
 | --- | --- | --- | --- | --- |
-| *Pad* | Acidalia | A Control Center and a pad; ordering from Earth; unloading | 200 units unloaded from a ship before Sol 3 | Ordering with no pad to land on |
+| *Pad* | Acidalia | A Control Center and a pad; ordering from Earth; unloading | 600 units unloaded from a ship, and a crew member landed, before Sol 3 | Ordering with no pad to land on |
 | *Fill It Up* | Acidalia, a ship on a pad | The Methane Plant, its water and power, the pump | The ship fuelled for the climb to the station before Sol 6 | A plant with no water of its own: it drinks the crew's |
-| *First Hop* | Acidalia, then Ares Vallis | A pioneer landing, and the pad under it | A pad at Ares Vallis before Sol 4 | A hop without the pad's materials: stranded |
+| *First Hop* | Acidalia, then Ares Vallis | A pioneer landing, and the pad under it | A pad at Ares Vallis, and crewed outposts there and at home, still going at Sol 3 (deadline Sol 4) | A hop without the pad's materials: stranded |
 | *Going Home* | Acidalia, one crew member retired | Crew rotation through the station | The retired member flown up before Sol 6 | No Methane Plant: not enough propellant for the climb |
-| *Sample Return* | Ares Vallis, a camp at Oxia Planum | Samples, a hop, the station | 20 samples from two sites sold before Sol 8 | Samples from one site only |
+| *Sample Return* | Ares Vallis, a camp at Oxia Planum, Mawrth Vallis | Samples, hops, a pioneer landing, the station | 30 samples from three sites sold before Sol 6 | Samples from one site only |
 | *Mars Base* | Acidalia and 3–5 sites by seed | Everything | Sol 8 and 4 000 credits; evacuation ends it early | Power and science, but no water or food |
 
 *Going Home* and *Sample Return* changed from the plan when launch windows and Earth flights gave way to the station (step 23), and *Fill It Up*'s warned-against strategy changed because a pump running while the plant works fills the ship with no Propellant Tank at all, which is honest: Mars Direct's plant filled its ship directly.
