@@ -18,8 +18,10 @@ function passable(site, t, opts = {}) {
   if (!isDiscovered(site, t)) return opts.fog === "assume";
   if (t.terrain === "rocky" || t.terrain === "impassable") return false;
   if (t.building && !BUILDINGS[t.building.type].rovable) return false;
-  const ship = shipOn(site, t);
-  if (ship && ship.status === "landed") return false;   // a ship stands there, on its pad or bare ground
+  // A ship stands there, on its pad or bare ground, or is bound for the pad:
+  // coming down, hopping in, or away at the station. A pad is reserved only
+  // while no rover is on it (freePads()), so none is there when it lands.
+  if (shipOn(site, t)) return false;
   const v = vehicleOn(site, t);
   return !v || v === opts.self;
 }

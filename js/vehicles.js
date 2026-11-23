@@ -382,13 +382,14 @@ function planRoute(v, site, t) {
   if (!crewIn(v).length && !v.autonomous) return fail("Nobody aboard to drive: board a crew member, or give it the Robotic upgrade");
   const opts = routeOpts(v);
   if (!isDiscovered(site, t) && opts.fog === "block") return fail("A robotic rover can't drive into unexplored ground");
+  const ship = shipOn(site, t);
+  if (ship) return fail(ship.status === "landed" ? "A ship is standing there" : "A ship is coming down there: park beside the pad");
   if (!passable(site, t, opts)) {
     return fail(vehicleOn(site, t) ? "Another rover is parked there"
       : t.building ? "A rover can't drive into a building"
       : t.terrain === "rocky" ? "Boulders: a rover can't cross rocky ground"
       : "Impassable ground");
   }
-  if (shipOn(site, t)) return fail("A ship is coming down there: park beside the pad");   // a landed one isn't passable
   const path = findPath(site, vehicleTile(v), t, opts);
   if (!path) return fail("No known path: rocky ground and buildings block every way there");
   plan.path = path;

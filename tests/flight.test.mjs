@@ -167,6 +167,30 @@ test("a rover can't be sent to stop on a pad a ship is coming down on", () => {
   const ship = sim.scheduleDelivery({ cargo: { materials: 50 } }, 10);
   assert.equal(ship.pad, sim.tileIndex(site, spot));
   assert.equal(sim.routeBlocker(v, site, spot), "A ship is coming down there: park beside the pad");
+  assert.equal(sim.passable(site, spot, { fog: "block" }), false, "nor cross it, so it can't be stopped or run flat on it");
+});
+
+test("a rover already driving across a pad stops short when a ship reserves it", () => {
+  const { sim, site, spot } = padReady();
+  const s = sim.state.sites.indexOf(site);
+  // Two free tiles beside the pad whose shortest way runs across it.
+  const free = sim.neighbors(site, spot).filter((t) => !t.building && !sim.vehicleOn(site, t) && t.terrain !== "impassable" && t.terrain !== "rocky");
+  const v = sim.makeVehicle(s, sim.tileIndex(site, free[0]));
+  v.autonomous = true;
+  let before = null, after = null;
+  for (const a of free) for (const b of free) {
+    if (before || sim.hexDistance(a, b) !== 2) continue;
+    v.tile = sim.tileIndex(site, a);
+    const plan = sim.planRoute(v, site, b);
+    if (plan.path && plan.path.includes(sim.tileIndex(site, spot))) [before, after] = [a, b];
+  }
+  assert.ok(before, "a way across the pad");
+  v.tile = sim.tileIndex(site, before);
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: s, tile: sim.tileIndex(site, after) }), null);
+  sim.scheduleDelivery({ cargo: { materials: 50 } }, 30);
+  steps(sim, 200);
+  assert.equal(v.tile, sim.tileIndex(site, before), "stopped before the pad");
+  assert.equal(v.route, null);
 });
 
 test("a landed ship's hold counts as its outpost's stores, drawn on after the rovers'", () => {
