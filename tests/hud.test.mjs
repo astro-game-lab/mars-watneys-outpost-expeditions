@@ -95,3 +95,12 @@ test("a ship with nowhere to land says why: no pad, a Control Center not working
     tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: 0 });
   assert.equal(ui.noLandingReason(), "no free pad");
 });
+
+test("rates never read −0.0/s: a slow drain shows two decimals, nothing shows +0.0", () => {
+  const ui = loadUi();
+  assert.equal(ui.fmtRate(-0.03), "−0.03/s");
+  assert.equal(ui.fmtRate(-0.001), "+0.0/s");
+  assert.equal(ui.fmtRate(0), "+0.0/s");
+  assert.equal(ui.fmtRate(-1.25), "−1.3/s");
+  assert.equal(ui.fmtRate(2.04), "+2.0/s");
+});

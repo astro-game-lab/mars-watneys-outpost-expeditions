@@ -58,7 +58,11 @@ function followRover() {
 const fmt = (n) => Math.floor(n).toLocaleString();
 // Temperatures are kelvin in the simulation; shown as °C with a true minus sign.
 const fmtC = (k) => { const c = Math.round(k - 273.15); return `${c < 0 ? "−" : ""}${Math.abs(c)} °C`; };
-const fmtRate = (r) => (r >= 0 ? "+" : "−") + Math.abs(r).toFixed(1) + "/s";
+// A rate, signed by what it shows: a slow drain gets two decimals (−0.03/s)
+// rather than reading "−0.0/s", and one that rounds to nothing is "+0.0/s".
+const rateDigits = (r) => (Math.abs(r) >= 0.005 && Math.abs(r) < 0.05 ? 2 : 1);
+const rateShown = (r) => Number(r.toFixed(rateDigits(r)));
+const fmtRate = (r) => (rateShown(r) >= 0 ? "+" : "−") + Math.abs(rateShown(r)).toFixed(rateDigits(r)) + "/s";
 const fmtList = (obj, perSec) => Object.entries(obj)
   .map(([k, v]) => `${ICON[k]} ${perSec ? v + "/s" : v}`).join("  ") || "—";
 
@@ -333,7 +337,7 @@ function updateHud() {
     row.querySelector(".rval").textContent = value;
     const rr = row.querySelector(".rrate");
     rr.textContent = fmtRate(rate);
-    rr.className = `rrate ${rate < -0.001 ? "neg" : "pos"}`;
+    rr.className = `rrate ${rateShown(rate) < 0 ? "neg" : "pos"}`;
     row.querySelector(".rleft").textContent = left;
   }
 
