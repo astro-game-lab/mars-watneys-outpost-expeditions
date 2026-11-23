@@ -325,7 +325,12 @@ function updateHud() {
   $("hud-title").textContent = `🚀 ${Object.hasOwn(SITES, site.id) ? SITES[site.id].name : "Mars"}`.toUpperCase();
   // The outpost or rover the stores are for, on a line of its own, so a long
   // name never wraps the site's.
-  const place = rover ? `🚙 ${state.vehicles.length > 1 ? roverName(rover) : "Rover"}` : liveOutposts().length > 1 || o.site !== ui.site ? `🏠 ${o.name}` : "";
+  // Stores from another site than the one on screen (a site with no outpost
+  // yet shows the focused one's) say where they are.
+  const s = state.sites.indexOf(site), from = rover ? rover.site : o.site;
+  const where = from !== null && from !== s ? `, at ${siteLabel(from)}` : "";
+  const place = rover ? `🚙 ${state.vehicles.length > 1 ? roverName(rover) : "Rover"}${where}`
+    : liveOutposts().length > 1 || o.site !== s ? `🏠 ${o.name}${where}` : "";
   $("hud-place").textContent = place;
   $("hud-place").hidden = !place;
   for (const r of RESOURCES) {

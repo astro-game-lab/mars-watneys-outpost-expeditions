@@ -104,3 +104,15 @@ test("rates never read −0.0/s: a slow drain shows two decimals, nothing shows 
   assert.equal(ui.fmtRate(-1.25), "−1.3/s");
   assert.equal(ui.fmtRate(2.04), "+2.0/s");
 });
+
+test("on a site without an outpost, the HUD says which site the stores it shows are at", () => {
+  const ui = loadUi();
+  ui.createState(ui.missionById("sample-return"), 5, "normal");
+  ui.run("ui.site = 2");   // Mawrth Vallis, not yet reached
+  ui.updateHud();
+  assert.equal(ui.$el("hud-title").textContent, "🚀 MAWRTH VALLIS");
+  assert.equal(ui.$el("hud-place").textContent, "🏠 Home, at Ares Vallis");
+  ui.run("ui.site = 0");
+  ui.updateHud();
+  assert.equal(ui.$el("hud-place").textContent, "🏠 Home", "at its own site, just its name");
+});
