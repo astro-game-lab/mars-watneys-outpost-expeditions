@@ -55,3 +55,24 @@ test("a construction site's priority can be set before it's finished, and it hol
   while (t.building.construct > 0) ui.updateGame();
   assert.equal(t.building.priority, "off");
 });
+
+test("a pioneer ship on bare ground shows its panel on its tile, without a Fuel crash", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("first-hop"), events: null }, 55, "normal");
+  const { state } = ui;
+  const ship = state.ships[0];
+  assert.equal(ui.act({ kind: "board-ship", ship: 0, member: state.crewMembers[2].arrival }), null);
+  assert.equal(ui.act({ kind: "fly", ship: 0, to: 1 }), null);
+  while (ship.status !== "landed") ui.updateGame();
+  assert.equal(ship.pioneer, true);
+  ui.run("ui.site = 1");
+  const t = state.sites[1].tiles[ship.pad];
+  ui.selectTile(t);
+  let html = ui.$el("panel").innerHTML;
+  assert.match(html, /Cargo Lander/, "the ship's panel");
+  assert.match(html, /build a Control Center beside it/);
+  assert.doesNotMatch(html, /Too far from an outpost/);
+  assert.doesNotMatch(html, /tanks nearly empty/, "it hopped in with propellant to spare");
+  ui.updatePanelLive();
+  assert.match(ui.$el("panel").innerHTML, /Cargo Lander/);
+});

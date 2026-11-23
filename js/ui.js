@@ -580,14 +580,15 @@ function drawPanel() {
     panel.innerHTML = `
       <div class="ptitle">🏗️ Build<button class="close" data-act="close">✕</button></div>
       <div class="sub">${terrain}</div>
-      ${buildNote(t)}${surveyNote(t)}
+      ${buildNote(t)}${surveyNote(t)}${groundShipHtml(t)}
       ${BUILD_ORDER.filter(buildingUnlocked).map((k) => buildOption(k, t)).join("")}`;
   } else {
     const reason = t.terrain === "impassable" ? "Impassable terrain — nothing can be built here."
+      : shipOn(focusSite(), t) ? "The ship stands on bare ground: build a Control Center beside it, then a Landing Pad under it."
       : "Too far from an outpost. Build next to an existing structure, or beside a crewed rover to found a new outpost.";
     panel.innerHTML = `
       <div class="ptitle">${terrain}<button class="close" data-act="close">✕</button></div>
-      <p>${reason}</p>${surveyNote(t)}`;
+      <p>${reason}</p>${surveyNote(t)}${groundShipHtml(t)}`;
   }
 }
 
@@ -1069,6 +1070,7 @@ function refreshPanel() {
       cbtn.title = blocker || `Offline for ${CLEAN_SECONDS}s, then the dust is gone`;
     }
   } else {
+    setHtml($("pad-ship"), groundShip(t) ? shipHtml(groundShip(t)) : "");
     // Update affordability of build options without losing the open "Why?"
     for (const btn of document.querySelectorAll('#panel button[data-act="build"]')) {
       const blocker = buildBlocker(focusSite(), btn.dataset.key, t);
@@ -1165,6 +1167,18 @@ function padHtml(t) {
   return shipHtml(ship);
 }
 
+// A pioneer ship stands on bare ground (D7) until its pad goes under it: its
+// tile's panel shows it, as a pad's would.
+function groundShip(t) {
+  const ship = t && !t.building ? shipOn(focusSite(), t) : null;
+  return ship && ship.status === "landed" ? ship : null;
+}
+
+function groundShipHtml(t) {
+  const ship = groundShip(t);
+  return ship ? `<div id="pad-ship">${shipHtml(ship)}</div>` : "";
+}
+
 const fillBar = (n, cap, cls = "") =>
   `<div class="bar"><div class="fill ${cls}" style="width:${Math.min(100, Math.round((100 * n) / cap))}%"></div></div>`;
 
@@ -1183,7 +1197,7 @@ function shipHtml(ship) {
   return `<div class="opt"><div class="kv"><span>🚀 ${shipName(ship)}</span><span>Landed</span></div>
     <div class="kv"><span>Methane</span><span>${fmt(ship.tanks.methane)} / ${fmt(cap.methane)}</span></div>${fillBar(ship.tanks.methane, cap.methane)}
     <div class="kv"><span>LOX</span><span>${fmt(ship.tanks.lox)} / ${fmt(cap.lox)}</span></div>${fillBar(ship.tanks.lox, cap.lox)}
-    <div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>
+    ${PROPELLANT.every((k) => ship.tanks[k] <= cap[k] * ARRIVAL_PROPELLANT + 1e-6) ? `<div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>` : ""}
     ${pumpHtml(ship)}
     <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}
     ${rows.join("")}
