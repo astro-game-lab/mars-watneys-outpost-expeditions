@@ -238,8 +238,16 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Home") { ui.follow = null; recentre(); e.preventDefault(); return; }
-  if (e.key === "Tab") { toggleSitesPanel(); e.preventDefault(); return; }
-  if (e.key === "g" || e.key === "G") { toggleWorldMap(); return; }
+  // The order screen and the world map sit over the map: Escape closes the
+  // one on top, and nothing opens behind them.
+  const ordering = !$("orders").hidden;
+  if (e.key === "Escape" && (ordering || worldmap.open)) {
+    if (ordering) $("orders").hidden = true;
+    else closeWorldMap();
+    return;
+  }
+  if (e.key === "Tab") { e.preventDefault(); if (!ordering && !worldmap.open) toggleSitesPanel(); return; }
+  if (e.key === "g" || e.key === "G") { if (!ordering) toggleWorldMap(); return; }
   if (e.code === "Space") { ui.paused = !ui.paused; e.preventDefault(); }
   else if (e.key === "1") ui.speed = 1;
   else if (e.key === "2") ui.speed = 2;
