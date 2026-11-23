@@ -693,6 +693,16 @@ test("a kit builds its building without its cost, once", () => {
   assert.equal(sim.buildBlocker(site, "nuclear", u), "Not enough resources", "the kit is used up");
 });
 
+test("no kit can be ordered for a building the mission hasn't got", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("pad"), 3, "normal");
+  sim.state.credits = 5000;
+  assert.equal(sim.buildingUnlocked("rover"), false);
+  assert.equal(sim.orderBlocker({ rover: 1 }), "There's no Rover in this mission");
+  assert.equal(sim.orderBlocker({ crate: 1, rover: 1 }), "There's no Rover in this mission");
+  assert.equal(sim.orderBlocker({ nuclear: 1 }), null, "a Nuclear Generator it has");
+});
+
 test("orders need deliveries by pad", () => {
   const sim = roverWorld(loadSim);
   assert.equal(sim.orderBlocker({ crate: 1 }), "Orders from Earth come by ship: not in this mission");

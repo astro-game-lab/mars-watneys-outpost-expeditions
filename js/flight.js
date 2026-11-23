@@ -709,6 +709,7 @@ function orderBlocker(items) {
   if (!keys.length) return "Nothing ordered";
   for (const k of keys) {
     if (!Object.hasOwn(ORDERS, k)) return "Not in the catalogue";
+    if (ORDERS[k].kit && !buildingUnlocked(ORDERS[k].kit)) return `There's no ${BUILDINGS[ORDERS[k].kit].name} in this mission`;
     if (!Number.isInteger(items[k]) || items[k] < 1 || items[k] > 50) return "Order between 1 and 50 of each";
   }
   if (items.relay !== undefined && (items.relay !== 1 || state.relayAt !== null)) return state.relayAt !== null ? "A relay is already in orbit, or on its way" : "One relay covers every site";
