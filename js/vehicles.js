@@ -418,7 +418,14 @@ function drive(v, site, t) {
   if (plan.blocker) return false;
   v.route = { target: tileIndex(site, t), path: plan.path, progress: 0 };
   v.robotic = !crewIn(v).length;   // whether this drive had nobody aboard, for `delivered`
-  if (crewIn(v).length) checkDiscoveries(site, reveal(site, vehicleTile(v), ROVER.reveal), vehicleTile(v));
+  if (crewIn(v).length) {
+    // Setting off lifts the fog round the rover. If that shows its way is
+    // blocked, even the first step, it plans again before moving, as it does
+    // after every reveal on the way.
+    const seen = reveal(site, vehicleTile(v), ROVER.reveal);
+    checkDiscoveries(site, seen, vehicleTile(v));
+    if (seen.length) replan(v, site);
+  }
   return true;
 }
 

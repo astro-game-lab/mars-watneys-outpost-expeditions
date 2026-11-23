@@ -89,6 +89,23 @@ test("when the fog lifts on a ridge across its way, a crewed rover finds a way r
   assert.deepEqual([...run()], [...run()]);
 });
 
+// Found playing Sample Return at Oxia Planum: a rover at the edge of the
+// explored ground planned its first step into fog. Setting off lifted that
+// fog and showed boulders, and the rover stopped at once ("Something's in the
+// rover's way") instead of going round them.
+test("when setting off shows boulders on the very first step, a crewed rover goes round them", () => {
+  const { sim, v, site, col, row } = expedition();
+  const target = sim.tileAt(site, col + 10, row);
+  const first = site.tiles[sim.planRoute(v, site, target).path[0]];
+  site.fog[sim.tileIndex(site, first)] = 0;   // the next tile is still unexplored...
+  first.terrain = "rocky";                     // ...and is boulders
+  assert.equal(sim.planRoute(v, site, target).path[0], sim.tileIndex(site, first), "planned straight into the fog");
+  const { trail, said } = driveTo(sim, v, target);
+  assert.ok(!said.some((s) => /in the rover's way/.test(s)), `it stopped: ${said.join(" / ")}`);
+  assert.equal(v.tile, sim.tileIndex(site, target));
+  assert.ok(!trail.includes(sim.tileIndex(site, first)), "never onto the boulders");
+});
+
 test("a target walled off in the fog: the rover gets as close as it can, and says so", () => {
   const { sim, v, site, col, row } = expedition();
   const target = sim.tileAt(site, col + 18, row);

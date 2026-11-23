@@ -286,6 +286,10 @@ they relied on has moved.
 
 ### Fixed
 
+- A crewed rover setting off from the edge of the explored ground could stop at once with
+  "Something's in the rover's way": setting off lifts the fog around it, and when that
+  showed boulders on its very first step, it gave up instead of going round. It now plans
+  again before moving, as it does after every reveal on the way.
 - The crew figures walked about on whatever site was in view: switching to a site with
   no outpost of its own showed the last outpost's crew there. Each figure now knows its
   crew member's site and outpost, and only crew at an outpost on the site in view are
