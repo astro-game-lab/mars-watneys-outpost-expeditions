@@ -131,7 +131,7 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from disk most
 
 **Debug flags**, in the URL:
 
-- `?debugsite=<site>` plays any mission at that site, or at several (`?debugsite=acidalia,ares-vallis`), with rovers and pads allowed.
+- `?debugsite=<site>` plays any mission at that site, or at several (`?debugsite=acidalia,ares-vallis`), with rovers and pads allowed. A mission with a camp at another site keeps that site too.
 - `?debugpads` sends supply drops and crew by ship.
 - `?seed=N` sets the seed.
 

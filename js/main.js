@@ -29,7 +29,11 @@ function randomSeed() {
 function newGame(missionId, seed) {
   const mission = missionById(missionId);
   if (seed === undefined) seed = mission.seed ?? URL_SEED ?? randomSeed();
-  const debug = DEBUG_SITES ? { map: null, sites: DEBUG_SITES, rovers: true, pads: true } : {};
+  // `?debugsite` replaces the mission's sites, but keeps the one its camp is
+  // on: the camp can't be placed without it.
+  const campSite = mission.camp && mission.camp.site;
+  const debugSites = DEBUG_SITES && campSite && !DEBUG_SITES.includes(campSite) ? [...DEBUG_SITES, campSite] : DEBUG_SITES;
+  const debug = debugSites ? { map: null, sites: debugSites, rovers: true, pads: true } : {};
   if (DEBUG_PADS) Object.assign(debug, { pads: true, deliveries: "pad" });
   createState({ ...mission, ...debug }, seed, chosenDifficulty(mission.id));
   resetView();
