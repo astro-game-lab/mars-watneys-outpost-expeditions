@@ -639,30 +639,42 @@ function drawHighlight(t, color, width, glow) {
 const CREW_SPRITES = ["👨‍🚀", "👩‍🚀"];  // avoid 🧑‍🚀: not supported by older emoji fonts
 const crewRng = createRng(0x5eed);
 
+// Each figure knows its member's site and outpost, and there are figures only
+// for crew at an outpost on the site in view: crew elsewhere, or aboard a
+// rover or ship, have none.
 function updateAstronauts(dt) {
-  const list = buildings(focusOutpost());
-  if (!list.length) return;
-  const pick = () => list[Math.floor(rngNext(crewRng) * list.length)];
-  // One figure per crew member at the outpost in view: those who've left
-  // disappear, and new arrivals appear at a habitat (or any building).
-  const crew = crewAt(focusOutpost());
-  const here = new Set(crew.map((m) => m.arrival));
-  for (let i = astronauts.length - 1; i >= 0; i--) if (!here.has(astronauts[i].arrival)) astronauts.splice(i, 1);
-  for (const m of crew) {
-    if (astronauts.some((a) => a.arrival === m.arrival)) continue;
+  const s = state.sites.indexOf(focusSite());
+  const placeOf = new Map();   // arrival → { member, outpost }
+  for (const o of liveOutposts()) {
+    if (o.site !== s || !buildings(o).length) continue;
+    for (const m of crewAt(o)) placeOf.set(m.arrival, { member: m, outpost: o });
+  }
+  // Those who've left, for another outpost or site, disappear; new arrivals
+  // appear at a habitat (or any building) of their own outpost.
+  for (let i = astronauts.length - 1; i >= 0; i--) {
+    const a = astronauts[i], p = placeOf.get(a.arrival);
+    if (!p || a.site !== s || a.outpost !== p.outpost.id) astronauts.splice(i, 1);
+  }
+  for (const [arrival, p] of placeOf) {
+    if (astronauts.some((a) => a.arrival === arrival)) continue;
+    const list = buildings(p.outpost);
     const home = list.find((t) => t.building.type === "habitat") || list[0];
     const c = tileMapCenter(home);
-    astronauts.push({ arrival: m.arrival, x: c.x, y: c.y + view.size * 0.45, target: null, wait: 0 });
+    astronauts.push({ arrival, site: s, outpost: p.outpost.id, x: c.x, y: c.y + view.size * 0.45, target: null, wait: 0 });
   }
 
-  const jobOf = new Map(crew.map((m) => [m.arrival, m.job]));
   for (const a of astronauts) {
-    const job = jobOf.get(a.arrival);
-    if (job) {   // off to work: at a building, or loading a rover
-      a.target = job.vehicle !== undefined ? vehicleTile(state.vehicles[job.vehicle]) : tileOf(job.tile);
+    const p = placeOf.get(a.arrival);
+    const list = buildings(p.outpost);
+    const pick = () => list[Math.floor(rngNext(crewRng) * list.length)];
+    // Off to work at a tile on this site. (Vehicle jobs belong to crew
+    // aboard, who have no figure.)
+    const job = p.member.job && p.member.job.tile && p.member.job.tile.site === s ? p.member.job : null;
+    if (job) {
+      a.target = tileOf(job.tile);
       a.wait = 0.5;
     }
-    else if (!a.target || !a.target.building) a.target = pick();
+    else if (!a.target || !a.target.building || !list.includes(a.target)) a.target = pick();
     const c = tileMapCenter(a.target);
     const tx = c.x, ty = c.y + view.size * 0.45;
     const dx = tx - a.x, dy = ty - a.y;
@@ -684,7 +696,9 @@ function drawAstronauts(time) {
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0,0,0,0.6)";
   ctx.shadowBlur = 4;
+  const s = state.sites.indexOf(focusSite());
   for (const a of astronauts) {
+    if (a.site !== s) continue;   // only crew on the site in view
     const bob = Math.sin(time * 8 + a.arrival * 1.7) * 1.5;
     ctx.fillText(CREW_SPRITES[a.arrival % CREW_SPRITES.length], a.x - view.x, a.y - view.y + bob);
   }

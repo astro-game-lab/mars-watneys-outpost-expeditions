@@ -280,6 +280,10 @@ they relied on has moved.
 
 ### Fixed
 
+- The crew figures walked about on whatever site was in view: switching to a site with
+  no outpost of its own showed the last outpost's crew there. Each figure now knows its
+  crew member's site and outpost, and only crew at an outpost on the site in view are
+  drawn, all of that site's outposts included.
 - A micrometeorite striking a site whose only outpost had nothing finished yet (a
   Control Center going up after a pioneer landing) crashed the game. It now misses.
 - A starting outpost or camp listing more than seven buildings silently lost the rest:

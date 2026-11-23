@@ -27,7 +27,7 @@ function focusSiteIndex(i) {
   if (i !== ui.site) {
     ui.pans[ui.site] = { x: view.x, y: view.y };
     ui.site = i;
-    astronauts.length = 0;   // the figures belong to the outpost in view
+    astronauts.length = 0;   // the figures belong to the site in view
     selectTile(null);
     ui.follow = null;
     layoutView();
