@@ -135,6 +135,9 @@ they relied on has moved.
 
 ### Changed
 
+- Ships and rovers are drawn over the outlines of the selected and hovered tiles, so a
+  ship, taller than a tile, is no longer crossed by the outline of the tile behind it.
+  They're still shaded for night and dust as before.
 - A hop to another site switches the view to where the ship is going as it lifts off, so
   its pad (or the landing zone) blinks while it's in the air and it comes down on screen.
   A flight to the station leaves the view where it is.

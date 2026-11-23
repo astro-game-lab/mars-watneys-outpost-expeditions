@@ -10,6 +10,12 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
+// Ships and rovers stand up off their tiles (a ship is taller than a hex), so
+// they're drawn on a layer of their own, put over the selection and hover
+// outlines. The layer gets the night and dust tint the ground gets.
+const spriteLayer = document.createElement("canvas");
+const sctx = spriteLayer.getContext("2d");
+
 // Each site's background image, loaded once and kept: a site in js/sites.js
 // has its own orbital image; a mission's "home" map uses mars3.png.
 const backgrounds = {};   // path → Image
@@ -144,6 +150,9 @@ function resizeCanvas() {
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  spriteLayer.width = canvas.width;
+  spriteLayer.height = canvas.height;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   layoutView();
 }
 
@@ -705,20 +714,22 @@ function drawAstronauts(time) {
   ctx.shadowBlur = 0;
 }
 
-function drawNight(w, h) {
+function drawNight(w, h, c = ctx) {
   // Sun elevation: smooth curve peaking at midday (t = 0.5), at the site in view
   const t = localSolTime(focusSite());
   const elev = Math.max(0, Math.sin(((t - 0.2) / 0.65) * Math.PI));
   const dusty = hasEffect(focusSite(), "dust");
   const dark = (1 - elev) * 0.5 + (dusty ? 0.15 : 0);
+  if (c !== ctx) c.globalCompositeOperation = "source-atop";   // the sprite layer: tint only what's on it
   if (dark > 0.01) {
-    ctx.fillStyle = `rgba(10, 12, 40, ${dark})`;
-    ctx.fillRect(0, 0, w, h);
+    c.fillStyle = `rgba(10, 12, 40, ${dark})`;
+    c.fillRect(0, 0, w, h);
   }
   if (dusty) {
-    ctx.fillStyle = "rgba(190, 120, 60, 0.18)";
-    ctx.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(190, 120, 60, 0.18)";
+    c.fillRect(0, 0, w, h);
   }
+  c.globalCompositeOperation = "source-over";
 }
 
 // ---------- Rovers ----------
@@ -739,7 +750,7 @@ function vehicleMapPos(v) {
 // mirrored while it heads right, and keeps facing that way once it stops.
 const roverFacesRight = new Map();
 
-function drawVehicles() {
+function drawVehicles(c = ctx) {
   const site = focusSite(), s = state.sites.indexOf(site);
   const sp = spriteBitmap("rover", 0.85);
   for (const v of state.vehicles) {
@@ -751,31 +762,31 @@ function drawVehicles() {
       if (to.col !== from.col || to.row !== from.row) roverFacesRight.set(v.id, tileMapCenter(to).x > tileMapCenter(from).x);
     }
     if (ui.vehicle === v.id) {
-      ctx.save();
-      ctx.shadowColor = "#ffd27a";
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#ffd27a";
-      ctx.beginPath();
-      ctx.ellipse(x, y + view.size * 0.25, view.size * 0.75, view.size * 0.4, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+      c.save();
+      c.shadowColor = "#ffd27a";
+      c.shadowBlur = 14;
+      c.lineWidth = 3;
+      c.strokeStyle = "#ffd27a";
+      c.beginPath();
+      c.ellipse(x, y + view.size * 0.25, view.size * 0.75, view.size * 0.4, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
     }
     if (!sp) continue;
-    drawCrisp(ctx, sp.canvas, x, y, roverFacesRight.get(v.id));
+    drawCrisp(c, sp.canvas, x, y, roverFacesRight.get(v.id));
     const crew = crewIn(v).length;
     if (crew) {   // who's aboard: a small badge over the cab
       const label = `👨‍🚀${crew}`;
-      ctx.font = `bold ${Math.round(view.size * 0.32)}px system-ui`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const bw = ctx.measureText(label).width + 8, by = y - view.size * 0.62;
-      ctx.fillStyle = "rgba(20, 30, 45, 0.85)";
-      ctx.beginPath();
-      ctx.roundRect(x - bw / 2, by - view.size * 0.2, bw, view.size * 0.4, 6);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, x, by + 1);
+      c.font = `bold ${Math.round(view.size * 0.32)}px system-ui`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      const bw = c.measureText(label).width + 8, by = y - view.size * 0.62;
+      c.fillStyle = "rgba(20, 30, 45, 0.85)";
+      c.beginPath();
+      c.roundRect(x - bw / 2, by - view.size * 0.2, bw, view.size * 0.4, 6);
+      c.fill();
+      c.fillStyle = "#fff";
+      c.fillText(label, x, by + 1);
     }
   }
 }
@@ -787,7 +798,7 @@ function drawVehicles() {
 // pad a ship is bound for blinks.
 const LANDING_ANIM = 3;
 
-function drawShips(time) {
+function drawShips(time, lc = ctx) {
   const site = focusSite(), s = state.sites.indexOf(site);
   const sp = spriteBitmap("ship", 1.5);
   for (const ship of state.ships) {
@@ -806,27 +817,27 @@ function drawShips(time) {
     const x = c.x, y = c.y - view.size * 0.85 - fall;
     if (k < 1) {   // the plume, and dust thrown out across the pad as it nears the ground
       const foot = y + sp.canvas.height / (2 * (window.devicePixelRatio || 1));
-      ctx.save();
-      const g = ctx.createLinearGradient(x, foot, x, foot + view.size * 1.2);
+      lc.save();
+      const g = lc.createLinearGradient(x, foot, x, foot + view.size * 1.2);
       g.addColorStop(0, "rgba(255, 244, 214, 0.95)");
       g.addColorStop(0.4, "rgba(255, 170, 70, 0.7)");
       g.addColorStop(1, "rgba(255, 120, 40, 0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(x - view.size * 0.18, foot);
-      ctx.lineTo(x + view.size * 0.18, foot);
-      ctx.lineTo(x + view.size * 0.35, foot + view.size * 1.2);
-      ctx.lineTo(x - view.size * 0.35, foot + view.size * 1.2);
-      ctx.fill();
+      lc.fillStyle = g;
+      lc.beginPath();
+      lc.moveTo(x - view.size * 0.18, foot);
+      lc.lineTo(x + view.size * 0.18, foot);
+      lc.lineTo(x + view.size * 0.35, foot + view.size * 1.2);
+      lc.lineTo(x - view.size * 0.35, foot + view.size * 1.2);
+      lc.fill();
       if (k > 0.5) {
-        ctx.fillStyle = `rgba(190, 140, 100, ${(0.5 * (k - 0.5) * 2).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.ellipse(c.x, c.y + view.size * 0.2, view.size * (0.6 + k), view.size * (0.25 + 0.4 * k), 0, 0, Math.PI * 2);
-        ctx.fill();
+        lc.fillStyle = `rgba(190, 140, 100, ${(0.5 * (k - 0.5) * 2).toFixed(2)})`;
+        lc.beginPath();
+        lc.ellipse(c.x, c.y + view.size * 0.2, view.size * (0.6 + k), view.size * (0.25 + 0.4 * k), 0, 0, Math.PI * 2);
+        lc.fill();
       }
-      ctx.restore();
+      lc.restore();
     }
-    drawCrisp(ctx, sp.canvas, x, y);
+    drawCrisp(lc, sp.canvas, x, y);
   }
 }
 
@@ -913,16 +924,26 @@ function render(time) {
   drawPois(site);
   drawUndrivable(site, vt);
   drawRoutes();
-  drawShips(time);
-  drawVehicles();
   drawNight(w, h);
-  drawAstronauts(time);
   if (tipPulse && performance.now() < tipPulse.until && tipPulse.tile.terrain && tileAt(site, tipPulse.tile.col, tipPulse.tile.row) === tipPulse.tile) {
     const a = 0.45 + 0.45 * Math.sin(time * 6);
     drawHighlight(tipPulse.tile, `rgba(255, 210, 122, ${a.toFixed(2)})`, 4, 20);
   }
   if (ui.selected) drawHighlight(ui.selected, "#ffd27a", 3, 14);
   if (ui.hovered && ui.hovered !== ui.selected) drawHighlight(ui.hovered, "#ffffff", 2, 12);
+  // Ships and rovers over the outlines, tinted for the night on their own layer.
+  sctx.save();
+  sctx.setTransform(1, 0, 0, 1, 0, 0);
+  sctx.clearRect(0, 0, spriteLayer.width, spriteLayer.height);
+  sctx.restore();
+  drawShips(time, sctx);
+  drawVehicles(sctx);
+  drawNight(w, h, sctx);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(spriteLayer, 0, 0);
+  ctx.restore();
+  drawAstronauts(time);
   drawMinimap(performance.now());
   if (typeof drawWorldMap === "function" && worldmap.open) drawWorldMap();   // ships move along their arcs
 }
