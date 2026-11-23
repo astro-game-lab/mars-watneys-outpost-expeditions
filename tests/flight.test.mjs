@@ -134,6 +134,41 @@ test("a delivery reserves a free pad and lands on it at its eta, nearly empty", 
   assert.equal(sim.passable(site, spot, { fog: "block" }), false, "rovers can't drive through a ship");
 });
 
+test("a rover parked on a pad keeps ships off it, and can't park on a pad a ship is bound for", () => {
+  const { sim, site, outpost, spot } = padReady();
+  const s = sim.state.sites.indexOf(site);
+  // A robotic rover beside the pad drives onto it and parks.
+  const beside = sim.neighbors(site, spot).find((n) => !n.building && !sim.vehicleOn(site, n) && n.terrain !== "impassable");
+  const v = sim.makeVehicle(s, sim.tileIndex(site, beside));
+  v.autonomous = true;
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: s, tile: sim.tileIndex(site, spot) }), null);
+  steps(sim, 200);
+  assert.equal(v.tile, sim.tileIndex(site, spot), "parked on the pad");
+  assert.equal(sim.freePads(outpost).length, 0, "a pad with a rover on it isn't free");
+  const ship = sim.scheduleDelivery({ cargo: { materials: 50 } }, 10);
+  steps(sim, transitSteps(sim, 10) + 1);
+  assert.equal(ship.status, "orbit", "no landing on the rover: it holds in orbit");
+  // Moved off, the ship lands; and a rover can't be sent to stop on a reserved pad.
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: s, tile: sim.tileIndex(site, beside) }), null);
+  steps(sim, 200);
+  assert.equal(ship.status, "landed");
+  assert.equal(ship.pad, sim.tileIndex(site, spot));
+  const next = sim.scheduleDelivery({ cargo: { materials: 50 } }, 10);
+  assert.equal(next.pad, null, "the only pad is taken");
+  assert.notEqual(sim.routeBlocker(v, site, spot), null, "a landed ship blocks the pad");
+});
+
+test("a rover can't be sent to stop on a pad a ship is coming down on", () => {
+  const { sim, site, spot } = padReady();
+  const s = sim.state.sites.indexOf(site);
+  const beside = sim.neighbors(site, spot).find((n) => !n.building && !sim.vehicleOn(site, n) && n.terrain !== "impassable");
+  const v = sim.makeVehicle(s, sim.tileIndex(site, beside));
+  v.autonomous = true;
+  const ship = sim.scheduleDelivery({ cargo: { materials: 50 } }, 10);
+  assert.equal(ship.pad, sim.tileIndex(site, spot));
+  assert.equal(sim.routeBlocker(v, site, spot), "A ship is coming down there: park beside the pad");
+});
+
 test("a landed ship's hold counts as its outpost's stores, drawn on after the rovers'", () => {
   const { sim, outpost } = padReady();
   const ship = sim.scheduleDelivery({ cargo: { water: 40 } }, 1);

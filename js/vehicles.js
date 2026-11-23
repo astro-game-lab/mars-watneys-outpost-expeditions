@@ -388,6 +388,7 @@ function planRoute(v, site, t) {
       : t.terrain === "rocky" ? "Boulders: a rover can't cross rocky ground"
       : "Impassable ground");
   }
+  if (shipOn(site, t)) return fail("A ship is coming down there: park beside the pad");   // a landed one isn't passable
   const path = findPath(site, vehicleTile(v), t, opts);
   if (!path) return fail("No known path: rocky ground and buildings block every way there");
   plan.path = path;

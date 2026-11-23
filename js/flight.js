@@ -46,10 +46,12 @@ function landingControl(outpost) {
     !(t.building.disabled > 0) && (t.building.level || 0) > 0);
 }
 
-// An outpost's finished pads with nothing on them or bound for them, in tile order.
+// An outpost's finished pads with nothing on them or bound for them, in tile
+// order. A rover parked on a pad keeps it from being chosen.
 function freePads(outpost) {
   const site = siteOf(outpost);
-  return buildings(outpost).filter((t) => BUILDINGS[t.building.type].pad && !(t.building.construct > 0) && !shipOn(site, t));
+  return buildings(outpost).filter((t) => BUILDINGS[t.building.type].pad && !(t.building.construct > 0) && !shipOn(site, t) &&
+    !vehicleOn(site, t));
 }
 
 // The outposts a ship could land at now: a free pad and a working Control
@@ -105,6 +107,7 @@ function reservedPadReady(ship) {
   const outpost = outpostOf(site, t);
   if (!outpost || !landingControl(outpost)) return null;
   if (state.ships.some((sh) => sh !== ship && sh.status === "landed" && sh.site === ship.site && sh.pad === ship.pad)) return null;
+  if (vehicleOn(site, t)) return null;   // a rover in the way: it holds in orbit until the pad is clear
   return { outpost, tile: t };
 }
 
