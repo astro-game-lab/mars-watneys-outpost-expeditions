@@ -70,3 +70,23 @@ test("each building belongs to the outpost it was built onto", () => {
   assert.ok(sim.build(site, "solar", t));
   assert.equal(sim.outpostOf(site, t), outpost);
 });
+
+test("a shortage warning names the outpost it's about, with several", async () => {
+  const { addOutpost, moveTo } = await import("./helpers.mjs");
+  const { loadUi } = await import("./load-ui.mjs");
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const { state } = ui;
+  const camp = addOutpost(ui, [[2, 2, "solar"]], { oxygen: 1, water: 500, food: 500 });
+  moveTo(state.crewMembers[0], camp);
+  ui.refreshFlows(camp);
+  state.outbox.length = 0;
+  state.lastSaid = {};
+  ui.checkWarnings();
+  const line = state.outbox.find((m) => m.kind === "line" && m.key === "lowOxygen");
+  assert.ok(line, "the camp is short of oxygen");
+  assert.equal(JSON.stringify(line.where), JSON.stringify({ site: camp.site, tile: camp.tiles[0] }));
+  ui.run("globalThis.said = []; say = (text) => said.push(text);");
+  ui.drainOutbox();
+  assert.ok(ui.run("said").some((t) => t.includes(`${camp.name}:</span> Oxygen is dropping`)), "the message names the camp");
+});

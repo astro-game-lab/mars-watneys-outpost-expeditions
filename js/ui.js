@@ -163,9 +163,11 @@ function say(text, kind = "", where = null) {
 // Show the messages the simulation has queued since the last frame.
 function drainOutbox() {
   for (const m of state.outbox) {
-    if (m.kind === "line") say(WATNEY_LINES[m.key], m.key === "night" ? "" : "bad");
-    else {
-      const place = m.where ? placeName(m.where) : "";
+    const place = m.where ? placeName(m.where) : "";
+    if (m.kind === "line") {
+      const text = WATNEY_LINES[m.key], tone = m.key === "night" ? "" : "bad";
+      say(place ? `<span class="place">${place}:</span> ${text}` : text, tone, m.where);
+    } else {
       say(place ? `<span class="place">${place}:</span> ${m.text}` : m.text, m.tone, m.where);
       // A discovery on the site in view pulses where it is.
       if (m.where && m.where.pulse && m.where.site === ui.site) tipPulse = { tile: state.sites[m.where.site].tiles[m.where.tile], until: performance.now() + TIP_PULSE_MS };

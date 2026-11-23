@@ -719,10 +719,12 @@ function checkWarnings() {
   // An outpost with nobody there, such as one just founded, raises nothing.
   const outposts = liveOutposts().filter((o) => crewAt(o).length);
   for (const o of outposts) {
-    if (resourceStatus(o, "power") !== "good") emitLine(o.resources.power <= 0.01 ? "noPower" : "lowPower");
-    if (resourceStatus(o, "water") !== "good") emitLine("lowWater");
-    if (resourceStatus(o, "food") !== "good") emitLine("lowFood");
-    if (resourceStatus(o, "oxygen") !== "good") emitLine("lowOxygen");
+    // Where it's short, so the message can name it with several outposts.
+    const where = o.tiles.length ? { site: o.site, tile: o.tiles[0] } : null;
+    if (resourceStatus(o, "power") !== "good") emitLine(o.resources.power <= 0.01 ? "noPower" : "lowPower", 45, where);
+    if (resourceStatus(o, "water") !== "good") emitLine("lowWater", 45, where);
+    if (resourceStatus(o, "food") !== "good") emitLine("lowFood", 45, where);
+    if (resourceStatus(o, "oxygen") !== "good") emitLine("lowOxygen", 45, where);
   }
   if (outposts.some((o) => o.radiation > 50)) emitLine("highRadiation");
   if (lowestHealth() < 40) emitLine("lowHealth");

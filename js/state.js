@@ -392,11 +392,12 @@ function emit(text, tone = "", where = null) {
 }
 
 // A keyed line from WATNEY_LINES, queued at most once per cooldown (game seconds).
-function emitLine(key, cooldown = 45) {
+// `where`, as for emit(), names the place it's about.
+function emitLine(key, cooldown = 45, where = null) {
   const last = state.lastSaid[key];
   if (last !== undefined && state.time - last < cooldown - TIME_EPS) return;
   state.lastSaid[key] = state.time;
-  state.outbox.push({ kind: "line", key });
+  state.outbox.push(where ? { kind: "line", key, where } : { kind: "line", key });
 }
 
 // A building type as this mission defines it (BUILDINGS plus its overrides).
