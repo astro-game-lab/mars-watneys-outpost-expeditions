@@ -1123,6 +1123,10 @@ $("panel").addEventListener("click", (e) => {
   }
   if (action === "build") {
     say(`Construction started on the ${BUILDINGS[btn.dataset.key].name}. ${BUILDINGS[btn.dataset.key].work}s of work.`, "good");
+    // The HUD follows to the outpost it's part of, as clicking it would: a
+    // building that founds a camp shows the camp's empty stores.
+    const o = outpostOf(focusSite(), t);
+    if (o) { ui.outpost = o.id; ui.hudRover = null; }
   } else if (action === "reinforce") {
     say(`Regolith shielding queued for the ${name}.`, "good");
   } else if (action === "clean") {
