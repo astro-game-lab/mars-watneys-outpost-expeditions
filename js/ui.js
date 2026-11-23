@@ -266,6 +266,10 @@ function roverPowerRate(v) {
 function noLandingReason() {
   const withFree = liveOutposts().filter((o) => freePads(o).length);
   if (withFree.length) return "no working Control Center";
+  // A finished pad with nothing but a rover on it: say so, it's the player's to move.
+  const blocked = liveOutposts().some((o) => buildings(o).some((t) => BUILDINGS[t.building.type].pad && !(t.building.construct > 0) &&
+    !shipOn(siteOf(o), t) && vehicleOn(siteOf(o), t)));
+  if (blocked) return "a rover is parked on the pad";
   return liveOutposts().some((o) => buildings(o).some((t) => BUILDINGS[t.building.type].pad)) ? "no free pad" : "no Landing Pad";
 }
 

@@ -88,6 +88,9 @@ test("a ship with nowhere to land says why: no pad, a Control Center not working
   cc.building.disabled = 0;
   ui.refreshFlows(home(ui).outpost);
   const pad = home(ui).site.tiles.find((t) => t.building && t.building.type === "pad");
+  const rover = ui.makeVehicle(0, ui.tileIndex(home(ui).site, pad));
+  assert.equal(ui.noLandingReason(), "a rover is parked on the pad");
+  rover.site = null; rover.tile = null;   // gone (into a hold)
   ui.state.ships.push({ id: 0, kind: "cargo", site: 0, pad: ui.tileIndex(home(ui).site, pad), cargo: {}, crew: [],
     tanks: { methane: 0, lox: 0 }, status: "landed", eta: 0, landedAt: 0 });
   assert.equal(ui.noLandingReason(), "no free pad");
