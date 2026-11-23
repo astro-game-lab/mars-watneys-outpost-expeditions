@@ -487,6 +487,7 @@ test("a pioneer landing: once, on the landing zone, revealing it; then a Control
   assert.ok(sim.tilesWithin(away, zone, 4).every((t) => sim.isDiscovered(away, t)), "radius 4 revealed");
   assert.equal(sim.shipDock(ship), null);
   assert.equal(sim.leaveShipBlocker(ship, watney), "There's no outpost here yet: the crew stay with the ship");
+  assert.equal(sim.fuelBlocker(ship, true), "The pumps need a working Control Center", "no outpost, no pumps, and no throw");
   ship.tanks = { ...sim.SHIPS.cargo.tankCap };
   assert.equal(sim.flightPlan(ship, 0).blocker, "Needs a Landing Pad under it before it can take off");
   // Beside the ship, only a Control Center; under it, only a pad.

@@ -41,6 +41,7 @@ function shipOn(site, t) {
 // Whether an outpost can bring ships down: a finished Control Center there,
 // with power to run it.
 function landingControl(outpost) {
+  if (!outpost) return false;   // a pioneer ship, landed beside no outpost yet
   return buildings(outpost).some((t) => t.building.type === "control" && !(t.building.construct > 0) &&
     !(t.building.disabled > 0) && (t.building.level || 0) > 0);
 }
