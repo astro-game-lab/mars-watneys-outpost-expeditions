@@ -69,6 +69,14 @@ function focusPlace(where) {
   updateHud();
 }
 
+// A ship has just lifted off on a hop: show where it's going, so the player
+// sees it come down there. Its pad (or the landing zone) blinks on the way,
+// and it lands from `landedAt`. A flight to the station stays put.
+function followHop(ship) {
+  if (!ship || ship.status !== "hop") return;
+  focusPlace({ site: ship.site, tile: ship.pad });
+}
+
 // Show where a crew member is: their outpost, or their rover.
 function focusMember(arrival) {
   const m = memberByArrival(arrival);

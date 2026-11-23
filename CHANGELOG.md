@@ -135,6 +135,9 @@ they relied on has moved.
 
 ### Changed
 
+- A hop to another site switches the view to where the ship is going as it lifts off, so
+  its pad (or the landing zone) blinks while it's in the air and it comes down on screen.
+  A flight to the station leaves the view where it is.
 - Chapter 3's three quick missions ask for more. *Pad*: 600 materials and a new crew
   member, more than the starting credits buy. *First Hop*: the crew stay at Ares Vallis,
   living off the ship's hold until Sol 3. *Sample Return*: samples from three sites,

@@ -184,6 +184,7 @@ $("wm-info").addEventListener("click", (e) => {
   if (refused) return say(refused, "bad");
   closeWorldMap();
   updatePanelLive();
+  followHop(state.ships[worldmap.ship]);   // a hop: watch it land (after the panel, which this closes)
   updateHud();
 });
 $("wm-close").addEventListener("click", closeWorldMap);

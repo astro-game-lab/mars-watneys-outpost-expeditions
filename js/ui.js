@@ -1266,6 +1266,7 @@ function shipAction(btn) {
     const refused = act(command);
     if (refused) say(refused, "bad");
     updatePanelLive();
+    if (!refused && command.kind === "fly") followHop(ship);   // a hop: watch it land (after the panel, which this closes)
     return updateHud();
   }
   if (btn.dataset.act === "ship-fuel") {

@@ -94,7 +94,7 @@ The simulation is deterministic:
 | `G` | The world map: the mission's sites, the night side, and ships in flight |
 | Click a rover, then **Drive…** | Plan a drive: the path to the tile under the pointer is previewed, a click picks it, and **Drive here** sets off. **Follow** keeps the rover in view |
 | Rover panel | **Board** / **Leave** crew at a dock, or move them **To Rover N** alongside; **+50** / **−50** cargo; **Survey**; **Sample** an outcrop beside it; **Upgrade** to *Robotic* |
-| Click a Landing Pad with a ship on it | The ship's tanks and hold: **+50** / **−50** cargo, **Fuel** / **Stop** the pump, **Board** / **Leave** crew, **Load** / **Unload** a rover beside the pad, and **Fly to…** another site or the station (or **Pick on the map**) |
+| Click a Landing Pad with a ship on it | The ship's tanks and hold: **+50** / **−50** cargo, **Fuel** / **Stop** the pump, **Board** / **Leave** crew, **Load** / **Unload** a rover beside the pad, and **Fly to…** another site or the station (or **Pick on the map**). A hop to another site switches the view there, to watch it land |
 | Oxygen Plant: **Air** / **Propellant** | Send its oxygen to the air or to the LOX tanks |
 | Science Lab: **Analyse samples** | Turn sample analysis on or off |
 | 📦 **Order** (missions with ships) | Order supplies, crew, building kits or a relay satellite from Earth, paid in credits |
