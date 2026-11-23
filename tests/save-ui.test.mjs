@@ -55,8 +55,23 @@ test("a save from another format is explained, not offered", () => {
   ui.run(`createState(missionById("first-night"), 1101, "normal")`);
   const html = briefing(ui);
   assert.doesNotMatch(html, /id="continue"/);
-  assert.match(html, /older version and can't be continued\. Starting a mission replaces it\./);
+  assert.match(html, /another version and can't be continued\. Starting a mission replaces it\./);
   assert.match(html, /Begin mission ▶/);
+});
+
+test("a save that fails to continue isn't offered again, and a new mission forgets it", () => {
+  const bad = JSON.parse(outpostSave());
+  bad.state.sites = "damaged";   // the envelope reads, the state doesn't
+  const ui = page({ [SAVE_KEY]: JSON.stringify(bad) });
+  ui.run(`createState(missionById("first-night"), 1101, "normal")`);
+  assert.match(briefing(ui), /id="continue"/);
+  ui.continueMission();
+  const html = briefing(ui);
+  assert.doesNotMatch(html, /id="continue"/, "not offered again");
+  assert.match(html, /damaged and can't be continued/);
+  assert.match(html, /Begin mission ▶/);
+  ui.beginMission("ice-line");
+  assert.equal(ui.run("saveProblem"), null);
 });
 
 test("beginning a mission replaces the save with the new one", () => {

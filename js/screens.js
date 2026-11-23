@@ -212,7 +212,8 @@ function renderMissions() {
 }
 
 // A saved mission to continue, when none is running.
-const resumable = () => !inMission && !!(storedSave() || {}).save;
+// A save that failed to continue (saveProblem) isn't offered again.
+const resumable = () => !inMission && !saveProblem && !!(storedSave() || {}).save;
 function continueButton() {
   if (!resumable()) return "";
   const { save } = storedSave();
@@ -247,6 +248,7 @@ function continueMission() {
 
 function beginMission(id, seed) {
   leaveReplay();
+  saveProblem = null;   // the new mission's save replaces the one that failed
   progress.last = id;
   saveProgress();
   newGame(id, seed);

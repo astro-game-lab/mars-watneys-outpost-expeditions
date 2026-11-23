@@ -41,7 +41,7 @@ class SaveError extends Error {
   }
 }
 
-const SAVE_OLD = "This save is from an older version and can't be continued";
+const SAVE_OLD = "This save is from another version and can't be continued";
 const SAVE_DAMAGED = "This save is damaged and can't be continued";
 const SAVE_NO_MISSION = "This save is for a mission this version doesn't have, and can't be continued";
 
