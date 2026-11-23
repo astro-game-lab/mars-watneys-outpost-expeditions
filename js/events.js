@@ -73,8 +73,12 @@ const EVENTS = {
 // " at Utopia Planitia", for a message about a site other than home; "" at home.
 function atSite(site) {
   if (site === null || site === state.sites.indexOf(homeSite())) return "";
+  return ` at ${siteTitle(site)}`;
+}
+
+function siteTitle(site) {
   const s = state.sites[site];
-  return ` at ${Object.hasOwn(SITES, s.id) ? SITES[s.id].name : s.id}`;
+  return Object.hasOwn(SITES, s.id) ? SITES[s.id].name : s.id;
 }
 
 // Every building at a site: its outposts' in index order, each in tile order.
@@ -127,7 +131,7 @@ function updateEvents(dt) {
   for (const s of state.spreading) s.in -= dt;
   for (const s of state.spreading.filter((x) => x.in <= TIME_EPS)) {
     addEffect("dust", "🌪️ Dust storm, blown in: solar −70%", s.duration, s.site);
-    emit(`The dust storm has reached${atSite(s.site) || " us"}.`, "bad");
+    emit(`The dust storm has reached ${atSite(s.site) ? siteTitle(s.site) : "us"}.`, "bad");
   }
   state.spreading = state.spreading.filter((x) => x.in > TIME_EPS);
 

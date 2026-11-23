@@ -200,8 +200,10 @@ test("a dust storm spreads to sites within reach, later the further away they ar
   const delay = km * sim.STORM_SPREAD_S_PER_KM;
   run(sim, delay - 1);
   assert.ok(!sim.hasEffect(acidalia, "dust"), "not there yet");
-  run(sim, 2);
+  const said = [];
+  for (let i = 0; i < 2 / sim.SIM_STEP; i++) { sim.updateGame(); said.push(...sim.state.outbox.map((m) => m.text)); sim.state.outbox.length = 0; }
   assert.ok(sim.hasEffect(acidalia, "dust"), `there after about ${delay.toFixed(0)} s`);
+  assert.ok(said.includes("The dust storm has reached Acidalia Planitia."), said.join(" / "));
   assert.ok(!sim.hasEffect(utopia, "dust"), "Utopia is out of reach");
 });
 
