@@ -677,7 +677,8 @@ function sellSamples(ship) {
   state.credits += value;
   state.creditsEarned += value;
   ship.samples = {};
-  emit(`${Math.round(n)} samples from ${sites === 1 ? "one site" : `${sites} sites`} are on their way to Earth's labs: ${value} credits.`, "good");
+  const shown = Math.max(1, Math.round(n));   // a Lab may have left a fraction of one
+  emit(`${shown} sample${shown === 1 ? "" : "s"} from ${sites === 1 ? "one site" : `${sites} sites`} ${shown === 1 ? "is on its way" : "are on their way"} to Earth's labs: ${value} credits.`, "good");
 }
 
 // ---------- Orders from Earth (step 23) ----------
