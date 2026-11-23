@@ -75,6 +75,8 @@ test("a new outpost is named after the feature it's built by", () => {
   assert.equal(sim.act({ kind: "rename", outpost: 1, name: "Home" }), "Another outpost has that name");
   assert.equal(sim.act({ kind: "rename", outpost: 1, name: " " }), "A name needs at least one letter");
   assert.equal(sim.act({ kind: "rename", outpost: 7, name: "X" }), "No such outpost");
+  assert.equal(sim.act({ kind: "rename", outpost: 1, name: "<svg onload=alert(1)>" }), "No < > & or \" in a name", "no markup, even from a replay file");
+  assert.equal(sim.act({ kind: "rename", outpost: 1, name: "Watney's Camp" }), null, "an apostrophe is fine");
 });
 
 // A second outpost one free tile away from the home outpost's edge, and that tile.

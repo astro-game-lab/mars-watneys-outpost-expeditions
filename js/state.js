@@ -300,6 +300,9 @@ function renameBlocker(outpost, name) {
   if (!outpost || outpost.mergedInto !== null) return "No such outpost";
   if (typeof name !== "string" || !name.trim()) return "A name needs at least one letter";
   if (name.trim().length > 24) return "Keep it to 24 characters";
+  // The UI writes names into its HTML, and a replay file's renames come from
+  // anyone: no markup characters, so a name can never become a tag.
+  if (/[<>&"]/.test(name)) return "No < > & or \" in a name";
   if (state.outposts.some((o) => o !== outpost && o.name === name.trim())) return "Another outpost has that name";
   return null;
 }
