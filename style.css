@@ -256,7 +256,7 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .close[hidden] { display: none; }
 
 .endbox { width: min(520px, 100%); }
-.endbox:focus { outline: none; }
+.endbox:focus, .missions-box:focus { outline: none; }
 .endbox h2 { text-align: center; }
 #end-text { font-size: 15px; }
 .unlock { color: #f2c94c; font-weight: bold; }

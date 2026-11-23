@@ -128,7 +128,20 @@ function showMissions(id = progress.last) {
   $("missions-close").hidden = !inMission && !replayView;
   renderMissions();
   $("missions").hidden = false;
-  ($("continue") || $("begin")).focus({ preventScroll: true });   // the briefing opens at its top
+  // renderMissions() scrolled the list while the screen was hidden, which
+  // does nothing: bring the selected mission into view now it shows.
+  const selected = $("mission-list").querySelector(".mission-btn.selected");
+  if (selected && typeof selected.scrollIntoView === "function") selected.scrollIntoView({ block: "nearest" });
+  focusBegin();
+}
+
+// Focus the button that starts a mission, for Enter. Not while one is
+// running: there it's "Abandon and begin", and Space, the pause key, or
+// Enter pressed out of habit would throw the mission away. The dialog takes
+// focus instead, as the end screen's does, and Tab reaches the buttons.
+function focusBegin() {
+  const target = inMission ? $("missions").querySelector(".missions-box") : $("continue") || $("begin");
+  if (target) target.focus({ preventScroll: true });   // the briefing opens at its top
 }
 
 function closeMissions() {
@@ -252,7 +265,7 @@ $("missions").addEventListener("click", (e) => {
   if (btn.dataset.mission) {
     shownMission = btn.dataset.mission;
     renderMissions();
-    $("begin").focus({ preventScroll: true });
+    focusBegin();
   } else if (btn.dataset.tips) {
     progress.tips = !progress.tips;
     saveProgress();
