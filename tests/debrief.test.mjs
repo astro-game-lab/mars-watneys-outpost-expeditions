@@ -28,3 +28,15 @@ test("a water loss names only buildings that drink in that mission", () => {
   assert.match(lostTo("the-outpost", "water").hints[0], /Habitats and Greenhouses/);
   assert.doesNotMatch(lostTo("thin-air", "water").hints[0], /Habitats/);
 });
+
+test("a loss out in a rover blames the rover's hold, not how the outpost makes oxygen", () => {
+  const ui = loadUi();
+  ui.createState(ui.missionById("the-outpost"), 1, "normal");
+  ui.state.stats.damage.oxygen = 100;
+  ui.state.stats.firstEmpty.oxygen = ui.state.time;
+  ui.state.stats.lost = { name: "Watney", time: ui.state.time };
+  ui.state.crewMembers[0].location = { kind: "vehicle", vehicle: 0 };
+  const { hints } = ui.lossDebrief("health");
+  assert.match(hints[0], /out in a rover/);
+  assert.ok(hints.every((h) => !/Habitats make oxygen/.test(h)));
+});
