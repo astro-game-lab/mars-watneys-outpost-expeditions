@@ -116,3 +116,15 @@ test("on a site without an outpost, the HUD says which site the stores it shows 
   ui.updateHud();
   assert.equal(ui.$el("hud-place").textContent, "🏠 Home", "at its own site, just its name");
 });
+
+test("the order screen's Send button follows the credits as they come in", () => {
+  const ui = loadUi();
+  ui.createState(ui.missionById("pad"), 3, "normal");
+  ui.state.credits = 140;
+  ui.run("ui.order = { crate: 1 }");
+  ui.renderOrders();
+  assert.match(ui.$el("orders-total").innerHTML, /id="orders-send" disabled/);
+  ui.state.credits = 200;
+  ui.renderOrderTotal();
+  assert.doesNotMatch(ui.$el("orders-total").innerHTML, /id="orders-send" disabled/);
+});

@@ -122,6 +122,7 @@ function frame(now) {
     updateHud();
     updateReplayBar();
     updateSitesPanel();
+    if (!$("orders").hidden) renderOrderTotal();
   }
   requestAnimationFrame(frame);
 }

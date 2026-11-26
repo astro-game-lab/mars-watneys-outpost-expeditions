@@ -1337,15 +1337,22 @@ function renderOrders() {
     return `<div class="order-row"><span class="oname">${o.icon} ${o.name} <span class="sub">· ${what} · 💰 ${o.credits}</span></span>
       <button data-order="${k}" data-step="-1" ${items[k] ? "" : "disabled"}>−</button><span class="oqty">${items[k] || 0}</span><button data-order="${k}" data-step="1">+</button></div>`;
   }).join("");
+  renderOrderTotal();
+}
+
+// The order's total and Send button: redrawn with the HUD while the order
+// screen is open, as credits come in and pads free up.
+function renderOrderTotal() {
+  const items = ui.order || {};
   const picked = Object.fromEntries(Object.entries(items).filter(([, n]) => n > 0));
   const t = orderTotals(picked), blocker = orderBlocker(picked);
-  $("orders-total").innerHTML = `<div class="kv"><span>Total</span><span>💰 ${t.credits} of ${fmt(state.credits)} · mass ${fmt(t.mass)} / ${SHIPS.cargo.hold} · seats ${t.crew} / ${SHIPS.cargo.seats}</span></div>` +
+  setHtml($("orders-total"), `<div class="kv"><span>Total</span><span>💰 ${t.credits} of ${fmt(state.credits)} · mass ${fmt(t.mass)} / ${SHIPS.cargo.hold} · seats ${t.crew} / ${SHIPS.cargo.seats}</span></div>` +
     `<div class="actions"><button id="orders-send" ${blocker ? "disabled" : ""} title="${blocker || "Pay, and send the order"}">Send the order</button></div>` +
     (blocker && Object.keys(picked).length ? `<div class="ocost warn-text">${blocker}</div>` : "") +
     // Not a refusal (a pad may be ready by the time it arrives), but say so:
     // with nowhere to land, the ship holds in orbit, then goes home with it all.
     (!landingOutposts().length && Object.keys(picked).some((k) => !ORDERS[k].relay)
-      ? `<div class="ocost warn-text">No free Landing Pad with a working Control Center yet. If there still isn't one when the ship arrives, it holds in orbit for ${HOLD_SOLS === 1 ? "a sol" : `${HOLD_SOLS} sols`}, then goes home with the order.</div>` : "");
+      ? `<div class="ocost warn-text">No free Landing Pad with a working Control Center yet. If there still isn't one when the ship arrives, it holds in orbit for ${HOLD_SOLS === 1 ? "a sol" : `${HOLD_SOLS} sols`}, then goes home with the order.</div>` : ""));
 }
 
 $("btn-order").addEventListener("click", openOrders);
