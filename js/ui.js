@@ -579,7 +579,7 @@ function drawPanel() {
           ${t.building.reinforced
             ? `<span class="bonus">✓ Reinforced (−${REINFORCE.radiation}% rad)</span>`
             : t.building.reinforcing > 0 ? `<span class="bonus" id="reinforce-progress"></span>`
-            : `<button data-act="reinforce" ${reinforceBlocker(focusSite(), t) ? "disabled" : ""}>Reinforce</button>`}
+            : `<button data-act="reinforce" ${reinforceBlocker(focusSite(), t) ? "disabled" : ""} title="${reinforceBlocker(focusSite(), t) || "Pile regolith over it"}">Reinforce</button>`}
         </div>
         ${t.building.reinforced ? "" : `<div class="ocost">Cost: ${fmtList(REINFORCE.cost)} · ${REINFORCE.work}s of crew work · Radiation −${REINFORCE.radiation}%, no power needed</div>`}
         ${openWhy === "reinforce" ? `<div class="why">${REINFORCE.why}</div>` : ""}
@@ -1069,7 +1069,11 @@ function refreshPanel() {
     if (t.building.type === "mine") setHtml($("ground-notes"), outcropNote(t));
     if (t.building.type === "lab") setHtml($("lab-analyse"), analyseControl(t));   // samples come and go
     const rbtn = document.querySelector('#panel button[data-act="reinforce"]');
-    if (rbtn) rbtn.disabled = !!reinforceBlocker(focusSite(), t);
+    if (rbtn) {
+      const blocker = reinforceBlocker(focusSite(), t);
+      rbtn.disabled = !!blocker;
+      rbtn.title = blocker || "Pile regolith over it";
+    }
     const rprog = $("reinforce-progress");
     if (rprog) {
       rprog.textContent = bld.reinforcing > 0

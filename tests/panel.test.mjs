@@ -128,3 +128,13 @@ test("a Greenhouse warns only of frost; a Habitat of cold below 10 °C", async (
   const hab = ui.buildings(outpost).find((t) => t.building.type === "habitat");
   assert.match(temp(hab, 8), /too cold/);
 });
+
+test("a disabled Reinforce button says why", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const { outpost } = home(ui);
+  outpost.resources.materials = 0;
+  ui.refreshFlows(outpost);
+  ui.selectTile(ui.buildings(outpost).find((t) => t.building.type === "habitat"));
+  assert.match(ui.$el("panel").innerHTML, /data-act="reinforce" disabled title="Not enough materials"/);
+});
