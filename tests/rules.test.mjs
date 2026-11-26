@@ -260,3 +260,14 @@ test("a mission opens showing its outposts' real exposure, shielding included", 
     assert.ok(before < 30, `${id}: the Habitats' shielding counts from the start (${before})`);
   }
 });
+
+test("no cheery log entry on the sol a deadline ends the mission", () => {
+  const sim = loadSim();
+  sim.createState({ ...sim.missionById("ice-line"), events: null }, 1, "normal");
+  Object.assign(sim.state.outposts[0].resources, { water: 1500, food: 1e5, oxygen: 1e5 });   // only the deadline ends it
+  const said = [];
+  while (!sim.state.over) { sim.updateGame(); said.push(...sim.state.outbox.map((m) => m.text)); sim.state.outbox.length = 0; }
+  assert.equal(sim.state.endCause, "deadline");
+  assert.ok(said.includes("Sol 3. Still alive. Log entry complete."));
+  assert.ok(!said.includes("Sol 4. Still alive. Log entry complete."), "Sol 4 is the deadline");
+});

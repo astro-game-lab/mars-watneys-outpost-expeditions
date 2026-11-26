@@ -399,7 +399,8 @@ function updateGame() {
   const solStarted = newSol !== state.sol;
   if (solStarted) {
     state.sol = newSol;
-    emit(`Sol ${newSol}. Still alive. Log entry complete.`, "good");
+    // Not on a deadline's sol: the mission ends this step, and not well.
+    if (!(state.mission.failures || []).some((f) => f.type === "deadline" && newSol >= f.sol)) emit(`Sol ${newSol}. Still alive. Log entry complete.`, "good");
     if (state.mission.crewArrivals !== false && newSol >= state.nextArrivalSol) tryCrewArrival();
   }
   if (prevPhase !== dayPhase(localSolTime(home)) && dayPhase(localSolTime(home)) === "🌑 Night") emitLine("night");
