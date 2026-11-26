@@ -138,3 +138,15 @@ test("a disabled Reinforce button says why", () => {
   ui.selectTile(ui.buildings(outpost).find((t) => t.building.type === "habitat"));
   assert.match(ui.$el("panel").innerHTML, /data-act="reinforce" disabled title="Not enough materials"/);
 });
+
+test("a building's panel follows its outpost through a rename", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const { outpost } = home(ui);
+  const t = ui.buildings(outpost).find((x) => x.building.type === "habitat");
+  ui.selectTile(t);
+  assert.match(ui.$el("panel").innerHTML, /🏠 Home /);
+  assert.equal(ui.act({ kind: "rename", outpost: outpost.id, name: "Hab Town" }), null);
+  ui.updatePanelLive();
+  assert.match(ui.$el("panel").innerHTML, /🏠 Hab Town /);
+});
