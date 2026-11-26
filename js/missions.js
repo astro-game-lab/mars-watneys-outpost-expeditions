@@ -323,7 +323,7 @@ const MISSIONS = [
     ],
     tips: [
       "Load the rover at home with materials for the new outpost, and some food and oxygen for whoever goes.",
-      "Park beside the ice, and build: the first building beside a crewed rover founds a new outpost. Then step out, unload what it needs, and put a Water Extractor on the ice.",
+      "Park beside the ice, and build: the first building beside a crewed rover founds a new outpost. Then step out, unload what it needs, and put a Water Extractor on the ice. Whoever stays needs a Habitat to sleep in once the rover leaves.",
       "Water is heavy. A rover carries well over a hundred units a trip, so start hauling early.",
     ],
     seed: 9209,
