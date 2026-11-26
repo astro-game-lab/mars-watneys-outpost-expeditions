@@ -1052,7 +1052,9 @@ function refreshPanel() {
       const T = t.building.tempK;
       const trend = T >= SETPOINT_K - 0.05 ? "holding"
         : (t.building.heatDelivered || 0) >= heatingDemand(t, outsideTempK(localSolTime(focusSite()))) - 1e-6 ? "rewarming" : "cooling";
-      const warn = t.building.type === "greenhouse" && T < FROST_K ? " · ❄️ frost!"
+      // A Greenhouse's crop minds only frost; a Lab stops below COLD_K, and a
+      // Habitat's sleepers suffer.
+      const warn = t.building.type === "greenhouse" ? (T < FROST_K ? " · ❄️ frost!" : "")
         : T < COLD_K ? (t.building.type === "lab" ? " · too cold to work" : " · too cold") : "";
       temp = `<div class="kv"><span>Temperature</span><span>🌡️ ${fmtC(T)} · ${trend}${warn}</span></div>`;
       if (t.building.crop !== undefined) {

@@ -596,7 +596,7 @@ function drawTileDynamic(t) {
   if (b.construct > 0) { mark = "🔨"; color = "rgba(120, 72, 30, 0.9)"; progress = jobProgress(b, "construct"); }
   else if (b.disabled > 0) { mark = "🔧"; progress = jobProgress(b, "repair"); }
   else if (b.type === "greenhouse" && b.tempK < FROST_K) { mark = "❄️"; color = blue; }
-  else if (b.tempK < COLD_K) { mark = "🥶"; color = blue; }
+  else if (b.type !== "greenhouse" && b.tempK < COLD_K) { mark = "🥶"; color = blue; }   // a crop minds only frost
   else if (b.cleaning > 0) { mark = "🧹"; color = blue; progress = jobProgress(b, "clean"); }
   else if (b.reinforcing > 0) { mark = "🧱"; color = "rgba(150, 85, 45, 0.9)"; progress = jobProgress(b, "reinforce"); }
   else if (t.building.priority === "off") { mark = "OFF"; color = "rgba(60, 60, 60, 0.9)"; }

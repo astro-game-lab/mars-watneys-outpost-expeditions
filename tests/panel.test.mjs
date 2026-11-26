@@ -112,3 +112,19 @@ test("a Lab's Analyse samples line counts the samples as they go", () => {
   ui.updatePanelLive();
   assert.match(ui.$el("lab-analyse").innerHTML, /9 here and in docked rovers/);
 });
+
+test("a Greenhouse warns only of frost; a Habitat of cold below 10 °C", async () => {
+  const { buildNow } = await import("./helpers.mjs");
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("long-night"), events: null }, 3, "normal");
+  const { site, outpost } = home(ui);
+  const spot = site.tiles.find((t) => !ui.buildBlocker(site, "greenhouse", t));
+  assert.ok(buildNow(ui, "greenhouse", spot));
+  const gh = spot;
+  ui.refreshFlows(outpost);
+  const temp = (t, c) => { t.building.tempK = 273.15 + c; ui.selectTile(t); return ui.$el("live").innerHTML; };
+  assert.doesNotMatch(temp(gh, 8), /too cold|frost/, "8 °C hurts no crop");
+  assert.match(temp(gh, -2), /frost!/);
+  const hab = ui.buildings(outpost).find((t) => t.building.type === "habitat");
+  assert.match(temp(hab, 8), /too cold/);
+});
