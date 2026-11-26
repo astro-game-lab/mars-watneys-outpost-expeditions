@@ -157,7 +157,7 @@ function updateSitesPanel(now = performance.now()) {
   const summaries = state.sites.map((_, i) => siteSummary(i));
   const html = summaries.map((s, i) => siteEntryHtml(i, s)).join("");
   if (html !== sitesKey) {
-    box.innerHTML = html;
+    setHtml(box, html);   // morphed in place, so a click isn't lost to a redraw (js/ui.js)
     sitesKey = html;
     thumbsAt = -Infinity;
   }

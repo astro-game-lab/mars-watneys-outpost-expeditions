@@ -437,7 +437,9 @@ function renderRoster() {
     shown = [...shown].sort((a, b) => a.health - b.health || a.arrival - b.arrival).slice(0, ROSTER_MAX - 2)
       .sort((a, b) => a.arrival - b.arrival);
   }
-  $("roster").innerHTML = shown.map((m) => {
+  // Redrawn five times a second: morphed in place, never replaced, or a click
+  // pressed on one row and released on its replacement would be lost.
+  setHtml($("roster"), shown.map((m) => {
     const max = maxHealth(m);
     const doseShare = Math.min(1, m.dose / DOSE_LIMIT);
     const level = m.health < 30 ? "crit" : m.health < 60 ? "warn" : "";
@@ -458,7 +460,7 @@ function renderRoster() {
       <span class="cval">${Math.ceil(m.health)}</span>
     </div>${where ? `<div class="crew-loc">${where}</div>` : ""}`;
   }).join("") + (shown.length < crew.length
-    ? `<div class="crew-more">+${crew.length - shown.length} more, all healthier</div>` : "");
+    ? `<div class="crew-more">+${crew.length - shown.length} more, all healthier</div>` : ""));
 }
 
 // "being built by Tanaka" or "waiting for a free crew member", for a job on a building.
@@ -772,7 +774,7 @@ function setHtml(el, html) {
 
 // What a control does: a node is kept for another only when they'd do the same
 // thing, so a press never lands on a button that now acts on someone else.
-const ACTION_ATTRS = ["data-act", "data-key", "data-kind", "data-from", "data-to", "id"];
+const ACTION_ATTRS = ["data-act", "data-key", "data-kind", "data-from", "data-to", "data-member", "data-site", "data-outpost", "data-thumb", "id"];
 function sameNode(a, b) {
   if (a.nodeType !== b.nodeType) return false;
   if (a.nodeType !== 1) return true;
