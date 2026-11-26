@@ -45,4 +45,5 @@ test("a loss to nights outside says so, and how to give everyone a bed", () => {
   const d = lostTo("pad", "outside");
   assert.match(d.text, /nights spent outside with no bed, which began on/);
   assert.match(d.hints[0], /Everyone needs a bed/);
+  assert.ok(d.hints.every((h) => !/stockpile/.test(h)), "nothing about stores");
 });

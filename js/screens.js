@@ -377,7 +377,9 @@ function lossDebrief(cause) {
   // Lost aboard a rover or a ship, a supply ran out in its hold, not at the
   // outpost: how an outpost makes it is beside the point.
   const aboard = dosed && ["vehicle", "ship"].includes(dosed.location.kind) && ["water", "food", "oxygen"].includes(worst);
-  const hints = [...(aboard ? [] : [typeof hint === "function" ? hint() : hint]), "A big stockpile means nothing if it's falling fast. Watch the rates."];
+  // The rates hint is about stores: no help with beds or a cold Habitat.
+  const ratesHint = ["outside", "cold"].includes(worst) ? [] : ["A big stockpile means nothing if it's falling fast. Watch the rates."];
+  const hints = [...(aboard ? [] : [typeof hint === "function" ? hint() : hint]), ...ratesHint];
   if (dosed && dosed.location.kind === "ship") {   // aboard a ship, on its supplies
     hints.unshift(`${lost.name} was aboard ${shipName(state.ships[dosed.location.ship])}, living on what it carried. A ship that can't take off, or has nowhere to step out to, needs supplies for as long as that takes.`);
   }
