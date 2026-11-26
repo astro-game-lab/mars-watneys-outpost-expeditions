@@ -248,3 +248,15 @@ test("terrain bonuses multiply output", () => {
   t.terrain = "ice";
   assert.equal(sim.outputMultiplier(home(sim).outpost, t), base * BUILDINGS.water.bonus.ice);
 });
+
+test("a mission opens showing its outposts' real exposure, shielding included", () => {
+  for (const id of ["first-night", "flare-watch"]) {
+    const sim = loadSim();
+    sim.createState({ ...sim.missionById(id), events: null }, 3, "normal");
+    const o = sim.state.outposts[0];
+    const before = o.radiation;
+    sim.updateGame();
+    assert.ok(Math.abs(before - o.radiation) < 0.5, `${id}: ${before} at the start, ${o.radiation} a step later`);
+    assert.ok(before < 30, `${id}: the Habitats' shielding counts from the start (${before})`);
+  }
+});

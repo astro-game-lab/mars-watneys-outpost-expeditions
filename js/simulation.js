@@ -342,6 +342,13 @@ function computeFlows(outpost) {
 }
 
 // Recompute an outpost's flows and keep what the HUD and the rest of the step read.
+// An outpost's exposure, %: its site's baseline (thinner air lets more
+// through), plus a flare, less its own shielding (computeFlows()).
+function exposure(o, shielding) {
+  const site = siteOf(o);
+  return Math.max(0, Math.min(100, siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - shielding));
+}
+
 function refreshFlows(outpost) {
   const flows = computeFlows(outpost);
   outpost.rates = flows.rates;
@@ -423,11 +430,7 @@ function updateGame() {
   // Radiation, per outpost: its site's baseline (thinner air lets more
   // through), plus a flare, which reaches every site day or night, less the
   // outpost's own shielding.
-  outposts.forEach((o, i) => {
-    const site = siteOf(o);
-    o.radiation = Math.max(0, Math.min(100,
-      siteRadiation(site) + (hasEffect(site, "flare") ? FLARE_RADIATION : 0) - flowsOf[i].shielding));
-  });
+  outposts.forEach((o, i) => { o.radiation = exposure(o, flowsOf[i].shielding); });
   // And in each rover, behind its cabin's walls.
   for (const v of state.vehicles) {
     if (!onMap(v)) continue;

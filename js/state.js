@@ -93,7 +93,8 @@ function createState(mission, seed, difficulty = "normal") {
     m.dose = DOSE_LIMIT;
     m.retired = true;
   }
-  for (const o of state.outposts) refreshFlows(o);   // the starting flows, for the HUD before the first step
+  // The starting flows and exposure, for the HUD before the first step.
+  for (const o of state.outposts) o.radiation = exposure(o, refreshFlows(o).shielding);
   state.checkpoints.push({ tick: 0, hash: stateHash() });
 }
 
