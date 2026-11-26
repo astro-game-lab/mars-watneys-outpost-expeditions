@@ -568,7 +568,7 @@ function drawPanel() {
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
       ${t.building.type === "mine" ? `<div id="ground-notes">${outcropNote(t)}</div>` : ""}
-      ${t.building.type === "lab" ? analyseControl(t) : ""}
+      ${t.building.type === "lab" ? `<div id="lab-analyse">${analyseControl(t)}</div>` : ""}
       ${outputControl(t)}
       ${priorityControl(t)}
       ${whyToggle(b.why)}
@@ -1065,6 +1065,7 @@ function refreshPanel() {
       (drawing ? `<div class="kv"><span>Drawing now</span><span>${drawing}${b.heat ? " incl. heating" : ""}</span></div>` : "") + temp + dust;
     setHtml($("pad-ship"), padHtml(t));
     if (t.building.type === "mine") setHtml($("ground-notes"), outcropNote(t));
+    if (t.building.type === "lab") setHtml($("lab-analyse"), analyseControl(t));   // samples come and go
     const rbtn = document.querySelector('#panel button[data-act="reinforce"]');
     if (rbtn) rbtn.disabled = !!reinforceBlocker(focusSite(), t);
     const rprog = $("reinforce-progress");

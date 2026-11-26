@@ -98,3 +98,17 @@ test("an outcrop's note follows its sampling while its panel is open", () => {
   assert.match(html, /Outcrop: sampled/);
   assert.doesNotMatch(html, /being sampled/);
 });
+
+test("a Lab's Analyse samples line counts the samples as they go", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("sample-return"), events: null }, 5, "normal");
+  const o = ui.state.outposts[0], site = ui.state.sites[o.site];
+  ui.run(`ui.site = ${o.site}`);
+  const lab = ui.buildings(o).find((t) => t.building.type === "lab");
+  o.samples = { 0: 20 };
+  ui.selectTile(lab);
+  assert.match(ui.$el("panel").innerHTML, /20 here and in docked rovers/);
+  o.samples = { 0: 9 };
+  ui.updatePanelLive();
+  assert.match(ui.$el("lab-analyse").innerHTML, /9 here and in docked rovers/);
+});
