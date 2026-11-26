@@ -497,7 +497,7 @@ const MISSIONS = [
     lesson: "A crew member at the career dose limit stays a mouth to feed until a ship flies them up: crew rotation is a logistics job.",
     briefing: [
       "Lindqvist has reached the career radiation dose limit and stopped work. NASA wants them home: the station in orbit will take them the rest of the way, if we can get them up there.",
-      "Our ship's tanks hold a fifth of what the climb needs. The rest has to be made here.",
+      "Our ship's tanks are a fifth full: about two fifths of what the climb needs. The rest has to be made here.",
       "Fly Lindqvist up to the station before Sol 6.",
     ],
     tips: [
