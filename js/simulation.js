@@ -104,17 +104,26 @@ function updateTemperatures(outpost, dt) {
   }
 }
 
-// Which of an outpost's Habitats each crew member sleeps in: the warmest
-// working Habitats fill first, two to a Habitat; ties go to tile order. Anyone
-// without a bed shares the warmest. Returns a Map from member to tile.
+// Where each of an outpost's crew sleeps: the warmest working Habitats fill
+// first, two to a Habitat (ties go to tile order); then the free seats of the
+// ships landed at the outpost, and of the rovers docked there, each in id
+// order. Anyone left over has no bed, and spends the night outside. Returns a
+// Map from member to { tile } (a Habitat), { ship } or { vehicle }, by id. It
+// reads the state and changes nothing, so the UI can ask too.
 function assignBeds(outpost) {
   const habitats = buildings(outpost).filter((t) => t.building.type === "habitat" && !offline(t.building))
     .sort((a, b) => b.building.tempK - a.building.tempK);   // stable: ties keep tile order
   const beds = [];
-  for (const t of habitats) for (let i = 0; i < BUILDINGS.habitat.crew; i++) beds.push(t);
-  const fallback = habitats[0] || buildings(outpost).find((t) => t.building.type === "habitat");
+  for (const t of habitats) for (let i = 0; i < BUILDINGS.habitat.crew; i++) beds.push({ tile: t });
+  for (const ship of shipsAt(outpost)) {
+    for (let i = crewAboardShip(ship).length; i < SHIPS[ship.kind].seats; i++) beds.push({ ship: ship.id });
+  }
+  for (const v of state.vehicles) {
+    if (!onMap(v) || dockOf(v) !== outpost) continue;
+    for (let i = crewIn(v).length; i < ROVER.seats; i++) beds.push({ vehicle: v.id });
+  }
   const assigned = new Map();
-  crewAt(outpost).forEach((m, i) => { if (beds[i] || fallback) assigned.set(m, beds[i] || fallback); });
+  crewAt(outpost).forEach((m, i) => { if (beds[i]) assigned.set(m, beds[i]); });
   return assigned;
 }
 
@@ -495,7 +504,7 @@ function updateGame() {
   // them alike. Dose builds up for everyone and never heals; it lowers each
   // member's maximum health, and recovery stops there.
   // A cold Habitat hurts only the crew sleeping in it.
-  let worstCold = 0;
+  let worstCold = 0, worstOutside = 0;
   for (const m of state.crewMembers) {
     if (m.location.kind === "ship") {   // aboard a ship: heated, with a bunk each
       const ship = state.ships[m.location.ship];
@@ -521,12 +530,19 @@ function updateGame() {
     }
     const o = outpostById(m.location.outpost);
     m.dose += (o.radiation / 100) * dt;
-    const bed = bedsAt.get(o.id).get(m);
+    const place = bedsAt.get(o.id).get(m);
+    const bed = place && place.tile;   // a Habitat; a ship or a docked rover is heated
     const dmg = dmgAt.get(o.id);
     m.bed = bed ? tileId(siteOf(o), bed) : null;
     const cold = bed && bed.building.tempK < COLD_K ? COLD_HARM * (COLD_K - bed.building.tempK) : 0;
     worstCold = Math.max(worstCold, cold);
-    const harmed = dmg + cold;
+    // No bed at all: a night outside in a suit.
+    const outside = !place && daylight(localSolTime(siteOf(o))) === 0 ? SLEEP_OUT_HARM : 0;
+    if (outside) {
+      worstOutside = Math.max(worstOutside, outside);
+      emitLine("sleepOut", 60, o.tiles.length ? { site: o.site, tile: o.tiles[0] } : null);
+    }
+    const harmed = dmg + cold + outside;
     if (harmed > 0) m.health -= harmed * dt;
     else m.health += 0.5 * dt;
     m.health = Math.min(m.health, maxHealth(m));
@@ -534,6 +550,10 @@ function updateGame() {
   if (worstCold > 0) {
     stats.damage.cold += worstCold * dt;
     if (stats.firstEmpty.cold === undefined) stats.firstEmpty.cold = state.time;
+  }
+  if (worstOutside > 0) {
+    stats.damage.outside += worstOutside * dt;
+    if (stats.firstEmpty.outside === undefined) stats.firstEmpty.outside = state.time;
   }
   updateCareerLimits();
 

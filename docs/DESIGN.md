@@ -42,7 +42,7 @@ You're the stranded engineer turned colony founder: improvising, rationing, and 
 2. **Expand.** Click a dashed tile next to the outpost to build. Terrain matters: Water Extractors do double on ice, and Mines do 1.5× on rock and 2× on high-resource tiles. Buildings take crew time to put up, and the same crew repairs damage, cleans panels and piles on regolith, one job each at a time. So a growing crew means more hands as well as more mouths.
 3. **Balance the loop.** Power runs everything, water feeds the Habitats and Greenhouses, Habitats make oxygen and house crew, Oxygen Plants pull oxygen out of the air with power alone, and Labs earn the credits that pay for more. When power or water runs short, each building's priority decides who goes without: life support first, science last by default. Switching a building off saves its share for the night.
 4. **Survive the sol.** Night kills solar. Events hit at random. Shortages throttle whatever depends on them.
-5. **Grow.** New crew land every two sols if there's a bed and supplies are healthy. More crew means more science and more mouths.
+5. **Grow.** New crew land every two sols if there's a bed and supplies are healthy. More crew means more science and more mouths. Crew ordered from Earth land whatever the beds and sleep aboard their ship; once it leaves, anyone without a bed in a Habitat, or a seat in a docked rover, spends the nights outside and loses health.
 6. **Win** the mission's objectives before the outpost fails. The campaign builds up one hazard at a time. It ends with *The Outpost*: reach Sol 8 with 4 000 credits earned in total, which takes about 13½ minutes at 1× (from the morning of Sol 1 to the start of Sol 8, 6.7 sols of 120 s).
 
 ## The science

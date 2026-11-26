@@ -707,3 +707,47 @@ test("orders need deliveries by pad", () => {
   const sim = roverWorld(loadSim);
   assert.equal(sim.orderBlocker({ crate: 1 }), "Orders from Earth come by ship: not in this mission");
 });
+
+test("crew with no Habitat bed sleep aboard a ship on the pad; once it leaves, they spend the night outside", async () => {
+  const { setLocalTime } = await import("./helpers.mjs");
+  const { sim, outpost } = padReady();
+  const beds = sim.buildings(outpost).filter((t) => t.building.type === "habitat").length * sim.BUILDINGS.habitat.crew;
+  const ship = sim.scheduleDelivery({ crew: beds - sim.crewAt(outpost).length + 1 }, 1);   // one more than the beds
+  steps(sim, transitSteps(sim, 1) + 1);
+  assert.equal(ship.status, "landed");
+  const crew = sim.crewAt(outpost);
+  assert.equal(crew.length, beds + 1);
+  const places = sim.assignBeds(outpost);
+  const aboard = crew.filter((m) => places.get(m) && places.get(m).ship === ship.id);
+  assert.equal(aboard.length, 1, "the one without a Habitat bed sleeps aboard");
+  const m = aboard[0];
+  for (const x of crew) x.health = 80;
+  setLocalTime(sim, 0.95);   // night
+  steps(sim, 20);
+  assert.ok(m.health > 80, "asleep on the ship, they recover");
+  // The ship lifts off for the station: now they've nowhere to sleep.
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: "orbit" }), null);
+  assert.equal(sim.assignBeds(outpost).get(m), undefined);
+  const before = m.health;
+  setLocalTime(sim, 0.95);
+  steps(sim, 20);
+  assert.ok(m.health < before - 0.9, `a night outside hurts: ${before} → ${m.health}`);
+  assert.ok(sim.state.stats.damage.outside > 0, "and the debrief can say why");
+  // By day, outside or not, nobody's hurt.
+  setLocalTime(sim, 0.5);
+  const day = m.health;
+  steps(sim, 20);
+  assert.ok(m.health >= day, "no harm by day");
+});
+
+test("a rover docked at the outpost has beds in its cabin for the outpost's crew", () => {
+  const { sim, outpost, site, spot } = padReady();
+  const habitats = sim.buildings(outpost).filter((t) => t.building.type === "habitat");
+  for (const t of habitats) t.building.disabled = 999;   // no Habitat beds at all
+  const v = sim.makeVehicle(sim.state.sites.indexOf(site), sim.tileIndex(site, spot));   // parked beside the outpost
+  assert.equal(sim.dockOf(v), outpost);
+  const places = sim.assignBeds(outpost);
+  const crew = sim.crewAt(outpost);
+  assert.ok(crew.slice(0, sim.ROVER.seats).every((m) => places.get(m) && places.get(m).vehicle === v.id));
+});

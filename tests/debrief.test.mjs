@@ -40,3 +40,9 @@ test("a loss out in a rover blames the rover's hold, not how the outpost makes o
   assert.match(hints[0], /out in a rover/);
   assert.ok(hints.every((h) => !/Habitats make oxygen/.test(h)));
 });
+
+test("a loss to nights outside says so, and how to give everyone a bed", () => {
+  const d = lostTo("pad", "outside");
+  assert.match(d.text, /nights spent outside with no bed, which began on/);
+  assert.match(d.hints[0], /Everyone needs a bed/);
+});

@@ -38,6 +38,9 @@ const OUTSIDE_K = { min: 184, max: 242, minAt: 0.18, maxAt: 0.58 };   // sol fra
 const HEATER_HEADROOM = 1.25;
 const THERMAL_TAU = 600;           // game seconds
 const COLD_HARM = 0.1;             // health per second per kelvin below COLD_K
+// Crew with no bed (a Habitat's, or a seat in a ship landed at the outpost or
+// a rover docked there) spend the night outside in their suits.
+const SLEEP_OUT_HARM = 1;          // health per second, at night only: about 42 a night
 const CROP_FROST_RATE = 0.02;      // crop lost per second below FROST_K: 50 s of frost kills it
 const CROP_REGROW_SOLS = 1;        // a dead crop regrows in this long, while warm
 
@@ -741,6 +744,7 @@ const WATNEY_LINES = {
   lowHealth: "I don't feel so good...",
   frost: "The greenhouse is freezing. Potatoes don't do frost. It needs heat, now.",
   cold: "It's cold enough in the Habitat to see my breath. It needs heat.",
+  sleepOut: "Not everyone here has a bed. Whoever doesn't spends the night outside in a suit, and it's wearing them down. Another Habitat sleeps two.",
   highDose: "Somebody's career radiation dose is getting up there. More shielding, please. It doesn't wash off.",
   night: "Sun's going down. Hope the batteries are charged.",
   roverLow: "We're running short of supplies out here in the rover. Time to head home.",

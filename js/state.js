@@ -46,7 +46,7 @@ function createState(mission, seed, difficulty = "normal") {
     nextScripted: 0,           // index into events.scripted
     // For the debrief: health lost to each cause, and when each need first ran out.
     jobSeq: 0,                 // order jobs were queued in, for who does what first
-    stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0 }, firstEmpty: {}, lost: null, left: [], delivered: 0,
+    stats: { damage: { water: 0, food: 0, oxygen: 0, radiation: 0, cold: 0, outside: 0 }, firstEmpty: {}, lost: null, left: [], delivered: 0,
       unloaded: 0, flownHome: 0, samplesSold: 0, sampleSites: [] },   // chapter 3: ships unloaded, crew sent home, samples sold and their sites
     outbox: [],                // messages for the UI: { kind: "say", text, tone } | { kind: "line", key }
     lastSaid: {},              // game time each keyed line was last queued, for its cooldown

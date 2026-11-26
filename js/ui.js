@@ -439,16 +439,27 @@ function renderRoster() {
   }
   // Redrawn five times a second: morphed in place, never replaced, or a click
   // pressed on one row and released on its replacement would be lost.
+  const bedsOf = new Map();   // where an outpost's crew sleep, by outpost id
+  const placeOf = (m) => {
+    if (m.location.kind !== "outpost") return null;
+    if (!bedsOf.has(m.location.outpost)) bedsOf.set(m.location.outpost, assignBeds(outpostById(m.location.outpost)));
+    return bedsOf.get(m.location.outpost).get(m) || "none";
+  };
   setHtml($("roster"), shown.map((m) => {
     const max = maxHealth(m);
+    const place = placeOf(m);
+    const night = place === "none" && daylight(localSolTime(siteOf(outpostById(m.location.outpost)))) === 0;
     const doseShare = Math.min(1, m.dose / DOSE_LIMIT);
     const level = m.health < 30 ? "crit" : m.health < 60 ? "warn" : "";
     const bed = m.bed ? tileOf(m.bed) : null;
     const rover = m.location.kind === "vehicle" ? state.vehicles[m.location.vehicle] : null;
-    const cold = rover ? rover.tempK < COLD_K : bed && bed.building && bed.building.tempK < COLD_K;
+    const cold = night || (rover ? rover.tempK < COLD_K : bed && bed.building && bed.building.tempK < COLD_K);
     const where = locationText(m);
     const tip = `${m.name}${where ? ` (${where})` : ""}: health ${Math.ceil(m.health)} / ${Math.round(max)} · dose ${Math.round(doseShare * 100)}% of the career limit` +
-      (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}` : "") +
+      (bed && bed.building ? ` · sleeps in a Habitat at ${fmtC(bed.building.tempK)}`
+        : place && place.ship !== undefined ? ` · sleeps aboard ${shipName(state.ships[place.ship])}`
+        : place && place.vehicle !== undefined ? ` · sleeps in ${roverName(state.vehicles[place.vehicle])}'s cabin`
+        : place === "none" ? ` · no bed: spends the night outside in a suit${night ? ", now" : ""}` : "") +
       (m.job && m.job.kind === "survey" ? " · running the rover's radar"
         : m.job && m.job.kind === "sample" ? " · taking samples"
         : m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
@@ -1252,9 +1263,13 @@ const actBtn = (act, key, label, blocker, extra = "") =>
 // Who's aboard (Leave), and at the pad's outpost who could be (Board).
 function shipCrewHtml(ship) {
   const aboard = crewAboardShip(ship), dock = shipDock(ship);
+  // Crew of the outpost who sleep aboard for want of a Habitat bed.
+  const sleepers = dock ? [...assignBeds(dock)].filter(([, p]) => p.ship === ship.id).map(([m]) => m.name) : [];
+  const sleeping = sleepers.length
+    ? `<div class="ocost warn-text">🛏️ ${sleepers.join(" and ")} ${sleepers.length === 1 ? "sleeps" : "sleep"} aboard: once it leaves, ${sleepers.length === 1 ? "they need a bed" : "they need beds"} in a Habitat, or the nights are spent outside.</div>` : "";
   const rows = aboard.map((m) => `<div class="orow rover-row"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${actBtn("ship-leave", m.arrival, "Leave", leaveShipBlocker(ship, m))}</div>`);
   if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow rover-row"><span>${m.name} · at the outpost</span>${actBtn("ship-board", m.arrival, "Board", boardShipBlocker(ship, m))}</div>`);
-  return `<div class="kv"><span>Seats</span><span>${aboard.length} / ${SHIPS[ship.kind].seats}</span></div>${rows.join("")}`;
+  return `<div class="kv"><span>Seats</span><span>${aboard.length} / ${SHIPS[ship.kind].seats}</span></div>${rows.join("")}${sleeping}`;
 }
 
 // The rovers in the hold (Unload), and those parked beside the pad (Load).

@@ -415,7 +415,7 @@ const MISSIONS = [
     tips: [
       "Build a Control Center at the edge of the outpost, then a Landing Pad beside it, on flat ground.",
       "Order from Earth (📦 Order) once the credits are there. The ship comes down on a free pad shortly after: the HUD counts it down.",
-      "Click the pad with the ship on it to unload the cargo. A new crew member steps out by themselves.",
+      "Click the pad with the ship on it to unload the cargo. A new crew member steps out by themselves, and sleeps aboard while the ship is on the pad. Once it leaves they need a bed in a Habitat, or they spend the nights outside.",
     ],
     seed: 9501,
     sites: ["acidalia"],
