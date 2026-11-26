@@ -559,7 +559,7 @@ function drawPanel() {
   const terrain = TERRAIN[t.terrain].name;
   const o = t.building && outpostOf(focusSite(), t);
   const outpostLine = o ? ` · 🏠 ${o.name} <button class="linkbtn" data-act="rename" data-key="${o.id}" title="Rename this outpost">✏️</button>` : "";
-  panel.dataset.outpost = panelOutpostKey(t);   // a merge or a rename redraws it (refreshPanel())
+  panel.dataset.outpost = panelOutpostKey(t);   // a merge, rename or reinforcement redraws it (refreshPanel())
 
   if (t.building && t.building.construct > 0) {
     const b = spec(t.building.type);
@@ -1037,10 +1037,12 @@ function applyViewOnly() {
   }
 }
 
-// The outpost a building's panel names: its id and name, to notice a change.
+// What a building's panel is drawn for that can change under it: its
+// outpost (a merge or a rename) and whether it's reinforced (the reinforce
+// section becomes a plain line). A change redraws the panel.
 function panelOutpostKey(t) {
   const o = t && t.building && outpostOf(focusSite(), t);
-  return o ? `${o.id}|${o.name}` : "";
+  return o ? `${o.id}|${o.name}|${!!t.building.reinforced}` : "";
 }
 
 function refreshPanel() {
@@ -1048,7 +1050,7 @@ function refreshPanel() {
   const t = ui.selected;
   if (panelKindOf(t) !== panelKind) return renderPanel();
   if (t.building) {
-    if (($("panel").dataset.outpost || "") !== panelOutpostKey(t)) return renderPanel();   // merged or renamed since
+    if (($("panel").dataset.outpost || "") !== panelOutpostKey(t)) return renderPanel();   // merged, renamed or reinforced since
     const live = $("live");
     if (!live) return;
     const lv = t.building.level ?? 1;

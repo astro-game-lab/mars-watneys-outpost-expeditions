@@ -150,3 +150,17 @@ test("a building's panel follows its outpost through a rename", () => {
   ui.updatePanelLive();
   assert.match(ui.$el("panel").innerHTML, /🏠 Hab Town /);
 });
+
+test("a building's panel redraws when its reinforcement is done", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const { outpost } = home(ui);
+  const t = ui.buildings(outpost).find((x) => x.building.type === "habitat");
+  ui.selectTile(t);
+  assert.match(ui.$el("panel").innerHTML, /data-act="reinforce"/);
+  t.building.reinforced = true;
+  ui.updatePanelLive();
+  const html = ui.$el("panel").innerHTML;
+  assert.match(html, /Reinforced \(−\d+% rad\)/);
+  assert.doesNotMatch(html, /data-act="reinforce"/, "no button or cost left over");
+});
