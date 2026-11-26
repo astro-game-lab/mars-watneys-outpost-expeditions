@@ -499,6 +499,8 @@ function seekReplay(tick) {
   ui.hovered = null;   // a jump back makes a new state, and its tiles are new objects
 }
 
+const REPLAY_ENDINGS = { win: "the mission was won", lose: "the mission was lost", evacuated: "the crew evacuated to the station" };
+
 function updateReplayBar() {
   if (!replayView) return;
   const { replay, diverged } = playback;
@@ -512,7 +514,7 @@ function updateReplayBar() {
   $("replay-status").className = diverged ? "sub crit-text" : "sub";
   $("replay-status").textContent = diverged ? `${diverged.reason}. It went differently on Sol ${diverged.sol}.`
     : replayView.seeking !== null ? `Catching up… Sol ${state.sol}`
-    : playbackStatus() === "done" ? `End of the replay${replay.end.result ? `: the mission was ${replay.end.result === "win" ? "won" : "lost"}` : ""}.`
+    : playbackStatus() === "done" ? `End of the replay${replay.end.result ? `: ${REPLAY_ENDINGS[replay.end.result] || "the mission ended"}` : ""}.`
     : "";
 }
 

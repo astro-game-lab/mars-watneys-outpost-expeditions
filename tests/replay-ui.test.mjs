@@ -77,3 +77,17 @@ test("a jump along the timeline is clamped to the replay", () => {
   ui.seekReplay(-5);
   assert.equal(ui.run("replayView.seeking"), 0);
 });
+
+test("a replay's end says how the mission ended, an evacuation included", () => {
+  const ui = page();
+  const say = (result) => {
+    const r = ui.readReplay(firstNightReplay());
+    r.end.result = result;
+    ui.watchReplay(r);
+    ui.run("while (stepPlayback() === 'playing') {}");
+    ui.updateReplayBar();
+    return ui.$el("replay-status").textContent;
+  };
+  assert.match(say("evacuated"), /the crew evacuated to the station/);
+  assert.match(say("win"), /the mission was won/);
+});
