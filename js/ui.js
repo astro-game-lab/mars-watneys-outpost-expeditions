@@ -1367,7 +1367,7 @@ function renderOrders() {
   const items = ui.order || {};
   // Only what this mission can use: no kit for a building it hasn't got.
   $("orders-list").innerHTML = Object.entries(ORDERS).filter(([, o]) => !o.kit || buildingUnlocked(o.kit)).map(([k, o]) => {
-    const what = o.kit ? `parts for a ${BUILDINGS[o.kit].name}` : o.crew ? "a seat on the ship"
+    const what = o.kit ? `parts for a ${BUILDINGS[o.kit].name}` : o.crew ? "sleeps aboard until the ship leaves, then needs a bed"
       : o.relay ? "set up in orbit by the station: run outposts with nobody there" : fmtList(o.cargo);
     return `<div class="order-row"><span class="oname">${o.icon} ${o.name} <span class="sub">· ${what} · 💰 ${o.credits}</span></span>
       <button data-order="${k}" data-step="-1" ${items[k] ? "" : "disabled"}>−</button><span class="oqty">${items[k] || 0}</span><button data-order="${k}" data-step="1">+</button></div>`;
