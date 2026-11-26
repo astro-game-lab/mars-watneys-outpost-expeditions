@@ -126,6 +126,7 @@ function siteSummary(i) {
       return {
         id: o.id, name: o.name, crew: crewAt(o).length, worst,
         damaged: buildings(o).some((b) => b.building.disabled > 0),
+        bedless: (() => { const beds = assignBeds(o); return crewAt(o).filter((m) => !beds.get(m)).length; })(),
       };
     }),
   };
@@ -140,7 +141,7 @@ function siteEntryHtml(i, s) {
   const outposts = s.outposts.map((o) => {
     const worst = o.worst ? `<span class="${o.worst.status === "crit" ? "crit-text" : "warn-text"}">${ICON[o.worst.k]} ${o.worst.left <= 0.01 || !Number.isFinite(o.worst.left) ? "empty" : `${Math.ceil(o.worst.left)}s`}</span>` : "✓";
     return `<div class="site-outpost ${o.id === focusOutpost().id ? "focus" : ""}" data-outpost="${o.id}">
-      🏠 ${o.name} · 👨‍🚀 ${o.crew} · ${worst}${o.damaged ? ` <span title="Damaged, waiting for repair">🔧</span>` : ""}</div>`;
+      🏠 ${o.name} · 👨‍🚀 ${o.crew} · ${worst}${o.damaged ? ` <span title="Damaged, waiting for repair">🔧</span>` : ""}${o.bedless ? ` <span title="${o.bedless} without a bed: they spend the nights outside">🛏️ ${o.bedless}</span>` : ""}</div>`;
   }).join("");
   return `<div class="site-entry ${i === ui.site ? "focus" : ""}" data-site="${i}">
     <canvas class="site-thumb" data-thumb="${i}"></canvas>

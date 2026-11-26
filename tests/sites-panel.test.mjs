@@ -145,3 +145,13 @@ test("a selected rover's or building's science note waits behind Why?", () => {
   ui.selectTile(ui.buildings(ui.state.outposts[0])[0]);
   assert.ok(!html().includes('class="why"'), "closed again for the next selection");
 });
+
+test("an outpost's entry counts its crew without a bed", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const o = ui.state.outposts[0];
+  const beds = ui.buildings(o).filter((t) => t.building.type === "habitat").length * 2;
+  assert.equal(ui.siteSummary(0).outposts[0].bedless, 0);
+  while (ui.crewAt(o).length < beds + 1) ui.addCrewMember(o);
+  assert.equal(ui.siteSummary(0).outposts[0].bedless, 1);
+});
