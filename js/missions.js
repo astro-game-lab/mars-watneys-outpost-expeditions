@@ -138,7 +138,7 @@ const MISSIONS = [
       "Two more crew are due before Sol 6, and NASA won't land them unless the oxygen is in good shape. Get the crew up to three.",
     ],
     tips: [
-      "Each Oxygen Plant makes 1 oxygen a second, and each crew member breathes 0.5. Plan for the crew you'll have, not the crew you've got.",
+      "Each Oxygen Plant makes 1 oxygen a second, and each crew member breathes 0.5 on Normal, more on Hard and Martian. Plan for the crew you'll have, not the crew you've got.",
       "An Oxygen Plant draws 3 power around the clock. At night that means batteries, or a Nuclear Generator.",
       "Greenhouses add a little oxygen too, but not enough on their own.",
     ],
