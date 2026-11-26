@@ -126,6 +126,7 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from disk most
 | Run locally | `python3 -m http.server 8000` |
 | Test everything | `npm test` (a few minutes, most of it the balance tests) |
 | Test one file | `node --test tests/flight.test.mjs` |
+| Browser checks (opt-in) | `npm install --no-save playwright-core`, then `CHROME_PATH=/path/to/chrome npm run test:browser`: stale panels and lost clicks, in a real browser |
 | Lint | _none yet_ |
 | Build | _none: the repository is the site_ |
 

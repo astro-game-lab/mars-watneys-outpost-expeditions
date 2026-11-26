@@ -29,3 +29,7 @@ yarn-error.log*
 *.bsp
 *.bpc
 *.tpc
+
+# --- Node ---
+# Only the opt-in browser checks install anything (npm run test:browser).
+node_modules/
