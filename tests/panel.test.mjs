@@ -76,3 +76,25 @@ test("a pioneer ship on bare ground shows its panel on its tile, without a Fuel 
   ui.updatePanelLive();
   assert.match(ui.$el("panel").innerHTML, /Cargo Lander/);
 });
+
+test("an outcrop's note follows its sampling while its panel is open", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("sample-return"), events: null }, 5, "normal");
+  const { state } = ui;
+  const o = state.outposts[0], site = state.sites[o.site];
+  ui.run(`ui.site = ${o.site}`);
+  const t = site.tiles.find((x) => !x.building && ui.isDiscovered(site, x) && ui.neighbors(site, x).some((n) => n.building));
+  const i = ui.tileIndex(site, t);
+  site.outcrops[i] = 1;
+  ui.selectTile(t);
+  assert.match(ui.$el("panel").innerHTML, /Take samples/);
+  o.sampling = { tile: i, work: 5, total: 10 };
+  ui.updatePanelLive();   // the stand-in page keeps the refreshed note in its own element
+  assert.match(ui.$el("ground-notes").innerHTML, /being sampled · 50%/);
+  o.sampling = null;
+  site.outcrops[i] = 2;
+  ui.updatePanelLive();
+  const html = ui.$el("ground-notes").innerHTML;
+  assert.match(html, /Outcrop: sampled/);
+  assert.doesNotMatch(html, /being sampled/);
+});

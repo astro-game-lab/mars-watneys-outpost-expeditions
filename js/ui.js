@@ -567,7 +567,7 @@ function drawPanel() {
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
       <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
-      ${t.building.type === "mine" ? outcropNote(t) : ""}
+      ${t.building.type === "mine" ? `<div id="ground-notes">${outcropNote(t)}</div>` : ""}
       ${t.building.type === "lab" ? analyseControl(t) : ""}
       ${outputControl(t)}
       ${priorityControl(t)}
@@ -595,7 +595,7 @@ function drawPanel() {
     panel.innerHTML = `
       <div class="ptitle">🏗️ Build<button class="close" data-act="close">✕</button></div>
       <div class="sub">${terrain}</div>
-      ${buildNote(t)}${surveyNote(t)}${groundShipHtml(t)}
+      ${buildNote(t)}<div id="ground-notes">${surveyNote(t)}</div>${groundShipHtml(t)}
       ${BUILD_ORDER.filter(buildingUnlocked).map((k) => buildOption(k, t)).join("")}`;
   } else {
     const reason = t.terrain === "impassable" ? "Impassable terrain — nothing can be built here."
@@ -603,7 +603,7 @@ function drawPanel() {
       : "Too far from an outpost. Build next to an existing structure, or beside a crewed rover to found a new outpost.";
     panel.innerHTML = `
       <div class="ptitle">${terrain}<button class="close" data-act="close">✕</button></div>
-      <p>${reason}</p>${surveyNote(t)}${groundShipHtml(t)}`;
+      <p>${reason}</p><div id="ground-notes">${surveyNote(t)}</div>${groundShipHtml(t)}`;
   }
 }
 
@@ -639,7 +639,7 @@ function outcropNote(t) {
   const s = site.outcrops && outpostsAtOutcrop(site, t).find((o) => o.sampling && o.sampling.tile === tileIndex(site, t));
   const blocker = outpostSampleBlocker(site, t);
   return `<div class="opt"><div class="orow"><b>⛰️ Outcrop</b>` +
-    (s ? `<span class="bonus">🧪 being sampled</span>` : `<button data-act="sample-here" ${blocker ? "disabled" : ""} title="${blocker || `Take ${SAMPLE.yield} samples: ${SAMPLE.work}s of crew time`}">🧪 Take samples</button>`) +
+    (s ? `<span class="bonus">🧪 being sampled · ${Math.floor(100 * (1 - s.sampling.work / s.sampling.total))}%</span>` : `<button data-act="sample-here" ${blocker ? "disabled" : ""} title="${blocker || `Take ${SAMPLE.yield} samples: ${SAMPLE.work}s of crew time`}">🧪 Take samples</button>`) +
     `</div><div class="ocost">Layered rock worth sampling. Crew at an outpost beside it can walk out; a crewed rover parked beside it can too.</div></div>`;
 }
 
@@ -1064,6 +1064,7 @@ function refreshPanel() {
       (actual ? `<div class="kv"><span>Output now</span><span>${actual}</span></div>` : "") +
       (drawing ? `<div class="kv"><span>Drawing now</span><span>${drawing}${b.heat ? " incl. heating" : ""}</span></div>` : "") + temp + dust;
     setHtml($("pad-ship"), padHtml(t));
+    if (t.building.type === "mine") setHtml($("ground-notes"), outcropNote(t));
     const rbtn = document.querySelector('#panel button[data-act="reinforce"]');
     if (rbtn) rbtn.disabled = !!reinforceBlocker(focusSite(), t);
     const rprog = $("reinforce-progress");
@@ -1086,6 +1087,7 @@ function refreshPanel() {
     }
   } else {
     setHtml($("pad-ship"), groundShip(t) ? shipHtml(groundShip(t)) : "");
+    setHtml($("ground-notes"), surveyNote(t));   // an outcrop being sampled, then sampled; a survey
     // Update affordability of build options without losing the open "Why?"
     for (const btn of document.querySelectorAll('#panel button[data-act="build"]')) {
       const blocker = buildBlocker(focusSite(), btn.dataset.key, t);
