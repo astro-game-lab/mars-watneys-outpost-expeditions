@@ -128,3 +128,13 @@ test("the order screen's Send button follows the credits as they come in", () =>
   ui.renderOrderTotal();
   assert.doesNotMatch(ui.$el("orders-total").innerHTML, /id="orders-send" disabled/);
 });
+
+test("the HUD's crew line says who sleeps aboard, and who has no bed", () => {
+  const ui = loadUi();
+  ui.createState({ ...ui.missionById("the-outpost"), events: null }, 1, "normal");
+  const { outpost } = home(ui);
+  const beds = ui.buildings(outpost).filter((t) => t.building.type === "habitat").length * 2;
+  while (ui.crewAt(outpost).length < beds + 2) ui.addCrewMember(outpost);
+  ui.updateHud();
+  assert.match(ui.$el("crew").textContent, new RegExp(`^${beds + 2} / ${beds} · 2 without a bed`));
+});

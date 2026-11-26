@@ -351,7 +351,11 @@ function updateHud() {
   } else {
     const here = crewAt(o);
     const busy = here.filter((m) => m.job).length;
-    $("crew").textContent = `${here.length} / ${o.crewCapacity}` + (busy ? ` · ${busy} busy` : "") +
+    // Beyond the Habitats' beds: sleeping aboard a ship or a docked rover, or nowhere.
+    const beds = assignBeds(o);
+    const aboard = here.filter((m) => beds.get(m) && !beds.get(m).tile).length, nowhere = here.filter((m) => !beds.get(m)).length;
+    $("crew").textContent = `${here.length} / ${o.crewCapacity}` + (aboard ? ` · ${aboard} sleep${aboard > 1 ? "" : "s"} aboard` : "") +
+      (nowhere ? ` · ${nowhere} without a bed` : "") + (busy ? ` · ${busy} busy` : "") +
       (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
   }
   if (state.mission.crewArrivals === false) {
