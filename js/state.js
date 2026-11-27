@@ -644,6 +644,7 @@ function cancelBlocker(site, t) {
 // Why a building can't go without splitting its outpost: the last one can
 // never go, since an outpost is its buildings.
 function disconnectReason(site, t) {
+  if (!t || !t.building) return "Nothing here to remove";
   return buildings(outpostOf(site, t)).length === 1 ? "It's the outpost's last building" : "Would disconnect the outpost";
 }
 

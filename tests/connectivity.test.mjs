@@ -76,3 +76,12 @@ test("an outpost's last building can't go, and says that's why", () => {
   only.building.construct = 1;   // still being built: the same for cancelling
   assert.equal(sim.cancelBlocker(site, only), "It's the outpost's last building");
 });
+
+test("demolishing or cancelling bare ground is refused with a reason, not an exception", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("first-night"), 1, "normal");
+  const { site } = home(sim);
+  const bare = site.tiles.find((t) => !t.building);
+  assert.equal(sim.demolishBlocker(site, bare), "Nothing here to remove");
+  assert.equal(sim.cancelBlocker(site, bare), "Not under construction");
+});
