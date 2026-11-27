@@ -218,9 +218,11 @@ function panHeldKeys(dt) {
 }
 window.addEventListener("keyup", (e) => panKeys.delete(panKey(e)));
 window.addEventListener("blur", () => panKeys.clear());
+// Right-click does what Esc does: leave drive mode, or close the panel.
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-  selectTile(null);
+  if (ui.driving) cancelDriveMode();
+  else selectTile(null);
 });
 
 window.addEventListener("keydown", (e) => {
