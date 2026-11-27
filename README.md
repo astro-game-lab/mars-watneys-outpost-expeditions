@@ -32,7 +32,7 @@ Each site keeps its own local time, set by its longitude, so two sites can be in
 - **The *Robotic* upgrade** lets a rover drive, load and unload with nobody aboard, over explored ground only.
 - **Founding.** A building beside a crewed rover founds a new outpost, with stores of its own, paid for from the rover's cargo. A building that touches two outposts joins them.
 - **Finding things.** Exploring reports ice fields, mineral deposits and points of interest: the Pathfinder and Viking landers pay science credits when a crewed rover reaches them. A parked crewed rover can run a radar survey for ice buried under the regolith. Crew can take samples from outcrops (⛰️), which a Science Lab analyses for credits.
-- **Where you can act.** You can look at any site or outpost, but you can act only where crew are, unless a relay satellite is in orbit: then you can switch things at an outpost with nobody there, but not build or repair.
+- **Where you can act.** You can look at any site or outpost, but you can act only where crew are, unless a relay satellite is in orbit: then you can switch things at an outpost with nobody there, but not build or repair. Retired crew count the same way: where they're the only ones, you can switch things, but not build or repair.
 
 ### Pads, ships and propellant
 

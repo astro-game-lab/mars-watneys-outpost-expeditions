@@ -1012,6 +1012,8 @@ function updatePanelLive() {
 const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer", "cargo", "ship-map"];
 // The panel's buttons for RELAY_KINDS (js/commands.js), which a relay lets through.
 const RELAY_ACTS = ["priority", "output", "analyse", "vpriority", "ship-fuel", "ship-fly", "ship-cargo"];  // a transfer is acted on by the crew moving, wherever the panel is
+// And those retired crew can use (RETIRED_KINDS): switching, and moving themselves.
+const RETIRED_ACTS = [...RELAY_ACTS, "board", "leave", "ship-board", "ship-leave"];
 
 function viewOnlyReason() {
   if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
@@ -1032,14 +1034,17 @@ function applyViewOnly() {
   if (!panel.innerHTML.includes('class="view-only"')) {
     const title = panel.querySelector(".ptitle");
     if (title && typeof title.insertAdjacentHTML === "function") {
-      title.insertAdjacentHTML("afterend", relayActive()
+      title.insertAdjacentHTML("afterend", reason === RETIRED_ONLY
+        ? `<div class="view-only">🏁 Only retired crew here: they can switch things, but building, repairs and other crew jobs need working crew.</div>`
+        : relayActive()
         ? `<div class="view-only">📡 Through the relay: you can switch things here, but building, repairs and other crew jobs need people.</div>`
         : `<div class="view-only">👁 View only: ${reason.toLowerCase()}. Bring crew here to act.</div>`);
     }
   }
   for (const b of panel.querySelectorAll("button[data-act]")) {
     if (FREE_ACTIONS.includes(b.dataset.act)) continue;
-    if (relayActive() && RELAY_ACTS.includes(b.dataset.act)) continue;   // the button keeps its own state
+    if (reason === RETIRED_ONLY && RETIRED_ACTS.includes(b.dataset.act)) continue;   // the button keeps its own state
+    if (relayActive() && RELAY_ACTS.includes(b.dataset.act)) continue;
     b.disabled = true;
     b.title = reason;
   }

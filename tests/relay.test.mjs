@@ -85,3 +85,24 @@ test("a save keeps the relay", () => {
   const restored = other.restore(sim.serialize(sim.state));
   assert.equal(restored.relayAt, sim.state.relayAt);
 });
+
+test("retired crew can switch things, as the relay can, and board, but not build or work", () => {
+  const { sim, site, far, ship, moxie } = remote();
+  // Only a retired crew member at the far outpost.
+  const [m] = sim.state.crewMembers;
+  m.retired = true;
+  m.location = { kind: "outpost", outpost: far.id };
+  const at = (t) => ({ site: 0, tile: sim.tileIndex(site, t) });
+  assert.equal(sim.act({ kind: "priority", ...at(moxie), to: "low" }), null, "a switch");
+  assert.equal(sim.act({ kind: "output", ...at(moxie), to: "lox" }), null);
+  const free = sim.neighbors(site, moxie).find((t) => !t.building && !sim.buildBlocker(site, "battery", t));
+  assert.equal(sim.act({ kind: "build", ...at(free), type: "battery" }), sim.RETIRED_ONLY);
+  assert.equal(sim.act({ kind: "reinforce", ...at(moxie) }), sim.RETIRED_ONLY);
+  // Boarding the ship to go home is theirs to do, with supplies aboard.
+  ship.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: m.arrival }), null);
+  // A working crew member there lifts it all.
+  m.retired = false;
+  m.location = { kind: "outpost", outpost: far.id };
+  assert.equal(sim.act({ kind: "build", ...at(free), type: "battery" }), null);
+});

@@ -192,38 +192,51 @@ const RELAY_KINDS = ["priority", "output", "analyse", "vehicle-priority", "fuel"
 const ANYWHERE = ["rename", "stop"];
 // What a rover with the Robotic upgrade does by itself, with nobody there.
 const SELF_DRIVEN = ["drive", "load", "unload"];
+// Retired crew (at the career dose limit) do no work, but can switch things,
+// as the relay can, and move themselves: board, leave, change rovers.
+const RETIRED_KINDS = [...RELAY_KINDS, "board", "leave", "transfer", "board-ship", "leave-ship"];
+const RETIRED_ONLY = "Only retired crew here: they can switch things, not work";
 
-function crewPresent(outpost) {
-  return crewAt(outpost).length > 0 || state.vehicles.some((v) => crewIn(v).length > 0 && dockOf(v) === outpost) ||
-    state.ships.some((ship) => crewAboardShip(ship).length > 0 && shipDock(ship) === outpost);
+// Whether crew at an outpost, or aboard what's docked there, can act on it:
+// anyone for RETIRED_KINDS (`anyone`), otherwise only crew who still work.
+const acting = (list, anyone) => list.some((m) => anyone || !m.retired);
+function crewPresent(outpost, anyone = false) {
+  return acting(crewAt(outpost), anyone) || state.vehicles.some((v) => acting(crewIn(v), anyone) && dockOf(v) === outpost) ||
+    state.ships.some((ship) => acting(crewAboardShip(ship), anyone) && shipDock(ship) === outpost);
 }
 
 function presenceBlocker(c, site, t, v, ship) {
-  const reason = localPresenceBlocker(c, site, t, v, ship);
-  if (!reason || !relayActive()) return reason;
-  return RELAY_KINDS.includes(c.kind) ? null : NEEDS_CREW;
+  const reason = localPresenceBlocker(c, site, t, v, ship, false);
+  if (!reason) return null;
+  // Retired crew there: switching yes, work no.
+  const retired = localPresenceBlocker(c, site, t, v, ship, true) === null;
+  if (retired && RETIRED_KINDS.includes(c.kind)) return null;
+  if (relayActive()) return RELAY_KINDS.includes(c.kind) ? null : NEEDS_CREW;
+  return retired ? RETIRED_ONLY : reason;
 }
 
-function localPresenceBlocker(c, site, t, v, ship) {
+function localPresenceBlocker(c, site, t, v, ship, anyone) {
   if (ANYWHERE.includes(c.kind)) return null;
+  const here = (o) => crewPresent(o, anyone);
   if (ship) {
-    if (crewAboardShip(ship).length) return null;
+    if (acting(crewAboardShip(ship), anyone)) return null;
     const dock = shipDock(ship);
-    return dock && crewPresent(dock) ? null : NOBODY_HERE;
+    return dock && here(dock) ? null : NOBODY_HERE;
   }
   if (v) {
-    if (crewIn(v).length) return null;
+    if (acting(crewIn(v), anyone)) return null;
     if (v.autonomous && SELF_DRIVEN.includes(c.kind)) return null;
     const dock = dockOf(v);
-    return dock && crewPresent(dock) ? null : NOBODY_HERE;
+    return dock && here(dock) ? null : NOBODY_HERE;
   }
   if (!t) return null;
   if (c.kind === "build") {
     const near = outpostsNear(site, t);
-    return !near.length || near.some(crewPresent) || foundingHold(site, t) ? null : NOBODY_HERE;
+    const hold = near.length ? null : foundingHold(site, t);
+    return near.some(here) || (hold && acting(crewAboard(hold), anyone)) || (!near.length && !hold) ? null : NOBODY_HERE;
   }
   const o = outpostOf(site, t);
-  return !o || crewPresent(o) ? null : NOBODY_HERE;
+  return !o || here(o) ? null : NOBODY_HERE;
 }
 
 // ---------- Hashing ----------
