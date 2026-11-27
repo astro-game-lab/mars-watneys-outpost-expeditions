@@ -57,3 +57,9 @@ test("a loss's time is home's local time, as the HUD's clock and sol show it", (
   const hud = ui.run("`Sol ${state.sol} at ${clockText(localSolTime(homeSite()))}`");
   assert.equal(ui.run("whenText(state.time)"), hud);
 });
+
+test("a death from radiation isn't told to watch the stores' rates", () => {
+  const d = lostTo("flare-watch", "radiation");
+  assert.match(d.text, /radiation exposure/);
+  assert.ok(d.hints.every((h) => !/stockpile/.test(h)), "nothing about stores");
+});
