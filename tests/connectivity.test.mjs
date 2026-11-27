@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNow, home } from "./helpers.mjs";
+import { addOutpost, buildNow, home } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 import { hexDistance } from "./bot.mjs";
 
@@ -64,4 +64,15 @@ test("a building whose removal would split the outpost can't be demolished", () 
   assert.equal(sim.demolishBlocker(home(sim).site, line[1]), "Would disconnect the outpost");
   assert.equal(sim.demolish(home(sim).site, line[1]), false);
   assert.equal(sim.demolishBlocker(home(sim).site, line[2]), null);
+});
+
+test("an outpost's last building can't go, and says that's why", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("outpost-two"), 1, "normal");
+  const camp = addOutpost(sim, [[50, 10, "solar"]]);
+  const site = sim.state.sites[camp.site];
+  const only = sim.tileAt(site, 50, 10);
+  assert.equal(sim.demolishBlocker(site, only), "It's the outpost's last building");
+  only.building.construct = 1;   // still being built: the same for cancelling
+  assert.equal(sim.cancelBlocker(site, only), "It's the outpost's last building");
 });

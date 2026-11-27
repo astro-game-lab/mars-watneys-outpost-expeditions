@@ -637,8 +637,14 @@ function stepOutToBuild(site, t, outpost, founder) {
 // Reason a construction site can't be cancelled, or null if it can.
 function cancelBlocker(site, t) {
   if (!t || !t.building || !(t.building.construct > 0)) return "Not under construction";
-  if (!canDemolish(site, t)) return "Would disconnect the outpost";
+  if (!canDemolish(site, t)) return disconnectReason(site, t);
   return null;
+}
+
+// Why a building can't go without splitting its outpost: the last one can
+// never go, since an outpost is its buildings.
+function disconnectReason(site, t) {
+  return buildings(outpostOf(site, t)).length === 1 ? "It's the outpost's last building" : "Would disconnect the outpost";
 }
 
 // Cancel construction: the site goes, and the cost comes back in full.
@@ -654,7 +660,7 @@ function cancel(site, t) {
 // Reason a building can't be demolished, or null if it can.
 function demolishBlocker(site, t) {
   if (t && t.building && t.building.construct > 0) return "Still under construction: cancel it for a full refund";
-  if (!canDemolish(site, t)) return "Would disconnect the outpost";
+  if (!canDemolish(site, t)) return disconnectReason(site, t);
   const ship = padShipBlocker(site, t);
   if (ship) return ship;
   const b = BUILDINGS[t.building.type];
