@@ -21,6 +21,20 @@ test("each site lays its outcrops from its own generator: the same every time, a
   }
 });
 
+test("only missions with Rovers have outcrops: elsewhere samples can't be analysed", () => {
+  const sim = loadSim();
+  for (const m of sim.MISSIONS) {
+    sim.createState(m, m.seed ?? 1, "normal");
+    const n = sim.state.sites.reduce((sum, site) => sum + site.outcrops.filter((x) => x).length, 0);
+    if (sim.missionAllows(m, "rover")) assert.ok(n > 0, `${m.id} keeps its outcrops`);
+    else assert.equal(n, 0, `${m.id} has none`);
+  }
+  // Without them, nothing is kept off a tile or sampled there: Long Night starts in sight of four.
+  sim.createState(sim.missionById("long-night"), 1, "normal");
+  const site = sim.state.sites[0];
+  assert.ok(site.tiles.every((t) => !/outcrop/.test(sim.buildBlocker(site, "solar", t) || "")));
+});
+
 // A crewed rover parked in the open at home, with an outcrop beside it.
 function atOutcrop() {
   const sim = roverWorld(loadSim, { open: true });

@@ -67,6 +67,10 @@ function createState(mission, seed, difficulty = "normal") {
   placeStartingOutpost(state.sites[startSite], state.outposts[0], start.outpost, at);
   // Fog (js/fog.js): a site starts fogged, but for the home site's starting
   // area; a mission's own map, from before sites, starts fully discovered.
+  // Outcrops matter only where samples can be analysed: in missions with
+  // Rovers (analyseBlocker()). Elsewhere a site has none, so nothing shows
+  // them, keeps buildings off them or samples them.
+  if (!missionAllows(mission, "rover")) for (const site of state.sites) site.outcrops.fill(0);
   state.sites.forEach((site, i) => {
     createFog(site, Object.hasOwn(SITES, site.id) ? 0 : 1);
     if (i === startSite && Object.hasOwn(SITES, site.id)) revealStartArea(site, at, seed, { ...START_AREA, ...mission.startArea });
