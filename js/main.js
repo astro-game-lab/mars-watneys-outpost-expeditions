@@ -233,9 +233,10 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     if (!e.repeat && pannable()) {
       ui.follow = null;
-      const step = window.innerWidth / 5;
-      panTo(view.x + (view.area.left + view.area.right) / 2 + dir[0] * step,
-        view.y + (view.area.top + view.area.bottom) / 2 + dir[1] * step, 200);
+      // From where a pan in progress is heading, so quick taps add up.
+      const step = window.innerWidth / 5, x = view.anim ? view.anim.toX : view.x, y = view.anim ? view.anim.toY : view.y;
+      panTo(x + (view.area.left + view.area.right) / 2 + dir[0] * step,
+        y + (view.area.top + view.area.bottom) / 2 + dir[1] * step, 200);
       panKeys.set(panKey(e), { dir, since: performance.now() });
     }
     return;
