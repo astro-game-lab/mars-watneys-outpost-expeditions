@@ -127,3 +127,25 @@ test("a crew member who retires alone out in a rover can still drive it home, bu
   assert.equal(sim.act({ kind: "survey", vehicle: v.id }), sim.RETIRED_ONLY);
   assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: back }), null, "the way home");
 });
+
+test("building where only retired crew are steps a working crew member out of a docked rover to do it", () => {
+  for (const retiredInRover of [false, true]) {
+    const sim = loadSim();
+    sim.createState(sim.missionById("sample-return"), 1, "normal");
+    const { site, outpost } = home(sim);
+    const v = sim.state.vehicles[0];
+    v.cargo = { water: 50, food: 50, oxygen: 50 };
+    const [watney, okafor] = sim.state.crewMembers;
+    // Okafor retired; both aboard the docked rover, or Okafor left at the outpost.
+    okafor.retired = true;
+    watney.location = { kind: "vehicle", vehicle: v.id };
+    okafor.location = retiredInRover ? { kind: "vehicle", vehicle: v.id } : { kind: "outpost", outpost: outpost.id };
+    if (retiredInRover) sim.state.crewMembers.sort((a, b) => (b.retired ? 1 : 0) - (a.retired ? 1 : 0));   // the retired one first aboard
+    assert.equal(sim.dockOf(v), outpost);
+    const t = site.tiles.find((x) => !sim.buildBlocker(site, "battery", x) && sim.outpostNear(site, x) === outpost);
+    assert.equal(sim.act({ kind: "build", site: 0, tile: sim.tileIndex(site, t), type: "battery" }), null);
+    assert.equal(watney.location.kind, "outpost", `Watney steps out (retired ${retiredInRover ? "aboard too" : "at the outpost"})`);
+    for (let i = 0; i < 400; i++) sim.updateGame();
+    assert.ok(!(t.building.construct > 0), "and builds it");
+  }
+});

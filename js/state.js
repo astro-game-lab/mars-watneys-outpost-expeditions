@@ -634,10 +634,14 @@ function build(site, type, t) {
 // (the one that founded it, or one docked there): the first of them steps out
 // to build it, and stays, living off the outpost and the holds docked at it.
 function stepOutToBuild(site, t, outpost, founder) {
-  if (crewAt(outpost).length) return;
-  const h = founder || holdsAt(outpost).find((x) => crewAboard(x).length);
+  // Retired crew do no work, so they neither count as someone there to build
+  // nor step out to do it.
+  const works = (m) => !m.retired;
+  if (crewAt(outpost).some(works)) return;
+  const h = founder || holdsAt(outpost).find((x) => crewAboard(x).some(works));
   if (!h) return;
-  const m = crewAboard(h)[0];
+  const m = crewAboard(h).find(works);
+  if (!m) return;
   m.location = { kind: "outpost", outpost: outpost.id };
   emit(`${m.name} stepped out of the ${holdName(h)} to build the ${BUILDINGS[t.building.type].name}.`, "", { site: state.sites.indexOf(site), tile: tileIndex(site, t) });
 }
