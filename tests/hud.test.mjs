@@ -138,3 +138,8 @@ test("the HUD's crew line says who sleeps aboard, and who has no bed", () => {
   ui.updateHud();
   assert.match(ui.$el("crew").textContent, new RegExp(`^${beds + 2} / ${beds} · 2 without a bed`));
 });
+
+test("the crew line says whether crew can still be ordered when none land by themselves", () => {
+  assert.equal(at("first-night", 0.5).$el("arrival").textContent, "No crew landings this mission");
+  assert.equal(at("pad", 0.5).$el("arrival").textContent, "Crew land only when ordered (📦 Order)");
+});

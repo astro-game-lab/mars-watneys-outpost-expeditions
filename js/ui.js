@@ -361,7 +361,8 @@ function updateHud() {
       (o.jobsWaiting ? ` · ${o.jobsWaiting} job${o.jobsWaiting > 1 ? "s" : ""} waiting` : "");
   }
   if (state.mission.crewArrivals === false) {
-    $("arrival").textContent = "No crew landings this mission";
+    // With orders, crew still come: only when they're paid for.
+    $("arrival").textContent = state.mission.deliveries === "pad" ? "Crew land only when ordered (📦 Order)" : "No crew landings this mission";
   } else {
     const blocker = arrivalBlocker();
     $("arrival").innerHTML = `Next crew landing: Sol ${state.nextArrivalSol}` +
