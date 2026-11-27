@@ -72,9 +72,11 @@ function clockText(t) {
   const mins = Math.floor((t * 24.65 - hours) * 60);
   return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
 }
-// "Sol 3 at 14:20" for a game time.
+// "Sol 3 at 14:20" for a game time, in home's local time, as the HUD's clock
+// and the mission's sol count it (state.time is the prime meridian's).
 function whenText(time) {
-  return `Sol ${Math.floor(time / SOL_SECONDS) + 1} at ${clockText((time % SOL_SECONDS) / SOL_SECONDS)}`;
+  const steps = Math.round(time / SIM_STEP) + siteOffsetSteps(homeSite());
+  return `Sol ${Math.floor(steps / STEPS_PER_SOL) + 1} at ${clockText(modSteps(steps) / STEPS_PER_SOL)}`;
 }
 
 // ---------- Objectives ----------

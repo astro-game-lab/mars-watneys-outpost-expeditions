@@ -47,3 +47,13 @@ test("a loss to nights outside says so, and how to give everyone a bed", () => {
   assert.match(d.hints[0], /Everyone needs a bed/);
   assert.ok(d.hints.every((h) => !/stockpile/.test(h)), "nothing about stores");
 });
+
+test("a loss's time is home's local time, as the HUD's clock and sol show it", () => {
+  const ui = loadUi();
+  // Utopia runs hours ahead of the prime meridian: the clock there can be on
+  // the next sol already.
+  ui.createState(ui.missionById("long-night"), 1, "normal");
+  ui.run("while (state.sol < 2) updateGame();");
+  const hud = ui.run("`Sol ${state.sol} at ${clockText(localSolTime(homeSite()))}`");
+  assert.equal(ui.run("whenText(state.time)"), hud);
+});
