@@ -582,6 +582,8 @@ function buildBlocker(site, type, t) {
   if (!buildingUnlocked(type)) return "Not available in this mission";
   if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
   if (t && vehicleOn(site, t)) return "A rover is parked there";
+  if (t && t.building) return "Something's already built there";
+  if (t && t.terrain === "impassable") return "Impassable terrain — nothing can be built here";
   const ship = t ? shipOn(site, t) : null;
   if (ship && !(ship.pioneer && BUILDINGS[type].pad)) return ship.pioneer ? "The ship is standing there: only its Landing Pad goes under it" : "A ship is standing there";
   if (t && type !== "control" && !BUILDINGS[type].pad && neighbors(site, t).some((n) => { const s2 = shipOn(site, n); return s2 && s2.pioneer && !n.building; })) {
