@@ -177,6 +177,27 @@ test("a crew member who retires on a drive into the fog stops at the edge of exp
   assert.ok(said.some((t) => /keeps to explored ground/.test(t)), said.join(" | "));
 });
 
+test("a survey is run by a working crew member aboard, and waits while only retired crew are", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("sample-return"), 1, "normal");
+  const { outpost } = home(sim);
+  const v = sim.state.vehicles[0];
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  const [watney, okafor] = sim.state.crewMembers;
+  okafor.retired = true;
+  okafor.location = watney.location = { kind: "vehicle", vehicle: v.id };
+  sim.state.crewMembers.sort((a, b) => (b.retired ? 1 : 0) - (a.retired ? 1 : 0));   // the retired one first aboard
+  assert.equal(sim.act({ kind: "survey", vehicle: v.id }), null);
+  sim.updateGame();
+  assert.equal(watney.job && watney.job.kind, "survey");
+  assert.equal(okafor.job, null);
+  // Watney steps out: the survey waits.
+  watney.location = { kind: "outpost", outpost: outpost.id };
+  const left = v.survey.work;
+  for (let i = 0; i < 20; i++) sim.updateGame();
+  assert.equal(v.survey.work, left);
+});
+
 test("a survey can't start while the crew are taking samples", () => {
   const sim = loadSim();
   sim.createState(sim.missionById("sample-return"), 1, "normal");

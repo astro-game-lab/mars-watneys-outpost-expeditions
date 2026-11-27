@@ -500,8 +500,10 @@ function survey(v) {
 function surveyStep(v, site, dt) {
   const crew = crewIn(v);
   for (const m of crew) m.job = null;
-  if (!v.survey || !crew.length) return;
-  crew[0].job = { vehicle: v.id, kind: "survey" };
+  // Retired crew do no work: with only them aboard, the survey waits.
+  const worker = crew.find((m) => !m.retired);
+  if (!v.survey || !worker) return;
+  worker.job = { vehicle: v.id, kind: "survey" };
   v.survey.work = Math.max(0, v.survey.work - dt);
   if (v.survey.work < TIME_EPS) finishSurvey(v, site);
 }
@@ -708,9 +710,9 @@ function sample(v, site, t) {
 
 function samplingStep(v, site, dt) {
   if (!v.sampling) return;
-  const crew = crewIn(v);
-  if (!crew.length) return;
-  crew[0].job = { vehicle: v.id, kind: "sample" };
+  const worker = crewIn(v).find((m) => !m.retired);   // retired crew don't work: it waits
+  if (!worker) return;
+  worker.job = { vehicle: v.id, kind: "sample" };
   v.sampling.work = Math.max(0, v.sampling.work - dt);
   if (v.sampling.work >= TIME_EPS) return;
   const i = v.sampling.tile;
