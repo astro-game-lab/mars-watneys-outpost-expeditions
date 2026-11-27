@@ -226,6 +226,7 @@ function moveShipCargo(ship, kind, resource, amount) {
   if (kind === "load") {
     dock.resources[resource] -= amount;
     ship.cargo[resource] = (ship.cargo[resource] || 0) + amount;
+    state.stats.unloaded -= amount;   // net: loading it back and unloading it again lands nothing new
   } else {
     ship.cargo[resource] -= amount;
     dock.resources[resource] += amount;

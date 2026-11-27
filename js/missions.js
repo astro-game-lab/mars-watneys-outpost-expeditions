@@ -51,7 +51,7 @@
 //                  { type: "crewHome" }          every crew member back at home
 //                  { type: "outposts", value, crewed }  outposts standing (with crew)
 //                  { type: "delivered", value }  units robotic rovers have unloaded
-//                  { type: "unloaded", value }   units unloaded from landed ships
+//                  { type: "unloaded", value }   units unloaded from landed ships, less any loaded back aboard
 //                  { type: "fuelled" }           a ship landed at home with the propellant to climb to the station
 //                  { type: "padAt", site }       a finished Landing Pad at that site
 //                  { type: "flownHome", value }  retired crew flown up to the station

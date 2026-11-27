@@ -224,6 +224,20 @@ test("unloading and loading a ship conserve what's moved, and need crew at the o
   assert.equal(sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: 10 }), "Nobody's here to do that");
 });
 
+test("what's unloaded from ships counts net: loading it back and unloading it again lands nothing", () => {
+  const { sim } = padReady();
+  const ship = sim.scheduleDelivery({ cargo: { materials: 200 } }, 1);
+  steps(sim, transitSteps(sim, 1));
+  const unload = (n) => sim.act({ kind: "ship-unload", ship: ship.id, resource: "materials", amount: n });
+  assert.equal(unload(200), null);
+  assert.equal(sim.state.stats.unloaded, 200);
+  for (let i = 0; i < 3; i++) {
+    assert.equal(sim.act({ kind: "ship-load", ship: ship.id, resource: "materials", amount: 50 }), null);
+    assert.equal(unload(50), null);
+  }
+  assert.equal(sim.state.stats.unloaded, 200, "the same 50, shuffled, counts once");
+});
+
 test("no free pad: the ship holds in orbit, lands when one frees up, or goes home", () => {
   const { sim, site, outpost, spot } = padReady();
   const first = sim.scheduleDelivery({ cargo: { materials: 10 } }, 1);
