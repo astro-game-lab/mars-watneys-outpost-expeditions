@@ -613,10 +613,12 @@ function build(site, type, t) {
   const near = outpostsNear(site, t);
   let outpost = near[0];
   const founder = outpost ? null : foundingHold(site, t);
-  if (outpost && (outpost.kits[type] || 0) > 0) outpost.kits[type]--;   // a kit from Earth instead of the cost
+  const kit = !!outpost && (outpost.kits[type] || 0) > 0;
+  if (kit) outpost.kits[type]--;   // a kit from Earth instead of the cost
   else if (outpost) spend(outpost, BUILDINGS[type].cost);
   else outpost = foundOutpost(site, t, type, founder);
   t.building = makeBuilding(type);
+  if (kit) t.building.kit = true;   // cancelled, it gives the kit back, not a cost it never paid
   addOutpostTile(outpost, tileIndex(site, t));
   for (const other of near.slice(1)) mergeOutposts(outpost, other);   // it joins them into one
   startJob(t, "construct", BUILDINGS[type].work);   // a construction site until the crew finish it
@@ -654,7 +656,8 @@ function disconnectReason(site, t) {
 function cancel(site, t) {
   if (cancelBlocker(site, t)) return false;
   const outpost = outpostOf(site, t);
-  for (const [k, v] of Object.entries(BUILDINGS[t.building.type].cost)) addStock(outpost, k, v);
+  if (t.building.kit) outpost.kits[t.building.type] = (outpost.kits[t.building.type] || 0) + 1;
+  else for (const [k, v] of Object.entries(BUILDINGS[t.building.type].cost)) addStock(outpost, k, v);
   removeOutpostTile(outpost, tileIndex(site, t));
   t.building = null;
   return true;

@@ -33,7 +33,8 @@
 // 20: state.relayAt, the relay satellite (step 24).
 // 21: stats.damage.outside, crew with no bed spending the night outside.
 // 22: rovers' loadedHere, so cargo moved off and back at one dock isn't a delivery.
-const SAVE_FORMAT = 22;
+// 23: buildings' kit flag, so cancelling one built from a kit gives the kit back.
+const SAVE_FORMAT = 23;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

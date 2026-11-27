@@ -707,6 +707,21 @@ test("a kit builds its building without its cost, once", () => {
   assert.equal(sim.buildBlocker(site, "nuclear", u), "Not enough resources", "the kit is used up");
 });
 
+test("cancelling a building started from a kit gives the kit back, not its cost", () => {
+  const { sim, site, outpost } = padReady();
+  outpost.kits.nuclear = 1;
+  outpost.resources.materials = 0;
+  sim.state.credits = 0;
+  const t = site.tiles.find((x) => !x.building && !sim.vehicleOn(site, x) && sim.isDiscovered(site, x) &&
+    sim.outpostNear(site, x) && !sim.padNeighbourBlocker(site, "nuclear", x));
+  const at = { site: 0, tile: sim.tileIndex(site, t) };
+  assert.equal(sim.act({ kind: "build", ...at, type: "nuclear" }), null);
+  assert.equal(sim.act({ kind: "cancel", ...at }), null);
+  assert.equal(outpost.kits.nuclear, 1, "the kit is back");
+  assert.equal(outpost.resources.materials, 0, "no materials it never paid");
+  assert.equal(sim.state.credits, 0, "no credits it never paid");
+});
+
 test("no kit can be ordered for a building the mission hasn't got", () => {
   const sim = loadSim();
   sim.createState(sim.missionById("pad"), 3, "normal");
