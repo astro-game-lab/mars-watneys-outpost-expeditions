@@ -482,6 +482,7 @@ function surveyBlocker(v) {
   if (!crewIn(v).length) return "Needs crew aboard to run the radar";
   if (v.route) return "The rover has to be parked";
   if (v.survey) return "Already surveying";
+  if (v.sampling) return "The crew are busy taking samples";
   if (v.charge < SURVEY.energy - 1e-9) return "Not enough charge";
   const site = vehicleSite(v);
   if (!tilesWithin(site, vehicleTile(v), SURVEY.radius).some((t) => site.fog[tileIndex(site, t)] === 1)) return "Everything in range is already surveyed";

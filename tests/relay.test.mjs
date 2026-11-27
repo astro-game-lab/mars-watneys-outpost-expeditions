@@ -176,3 +176,13 @@ test("a crew member who retires on a drive into the fog stops at the edge of exp
   assert.ok(sim.isDiscovered(site, site.tiles[v.tile]));
   assert.ok(said.some((t) => /keeps to explored ground/.test(t)), said.join(" | "));
 });
+
+test("a survey can't start while the crew are taking samples", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("sample-return"), 1, "normal");
+  const v = sim.state.vehicles[0];
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(sim.act({ kind: "board", vehicle: v.id, member: 0 }), null);
+  v.sampling = { tile: 0, work: 5, total: 10 };
+  assert.equal(sim.surveyBlocker(v), "The crew are busy taking samples");
+});
