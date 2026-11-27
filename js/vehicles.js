@@ -73,6 +73,7 @@ function makeVehicle(siteIndex, tileIdx) {
     aboard: null,            // the ship whose hold it's in (js/flight.js), with no site or tile
     samples: {},             // site index → samples aboard (step 23)
     sampling: null,          // null, or { tile, work, total }: taking samples from an outcrop beside it
+    loadedHere: null,        // null, or { outpost, cargo }: what it loaded at that dock, which isn't a delivery there
   };
   state.vehicles.push(v);
   return v;
@@ -324,13 +325,19 @@ function moveCargo(v, kind, resource, amount) {
     else moveAllSamples(v, dock);
     return true;
   }
+  // What it loads at a dock, unloaded there again, was never delivered.
+  if (!v.loadedHere || v.loadedHere.outpost !== dock.id) v.loadedHere = { outpost: dock.id, cargo: {} };
+  const here = v.loadedHere.cargo;
   if (kind === "load") {
     dock.resources[resource] -= amount;
     v.cargo[resource] = (v.cargo[resource] || 0) + amount;
+    here[resource] = (here[resource] || 0) + amount;
   } else {
     v.cargo[resource] -= amount;
     dock.resources[resource] += amount;
-    if (v.robotic) state.stats.delivered += amount;   // a robotic rover's delivery
+    const back = Math.min(amount, here[resource] || 0);
+    if (back > 0) here[resource] -= back;
+    if (v.robotic) state.stats.delivered += amount - back;   // a robotic rover's delivery
   }
   return true;
 }

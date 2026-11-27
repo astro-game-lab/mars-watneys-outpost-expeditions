@@ -32,7 +32,8 @@
 // 18: outposts' sampling. 19: Science Labs' Analyse samples switch.
 // 20: state.relayAt, the relay satellite (step 24).
 // 21: stats.damage.outside, crew with no bed spending the night outside.
-const SAVE_FORMAT = 21;
+// 22: rovers' loadedHere, so cargo moved off and back at one dock isn't a delivery.
+const SAVE_FORMAT = 22;
 
 // A save that can't be continued. Its message is for the player.
 class SaveError extends Error {

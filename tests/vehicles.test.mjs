@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { home, setLocalTime } from "./helpers.mjs";
+import { addOutpost, addRover, home, roverWorld, setLocalTime } from "./helpers.mjs";
 import { loadSim } from "./load-sim.mjs";
 
 // The Outpost at Acidalia with rovers allowed, no events, plenty in the
@@ -235,4 +235,30 @@ test("a save mid-drive restores and carries on exactly as if it never stopped", 
     return sim.canonicalJson(played);
   };
   assert.equal(run(17), run(-1));
+});
+
+test("a robotic rover delivers only what it brings: cargo loaded at a dock and unloaded there again isn't a delivery", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  v.robotic = true;   // as if its last drive had nobody aboard
+  const move = (kind, amount) => sim.act({ kind, vehicle: v.id, resource: "water", amount });
+  for (let i = 0; i < 3; i++) {
+    assert.equal(move("load", 100), null);
+    assert.equal(move("unload", 100), null);
+  }
+  assert.equal(sim.state.stats.delivered, 0, "shuffled at home");
+  // Loaded at home and unloaded at a camp: delivered.
+  assert.equal(move("load", 100), null);
+  const camp = addOutpost(sim, [[50, 10, "solar"]]);
+  const site = sim.state.sites[camp.site];
+  const beside = sim.tileAt(site, 51, 10);
+  beside.terrain = "regolith";
+  v.tile = sim.tileIndex(site, beside);
+  assert.equal(sim.dockOf(v), camp);
+  assert.equal(move("unload", 60), null);
+  assert.equal(sim.state.stats.delivered, 60);
+  // What it picks up at the camp and puts back there isn't, but the rest of home's is.
+  assert.equal(move("load", 50), null);
+  assert.equal(move("unload", 90), null);
+  assert.equal(sim.state.stats.delivered, 100);
 });
