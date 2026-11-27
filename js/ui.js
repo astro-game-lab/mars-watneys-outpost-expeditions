@@ -301,6 +301,11 @@ function hudRow(o, key) {
   const inShips = holdStock(o, key) - inRovers;
   const value = fmt(stock(o, key)) + (key === "power" ? `/${o.powerCapacity}` : PROPELLANT.includes(key) ? `/${fmt(o.tankCapacity[key])}` : "") +
     (inRovers > 0.5 ? ` +${fmt(inRovers)}🚙` : "") + (inShips > 0.5 ? ` +${fmt(inShips)}🚀` : "");
+  // Made with nowhere to keep it, it's vented (integrateStores()): say so,
+  // rather than show a rate that never adds up.
+  if (PROPELLANT.includes(key) && rate > 0.001 && stock(o, key) >= o.tankCapacity[key] - 1e-6 && !dockedAt(o).some((v) => holdFree(v) > 1e-6)) {
+    return { value, rate, status: "warn", left: o.tankCapacity[key] > 0 ? "tanks full: venting" : "no tank: vented" };
+  }
   const left = status === "good" ? "" : sharedStock(o, key) <= 0.01 ? "EMPTY" : `${Math.ceil(timeLeft(o, key))}s left`;
   return { value, rate, status, left };
 }

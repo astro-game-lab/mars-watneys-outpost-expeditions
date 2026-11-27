@@ -159,3 +159,18 @@ test("the credits rate counts what Labs make analysing samples", () => {
   for (let i = 0; i < 20; i++) ui.updateGame();
   assert.ok(Math.abs(ui.state.credits - credits - ui.hudRate(outpost, "credits")) < 0.05);
 });
+
+test("propellant made with nowhere to keep it shows as vented, not as piling up", () => {
+  const ui = at("fill-it-up", 0.5);
+  const { site, outpost } = home(ui);
+  const t = site.tiles.find((x) => !x.building && !ui.buildBlocker(site, "moxie", x));
+  t.building = ui.makeBuilding("moxie");
+  t.building.output = "lox";
+  ui.addOutpostTile(outpost, ui.tileIndex(site, t));
+  ui.refreshFlows(outpost);
+  assert.equal(outpost.tankCapacity.lox, 0, "no Propellant Tank");
+  const row = ui.hudRow(outpost, "lox");
+  assert.ok(row.rate > 0);
+  assert.equal(row.left, "no tank: vented");
+  assert.equal(ui.hudRow(outpost, "water").left, "", "other rows as before");
+});
