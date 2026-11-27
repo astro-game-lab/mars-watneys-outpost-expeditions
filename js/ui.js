@@ -575,7 +575,7 @@ function drawPanel() {
       ${whyToggle(b.why)}
       <div class="actions">
         <button data-act="cancel" ${cancelBlocker(focusSite(), t) ? "disabled" : ""}
-          title="${cancelBlocker(focusSite(), t) || "Refunds the full cost"}">Cancel (full refund)</button>
+          title="${cancelBlocker(focusSite(), t) || (t.building.kit ? "Puts the kit back in store" : "Refunds the full cost")}">Cancel (${t.building.kit ? "kit back" : "full refund"})</button>
       </div>`;
     updatePanelLive();
   } else if (t.building) {
