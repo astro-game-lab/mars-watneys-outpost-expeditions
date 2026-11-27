@@ -336,7 +336,7 @@ function lossDebrief(cause) {
     return {
       text: `${name} at home fell below ${fmt(f.value)} on ${whenText(state.time)}.`,
       hints: [`If home can't make enough ${name.toLowerCase()} itself, bring it from an outpost that can: load a rover there, drive it home, and unload it.`,
-        "A trip takes crew time at both ends, for loading and unloading. Start the first one early."],
+        "Loading and unloading are instant, but the drive isn't, and the rover needs charge for the way back. Start the first trip early."],
     };
   }
   if (cause === "deadline") {

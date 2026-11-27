@@ -63,3 +63,11 @@ test("a death from radiation isn't told to watch the stores' rates", () => {
   assert.match(d.text, /radiation exposure/);
   assert.ok(d.hints.every((h) => !/stockpile/.test(h)), "nothing about stores");
 });
+
+test("a stores loss doesn't say loading takes crew time: cargo moves at once", () => {
+  const ui = loadUi();
+  ui.createState(ui.missionById("ice-run"), 1, "normal");
+  const { hints } = ui.lossDebrief("stockBelow");
+  assert.ok(hints.every((h) => !/crew time/.test(h)), hints.join(" | "));
+  assert.match(hints.join(" "), /instant/);
+});
