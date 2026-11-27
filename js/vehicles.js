@@ -369,8 +369,11 @@ function automate(v) {
 // ---------- Routes ----------
 
 // How a rover plans: a crewed rover through fog as if it were passable (D13),
-// a robotic one over discovered ground only (D6).
-const routeOpts = (v) => ({ fog: crewIn(v).length ? "assume" : "block", self: v });
+// a robotic one over discovered ground only (D6). Exploring is work, so a
+// rover with only retired crew aboard keeps to discovered ground too: it can
+// bring them home, not look for anything.
+const exploring = (v) => crewIn(v).some((m) => !m.retired);
+const routeOpts = (v) => ({ fog: exploring(v) ? "assume" : "block", self: v });
 
 // A drive from where a rover stands to a tile: its path (tile indices), the
 // charge it would use (driving, and the cabin heater at most), the game
@@ -388,7 +391,9 @@ function planRoute(v, site, t) {
   if (tileIndex(site, t) === v.tile) return fail("Already there");
   if (!crewIn(v).length && !v.autonomous) return fail("Nobody aboard to drive: board a crew member, or give it the Robotic upgrade");
   const opts = routeOpts(v);
-  if (!isDiscovered(site, t) && opts.fog === "block") return fail("A robotic rover can't drive into unexplored ground");
+  if (!isDiscovered(site, t) && opts.fog === "block") {
+    return fail(crewIn(v).length ? "Retired crew drive only over explored ground" : "A robotic rover can't drive into unexplored ground");
+  }
   const ship = shipOn(site, t);
   if (ship) return fail(ship.status === "landed" ? "A ship is standing there" : "A ship is coming down there: park beside the pad");
   if (!passable(site, t, opts)) {
@@ -427,7 +432,7 @@ function drive(v, site, t) {
   if (plan.blocker) return false;
   v.route = { target: tileIndex(site, t), path: plan.path, progress: 0 };
   v.robotic = !crewIn(v).length;   // whether this drive had nobody aboard, for `delivered`
-  if (crewIn(v).length) {
+  if (exploring(v)) {
     // Setting off lifts the fog round the rover. If that shows its way is
     // blocked, even the first step, it plans again before moving, as it does
     // after every reveal on the way.
@@ -595,7 +600,7 @@ function driveStep(v, site, dt) {
     v.tile = r.path.shift();
     v.charge = Math.max(0, v.charge - ROVER.energyPerTile);
     r.progress = Math.max(0, r.progress - 1);
-    if (crewIn(v).length) {
+    if (exploring(v)) {
       const seen = reveal(site, vehicleTile(v), ROVER.reveal);
       checkDiscoveries(site, seen, vehicleTile(v));
       visitPois(site, vehicleTile(v));

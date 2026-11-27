@@ -125,7 +125,14 @@ test("a crew member who retires alone out in a rover can still drive it home, bu
   assert.equal(sim.dockOf(v), null);
   m.retired = true;
   assert.equal(sim.act({ kind: "survey", vehicle: v.id }), sim.RETIRED_ONLY);
+  // Exploring is work: not into the fog, and nothing new seen on the way.
+  const fogged = site.tiles.find((t) => !sim.isDiscovered(site, t) && t.terrain === "regolith");
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: sim.tileIndex(site, fogged) }), "Retired crew drive only over explored ground");
+  const seen = site.fog.filter((x) => x).length;
   assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: back }), null, "the way home");
+  for (let i = 0; i < 600 && v.route; i++) sim.updateGame();
+  assert.equal(sim.dockOf(v), sim.state.outposts[0], "home");
+  assert.equal(site.fog.filter((x) => x).length, seen, "no fog lifted");
 });
 
 test("building where only retired crew are steps a working crew member out of a docked rover to do it", () => {
