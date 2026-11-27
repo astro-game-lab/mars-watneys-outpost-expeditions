@@ -106,3 +106,24 @@ test("retired crew can switch things, as the relay can, and board, but not build
   m.location = { kind: "outpost", outpost: far.id };
   assert.equal(sim.act({ kind: "build", ...at(free), type: "battery" }), null);
 });
+
+test("a crew member who retires alone out in a rover can still drive it home, but not work from it", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("sample-return"), 1, "normal");
+  const { site } = home(sim);
+  const v = sim.state.vehicles[0];
+  const back = v.tile;
+  const m = sim.state.crewMembers.find((x) => x.arrival === 1);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(sim.act({ kind: "board", vehicle: v.id, member: m.arrival }), null);
+  // Out on its own, well away from any outpost, with explored ground round it.
+  const far = site.tiles.find((t) => !t.building && t.terrain === "regolith" &&
+    sim.state.outposts.every((o) => o.site !== 0 || o.tiles.every((j) => sim.hexDistance(site.tiles[j], t) > 8)) &&
+    sim.hexDistance(t, site.tiles[back]) < 14);
+  v.tile = sim.tileIndex(site, far);
+  sim.reveal(site, far, 14);
+  assert.equal(sim.dockOf(v), null);
+  m.retired = true;
+  assert.equal(sim.act({ kind: "survey", vehicle: v.id }), sim.RETIRED_ONLY);
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: back }), null, "the way home");
+});

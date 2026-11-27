@@ -1013,10 +1013,15 @@ const FREE_ACTIONS = ["close", "why", "rename", "stop", "transfer", "cargo", "sh
 // The panel's buttons for RELAY_KINDS (js/commands.js), which a relay lets through.
 const RELAY_ACTS = ["priority", "output", "analyse", "vpriority", "ship-fuel", "ship-fly", "ship-cargo"];  // a transfer is acted on by the crew moving, wherever the panel is
 // And those retired crew can use (RETIRED_KINDS): switching, and moving themselves.
-const RETIRED_ACTS = [...RELAY_ACTS, "board", "leave", "ship-board", "ship-leave"];
+const RETIRED_ACTS = [...RELAY_ACTS, "board", "leave", "ship-board", "ship-leave", "drive-mode", "drive-go", "drive-cancel"];
 
 function viewOnlyReason() {
-  if (ui.vehicle !== null) return presenceBlocker({ kind: "drive" }, null, null, selectedVehicle());
+  if (ui.vehicle !== null) {
+    const v = selectedVehicle();
+    const drive = presenceBlocker({ kind: "drive" }, null, null, v);
+    // Retired crew aboard may drive it, but nothing more (a survey stands for the rest).
+    return drive || (presenceBlocker({ kind: "survey" }, null, null, v) === RETIRED_ONLY ? RETIRED_ONLY : null);
+  }
   const t = ui.selected;
   if (!t || !isDiscovered(focusSite(), t)) return null;
   return presenceBlocker({ kind: t.building ? "demolish" : "build" }, focusSite(), t, null);

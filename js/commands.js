@@ -193,8 +193,10 @@ const ANYWHERE = ["rename", "stop"];
 // What a rover with the Robotic upgrade does by itself, with nobody there.
 const SELF_DRIVEN = ["drive", "load", "unload"];
 // Retired crew (at the career dose limit) do no work, but can switch things,
-// as the relay can, and move themselves: board, leave, change rovers.
-const RETIRED_KINDS = [...RELAY_KINDS, "board", "leave", "transfer", "board-ship", "leave-ship"];
+// as the relay can, and move themselves: board, leave, change rovers, and
+// drive the rover they're in (one with nobody aboard needs working crew, or
+// its Robotic upgrade), so one who retires out on a trip can come back.
+const RETIRED_KINDS = [...RELAY_KINDS, "board", "leave", "transfer", "board-ship", "leave-ship", "drive"];
 const RETIRED_ONLY = "Only retired crew here: they can switch things, not work";
 
 // Whether crew at an outpost, or aboard what's docked there, can act on it:
