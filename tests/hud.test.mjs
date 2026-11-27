@@ -143,3 +143,19 @@ test("the crew line says whether crew can still be ordered when none land by the
   assert.equal(at("first-night", 0.5).$el("arrival").textContent, "No crew landings this mission");
   assert.equal(at("pad", 0.5).$el("arrival").textContent, "Crew land only when ordered (📦 Order)");
 });
+
+test("the credits rate counts what Labs make analysing samples", () => {
+  const ui = at("sample-return", 0.5);
+  const { outpost } = home(ui);
+  const lab = outpost.tiles.map((i) => home(ui).site.tiles[i]).find((t) => t.building.type === "lab");
+  const before = ui.hudRate(outpost, "credits");
+  lab.building.analyse = true;
+  assert.equal(ui.hudRate(outpost, "credits"), before, "no samples, nothing to analyse");
+  outpost.samples = { 0: 5 };
+  assert.equal(ui.hudRate(outpost, "credits"), before + ui.LAB_SAMPLES * ui.LAB_SAMPLE_CREDITS);
+  // And that's what the purse gains, over a second with no other change.
+  ui.refreshFlows(outpost);
+  const credits = ui.state.credits;
+  for (let i = 0; i < 20; i++) ui.updateGame();
+  assert.ok(Math.abs(ui.state.credits - credits - ui.hudRate(outpost, "credits")) < 0.05);
+});

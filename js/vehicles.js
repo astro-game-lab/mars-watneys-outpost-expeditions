@@ -720,8 +720,15 @@ const sharedSamples = (outpost) => sampleHolders(outpost).reduce((n, h) => n + s
 // Science Labs with *Analyse samples* on analyse the outpost's shared samples
 // for credits: its own first, then its rovers' by id, each lowest site index
 // first. Credits are science: they count towards creditsEarned.
+// A Lab working through samples now: switched on, working, and with samples
+// at its outpost or in its docked rovers.
+const analysing = (outpost, t) => t.building.type === "lab" && !!t.building.analyse && !offline(t.building) &&
+  (t.building.level || 0) > 0 && sharedSamples(outpost) > 0;
+// The credits a second an outpost's Labs make from samples now, for the HUD.
+const analysisRate = (outpost) => buildings(outpost).filter((t) => analysing(outpost, t)).length * LAB_SAMPLES * LAB_SAMPLE_CREDITS;
+
 function analyseSamples(outpost, dt) {
-  const labs = buildings(outpost).filter((t) => t.building.type === "lab" && t.building.analyse && !offline(t.building) && (t.building.level || 0) > 0).length;
+  const labs = buildings(outpost).filter((t) => analysing(outpost, t)).length;
   let want = labs * LAB_SAMPLES * dt;
   if (!want) return;
   for (const h of sampleHolders(outpost)) {

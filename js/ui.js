@@ -250,7 +250,7 @@ function propellantShown(rover, o) {
 // A resource's net rate as the HUD shows it: the outpost's own, except credits,
 // which are one purse earned by every outpost.
 function hudRate(outpost, key) {
-  if (key === "credits") return liveOutposts().reduce((sum, o) => sum + (o.rates.credits || 0), 0);
+  if (key === "credits") return liveOutposts().reduce((sum, o) => sum + (o.rates.credits || 0) + analysisRate(o), 0);
   return outpost.rates[key] || 0;
 }
 
@@ -1072,7 +1072,8 @@ function refreshPanel() {
     const b = spec(t.building.type);
     const mult = outputMultiplier(outpostOf(focusSite(), t), t);
     const actual = Object.entries(b.produces)
-      .map(([k, v]) => `${ICON[k === "oxygen" && t.building.output === "lox" ? "lox" : k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ");
+      .map(([k, v]) => `${ICON[k === "oxygen" && t.building.output === "lox" ? "lox" : k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ") +
+      (analysing(outpostOf(focusSite(), t), t) ? ` + ${ICON.credits} ${(LAB_SAMPLES * LAB_SAMPLE_CREDITS).toFixed(1)}/s from samples` : "");
     const dust = b.solar
       ? `<div class="kv"><span>Dust on panels</span><span>${Math.round(t.building.dust * 100)}% · output −${Math.round(t.building.dust * 100)}%` +
         `${t.building.cleaning > 0 && !beingWorked(t.building, "clean") ? " · cleaning queued" : ""}</span></div>`
