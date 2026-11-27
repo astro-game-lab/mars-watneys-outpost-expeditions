@@ -589,9 +589,13 @@ function driveStep(v, site, dt) {
       emit("The rover's battery is flat. It'll have to charge in the sun before it can go on.", "bad", { site: v.site, tile: v.tile });
       return true;
     }
-    if (passable(site, site.tiles[r.path[0]], routeOpts(v))) return false;
+    const next = site.tiles[r.path[0]];
+    if (passable(site, next, routeOpts(v))) return false;
     v.route = null;
-    emit("Something's in the rover's way. It's stopped where it is.", "bad", { site: v.site, tile: v.tile });
+    // Crew who retire on the way don't explore: it stops at the edge of what's been seen.
+    emit(crewIn(v).length && !exploring(v) && !isDiscovered(site, next)
+      ? "With only retired crew aboard, the rover keeps to explored ground. It's stopped at the edge of it."
+      : "Something's in the rover's way. It's stopped where it is.", "bad", { site: v.site, tile: v.tile });
     return true;
   };
   if (r.progress === 0 && halted()) return;

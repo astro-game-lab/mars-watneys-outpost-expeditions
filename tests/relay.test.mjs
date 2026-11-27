@@ -156,3 +156,23 @@ test("building where only retired crew are steps a working crew member out of a 
     assert.ok(!(t.building.construct > 0), "and builds it");
   }
 });
+
+test("a crew member who retires on a drive into the fog stops at the edge of explored ground, and says why", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("sample-return"), 1, "normal");
+  const { site } = home(sim);
+  const v = sim.state.vehicles[0];
+  const m = sim.state.crewMembers.find((x) => x.arrival === 1);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  assert.equal(sim.act({ kind: "board", vehicle: v.id, member: m.arrival }), null);
+  const fog = site.tiles.find((t) => !sim.isDiscovered(site, t) && t.terrain === "regolith" && sim.hexDistance(t, site.tiles[v.tile]) === 10 &&
+    !sim.routeBlocker(v, site, t));
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: sim.tileIndex(site, fog) }), null);
+  for (let i = 0; i < 30; i++) sim.updateGame();
+  m.retired = true;
+  const said = [];
+  for (let i = 0; i < 600 && v.route; i++) { sim.updateGame(); said.push(...sim.state.outbox.splice(0).map((x) => x.text)); }
+  assert.equal(v.route, null);
+  assert.ok(sim.isDiscovered(site, site.tiles[v.tile]));
+  assert.ok(said.some((t) => /keeps to explored ground/.test(t)), said.join(" | "));
+});
