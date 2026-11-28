@@ -393,7 +393,7 @@ function boardShipBlocker(ship, m) {
   if (ship.status !== "landed") return "It hasn't landed";
   if (m.location.kind === "ship" && m.location.ship === ship.id) return "Already aboard";
   const dock = shipDock(ship);
-  if (!dock) return "Nobody can reach it: there's no outpost at its pad";
+  if (!dock) return state.sites[ship.site].tiles[ship.pad].building ? "Nobody can reach it: there's no outpost at its pad" : "Nobody can reach it: there's no outpost here yet";
   if (m.location.kind !== "outpost" || m.location.outpost !== dock.id) return "They're not at this outpost";
   const aboard = crewAboardShip(ship).length;
   if (aboard >= SHIPS[ship.kind].seats) return "Every seat is taken";
