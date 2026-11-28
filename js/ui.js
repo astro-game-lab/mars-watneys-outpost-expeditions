@@ -282,14 +282,18 @@ function noLandingReason() {
 
 // Ships on their way, for the HUD: "🚀 Supply ship lands in 12 s".
 function shipsHudText() {
-  return state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
+  const lines = state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
     const left = Math.max(0, Math.ceil((s.eta - state.tick) * SIM_STEP));
     if (s.status === "hop") return `🚀 ${shipName(s)} to ${siteLabel(s.site)}, lands in ${left} s`;
     if (s.status === "station") return `🛰️ ${shipName(s)} at the station, back in ${left} s`;
     const name = s.label[0].toUpperCase() + s.label.slice(1);
     return s.status === "inbound" ? `🚀 ${name} lands in ${left} s${s.pad === null ? ` <span class="warn-text">· ${noLandingReason()}</span>` : ""}`
       : `🛰️ <span class="warn-text">${name} holding in orbit: ${noLandingReason()}, ${left} s left</span>`;
-  }).join("<br>");
+  });
+  // Ships in the same plight, like several orders sent together, share a line.
+  const counts = new Map();
+  for (const l of lines) counts.set(l, (counts.get(l) || 0) + 1);
+  return [...counts].map(([l, n]) => (n > 1 ? `${l} <b>×${n}</b>` : l)).join("<br>");
 }
 
 // One HUD row's figures, for an outpost or a rover away from any dock:
