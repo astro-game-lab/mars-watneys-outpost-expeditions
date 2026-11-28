@@ -25,10 +25,12 @@
 // reveals the ground around it as it drives (D12) and may plan its routes
 // through fog, re-planning when the ground turns out blocked (D13).
 
-// The rover on a tile of a site, parked there or driving into it, or null.
-function vehicleOn(site, t) {
+// The rover on a tile of a site, parked there or driving into it, or null;
+// `except` leaves one rover out, so a rover asking about a tile it's driving
+// into still sees another rover parked there.
+function vehicleOn(site, t, except = null) {
   const s = state.sites.indexOf(site), i = tileIndex(site, t);
-  return state.vehicles.find((v) => v.site === s &&
+  return state.vehicles.find((v) => v !== except && v.site === s &&
     (v.tile === i || (v.route && v.route.progress > 0 && v.route.path[0] === i))) || null;
 }
 
@@ -397,7 +399,7 @@ function planRoute(v, site, t) {
   const ship = shipOn(site, t);
   if (ship) return fail(ship.status === "landed" ? "A ship is standing there" : "A ship is coming down there: park beside the pad");
   if (!passable(site, t, opts)) {
-    return fail(vehicleOn(site, t) ? "Another rover is parked there"
+    return fail(vehicleOn(site, t, v) ? "Another rover is parked there"
       : t.building ? "A rover can't drive into a building"
       : t.terrain === "rocky" ? "Boulders: a rover can't cross rocky ground"
       : "Impassable ground");
@@ -628,9 +630,9 @@ function replan(v, site) {
   const path = passable(site, target, opts) ? findPath(site, here, target, opts) : null;
   if (path) { r.path = path; return; }
   const near = nearestReachable(site, here, target, opts);
-  const other = vehicleOn(site, target);
+  const other = vehicleOn(site, target, v);
   const why = target.building && !passable(site, target, opts) ? "Something's been built on that spot."
-    : other && other !== v ? "Another rover is parked on that spot."
+    : other ? "Another rover is parked on that spot."
     : target.terrain === "rocky" && isDiscovered(site, target) ? "Boulders cover that spot."
     : "Rocks and ridges block every way there.";
   if (near === here) {

@@ -22,8 +22,7 @@ function passable(site, t, opts = {}) {
   // coming down, hopping in, or away at the station. A pad is reserved only
   // while no rover is on it (freePads()), so none is there when it lands.
   if (shipOn(site, t)) return false;
-  const v = vehicleOn(site, t);
-  return !v || v === opts.self;
+  return !vehicleOn(site, t, opts.self || null);
 }
 
 // What a step onto a tile costs.

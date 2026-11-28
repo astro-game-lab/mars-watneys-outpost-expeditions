@@ -262,3 +262,20 @@ test("a robotic rover delivers only what it brings: cargo loaded at a dock and u
   assert.equal(move("unload", 90), null);
   assert.equal(sim.state.stats.delivered, 100);
 });
+
+test("two rovers bound for the same tile never end up on it together, whichever has the lower id", () => {
+  for (const first of [0, 1]) {
+    const sim = roverWorld(loadSim, { open: true });
+    const a = addRover(sim), b = addRover(sim);
+    const { site } = home(sim);
+    const far = first === 0 ? b : a, close = first === 0 ? a : b;   // `close` gets there first
+    const T = site.tiles.find((x) => sim.isDiscovered(site, x) && !x.building && sim.hexDistance(x, sim.vehicleTile(far)) >= 5 && !sim.routeBlocker(far, site, x));
+    close.tile = sim.tileIndex(site, sim.neighbors(site, T).find((n) => !n.building && sim.isDiscovered(site, n) && sim.hexDistance(n, sim.vehicleTile(far)) > 2));
+    const ti = sim.tileIndex(site, T);
+    assert.equal(sim.act({ kind: "drive", vehicle: far.id, site: 0, tile: ti }), null);
+    assert.equal(sim.act({ kind: "drive", vehicle: close.id, site: 0, tile: ti }), null);
+    for (let i = 0; i < 3000 && (a.route || b.route); i++) sim.updateGame();
+    assert.equal(close.tile, ti);
+    assert.notEqual(far.tile, ti, `rover ${far.id + 1} drove onto rover ${close.id + 1}`);
+  }
+});
