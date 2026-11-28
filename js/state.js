@@ -308,7 +308,7 @@ function renameBlocker(outpost, name) {
   // The UI writes names into its HTML, and a replay file's renames come from
   // anyone: no markup characters, so a name can never become a tag.
   if (/[<>&"]/.test(name)) return "No < > & or \" in a name";
-  if (state.outposts.some((o) => o !== outpost && o.name === name.trim())) return "Another outpost has that name";
+  if (liveOutposts().some((o) => o !== outpost && o.name === name.trim())) return "Another outpost has that name";   // a merged one's name is free
   return null;
 }
 

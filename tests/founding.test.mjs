@@ -123,6 +123,15 @@ test("a merged outpost never acts again", () => {
   assert.equal(other.jobsWaiting, 0);
 });
 
+test("a merged outpost's name is free to take", () => {
+  const sim = roverWorld(loadSim);
+  const { site, outpost, other, gap } = twoApart(sim);
+  assert.equal(sim.renameBlocker(outpost, other.name), "Another outpost has that name");
+  assert.ok(sim.build(site, "solar", gap));
+  assert.equal(other.mergedInto, outpost.id);
+  assert.equal(sim.act({ kind: "rename", outpost: outpost.id, name: other.name }), null);
+});
+
 test("crew move between outposts by rover, and each outpost's stores are its own", () => {
   const { sim, v, site, spot } = outThere();
   assert.equal(sim.act({ kind: "build", ...at(sim, site, spot), type: "solar" }), null);
