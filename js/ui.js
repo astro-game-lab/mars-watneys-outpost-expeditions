@@ -1305,7 +1305,11 @@ function shipCrewHtml(ship) {
     ? `<div class="ocost warn-text">🛏️ ${sleepers.join(" and ")} ${sleepers.length === 1 ? "sleeps" : "sleep"} aboard: once it leaves, ${sleepers.length === 1 ? "they need a bed" : "they need beds"} in a Habitat, or the nights are spent outside.</div>` : "";
   const rows = aboard.map((m) => `<div class="orow rover-row"><span>👨‍🚀 ${m.name} · health ${Math.ceil(m.health)}</span>${actBtn("ship-leave", m.arrival, "Leave", leaveShipBlocker(ship, m))}</div>`);
   if (dock) for (const m of crewAt(dock)) rows.push(`<div class="orow rover-row"><span>${m.name} · at the outpost</span>${actBtn("ship-board", m.arrival, "Board", boardShipBlocker(ship, m))}</div>`);
-  return `<div class="kv"><span>Seats</span><span>${aboard.length} / ${SHIPS[ship.kind].seats}</span></div>${rows.join("")}${sleeping}`;
+  // On the ground, the crew aboard live on the hold, and step out when it runs dry.
+  const last = aboard.length && ship.status === "landed" ? suppliesLast(ship, aboard.length) : null;
+  const lasts = last ? `<div class="ocost ${last.lasts < 30 ? "warn-text" : ""}">Supplies aboard last ${fmtMinSec(last.lasts)} for the ${aboard.length === 1 ? "one" : aboard.length} aboard (${last.first} runs out first)` +
+    `${dock ? ", then they step out" : ""}.</div>` : "";
+  return `<div class="kv"><span>Seats</span><span>${aboard.length} / ${SHIPS[ship.kind].seats}</span></div>${rows.join("")}${lasts}${sleeping}`;
 }
 
 // The rovers in the hold (Unload), and those parked beside the pad (Load).
