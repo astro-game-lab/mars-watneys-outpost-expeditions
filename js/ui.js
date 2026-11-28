@@ -848,6 +848,13 @@ function loadStep(k, free, have) {
   const n = Math.min(CARGO_STEP, Math.floor(free / MASS[k] + 1e-9), Math.floor(have + 1e-9));
   return n >= 1 ? n : CARGO_STEP;
 }
+// What an Unload button moves: CARGO_STEP or what's aboard, and for methane
+// and LOX no more than the outpost's tanks have room for.
+function unloadStep(k, aboard, dock) {
+  let n = Math.min(CARGO_STEP, aboard);
+  if (dock && PROPELLANT.includes(k)) n = Math.min(n, Math.floor(dock.tankCapacity[k] - dock.resources[k] + 1e-9));
+  return n > 1e-9 ? n : Math.min(CARGO_STEP, aboard) || CARGO_STEP;
+}
 const roverLoadStep = (v, k) => (dockOf(v) ? loadStep(k, holdFree(v), dockOf(v).resources[k] || 0) : CARGO_STEP);
 const shipLoadStep = (ship, k) => (shipDock(ship) ? loadStep(k, shipHoldFree(ship), shipDock(ship).resources[k] || 0) : CARGO_STEP);
 
@@ -895,12 +902,12 @@ function roverCargoHtml(v) {
   const pct = Math.min(100, Math.round((100 * used) / ROVER.hold));
   const rows = cargoKeys(v.cargo).map((k) => {
     const n = v.cargo[k] || 0;
-    const load = cargoBlocker(v, "load", k, roverLoadStep(v, k)), unload = cargoBlocker(v, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
+    const load = cargoBlocker(v, "load", k, roverLoadStep(v, k)), unload = cargoBlocker(v, "unload", k, unloadStep(k, n, dockOf(v)));
     const lasts = Object.hasOwn(CREW_NEEDS, k) && n > 0 ? ` <span class="prog" title="How long it lasts one crew member">· ${fmtMinSec(supplyLasts(v, k))}</span>` : "";
     return `<div class="orow rover-row"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}${lasts}</span>
       <span class="cargo-btns">
         <button data-act="cargo" data-kind="load" data-key="${k}" ${load ? "disabled" : ""} title="${load || `Load ${roverLoadStep(v, k)}`}">+${CARGO_STEP}</button>
-        <button data-act="cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
+        <button data-act="cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.max(1, Math.round(unloadStep(k, n, dock)))}`}">−${CARGO_STEP}</button>
       </span></div>`;
   });
   return `<div class="opt"><div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(ROVER.hold)}${crewIn(v).length ? ` (${crewIn(v).length * ROVER.seatHold} for seats)` : ""}</span></div>
@@ -1289,11 +1296,11 @@ function shipHtml(ship) {
   const used = shipCargoMass(ship);
   const rows = cargoKeys(ship.cargo).map((k) => {
     const n = ship.cargo[k] || 0;
-    const load = shipCargoBlocker(ship, "load", k, shipLoadStep(ship, k)), unload = shipCargoBlocker(ship, "unload", k, Math.min(CARGO_STEP, n) || CARGO_STEP);
+    const load = shipCargoBlocker(ship, "load", k, shipLoadStep(ship, k)), unload = shipCargoBlocker(ship, "unload", k, unloadStep(k, n, shipDock(ship)));
     return `<div class="orow rover-row"><span>${ICON[k]} ${RES_NAME[k]} ${fmt(n)}</span>
       <span class="cargo-btns">
         <button data-act="ship-cargo" data-kind="load" data-key="${k}" ${load ? "disabled" : ""} title="${load || `Load ${shipLoadStep(ship, k)}`}">+${CARGO_STEP}</button>
-        <button data-act="ship-cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.min(CARGO_STEP, Math.floor(n)) || CARGO_STEP}`}">−${CARGO_STEP}</button>
+        <button data-act="ship-cargo" data-kind="unload" data-key="${k}" ${unload ? "disabled" : ""} title="${unload || `Unload ${Math.max(1, Math.round(unloadStep(k, n, shipDock(ship))))}`}">−${CARGO_STEP}</button>
       </span></div>`;
   });
   return `<div class="opt"><div class="kv"><span>🚀 ${shipName(ship)}</span><span>Landed</span></div>
@@ -1400,7 +1407,7 @@ function shipAction(btn) {
     return updateHud();
   }
   const k = btn.dataset.key;
-  const amount = k === "samples" ? 1 : btn.dataset.kind === "load" ? shipLoadStep(ship, k) : Math.min(CARGO_STEP, ship.cargo[k] || 0);
+  const amount = k === "samples" ? 1 : btn.dataset.kind === "load" ? shipLoadStep(ship, k) : unloadStep(k, ship.cargo[k] || 0, shipDock(ship));
   const refused = act({ kind: btn.dataset.kind === "load" ? "ship-load" : "ship-unload", ship: ship.id, resource: k, amount });
   if (refused) say(refused, "bad");
   updatePanelLive();
@@ -1471,7 +1478,7 @@ function roverAction(action, btn) {
     ui.override = true;
     return renderDrivePlan();
   }
-  const amount = (k) => (k === "samples" ? 1 : btn.dataset.kind === "load" ? roverLoadStep(v, k) : Math.min(CARGO_STEP, v.cargo[k] || 0));
+  const amount = (k) => (k === "samples" ? 1 : btn.dataset.kind === "load" ? roverLoadStep(v, k) : unloadStep(k, v.cargo[k] || 0, dockOf(v)));
   const command =
     action === "drive-go" && ui.target ? { kind: "drive", vehicle: v.id, site: state.sites.indexOf(focusSite()), tile: tileIndex(focusSite(), ui.target) }
     : action === "stop" ? { kind: "stop", vehicle: v.id }
