@@ -152,7 +152,7 @@ function drawWorldMap() {
 // picked; otherwise how to use the map.
 function worldMapInfo() {
   const ship = worldmap.ship === null ? null : state.ships[worldmap.ship];
-  if (!ship) return `<span class="sub">Click a site to go there. Filled markers have an outpost; hollow ones haven't been reached. Shaded longitudes are in night or twilight now.</span>`;
+  if (!ship) return `<span class="sub">Click a site to go there. Filled markers have an outpost; hollow ones have none yet. Shaded longitudes are in night or twilight now.</span>`;
   if (worldmap.picked === null) return `<span class="sub">${shipName(ship)} at ${siteLabel(ship.site)}: click a site to see the hop there.</span>`;
   const plan = flightPlan(ship, worldmap.picked);
   if (!plan.dv) return `<span class="warn-text">${plan.blocker}</span>`;
