@@ -1105,7 +1105,7 @@ function refreshPanel() {
       .map(([k, v]) => `${ICON[k === "oxygen" && t.building.output === "lox" ? "lox" : k]} ${(v * mult * (t.building.disabled > 0 ? 0 : k === "power" ? 1 : lv)).toFixed(1)}/s`).join("  ") +
       (analysing(outpostOf(focusSite(), t), t) ? ` + ${ICON.credits} ${(LAB_SAMPLES * LAB_SAMPLE_CREDITS).toFixed(1)}/s from samples` : "");
     const dust = b.solar
-      ? `<div class="kv"><span>Dust on panels</span><span>${Math.round(t.building.dust * 100)}% · output −${Math.round(t.building.dust * 100)}%` +
+      ? `<div class="kv"><span>Dust on panels</span><span>${Math.round(t.building.dust * 100)}%${Math.round(t.building.dust * 100) ? ` · output −${Math.round(t.building.dust * 100)}%` : ""}` +
         `${t.building.cleaning > 0 && !beingWorked(t.building, "clean") ? " · cleaning queued" : ""}</span></div>`
       : "";
     let temp = "";
