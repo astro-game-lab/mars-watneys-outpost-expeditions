@@ -495,6 +495,7 @@ function priorityBlocker(site, t, priority) {
   const b = BUILDINGS[t.building.type];
   if (!b.priority) return "Draws no power or water, so it has no priority";
   if (priority === "off" && b.alwaysOn) return `The ${b.name} is life support and can't be switched off`;
+  if (priority === "off") return controlNeededBlocker(site, t);
   return null;
 }
 
@@ -677,7 +678,7 @@ function cancel(site, t) {
 function demolishBlocker(site, t) {
   if (t && t.building && t.building.construct > 0) return "Still under construction: cancel it for a full refund";
   if (!canDemolish(site, t)) return disconnectReason(site, t);
-  const ship = padShipBlocker(site, t);
+  const ship = padShipBlocker(site, t) || controlNeededBlocker(site, t);
   if (ship) return ship;
   const b = BUILDINGS[t.building.type];
   const outpost = outpostOf(site, t);

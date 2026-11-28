@@ -502,6 +502,22 @@ test("a hop whose destination Control Center stops working on the way waits abov
   assert.equal(sim.shipDock(ship), far);
 });
 
+test("a Control Center can't be switched off or demolished while a ship is on its way to its outpost's pad, unless another one works", () => {
+  const { sim, ship, far } = twoSites();
+  const site = sim.state.sites[1];
+  const cc = site.tiles[far.tiles.find((i) => site.tiles[i].building.type === "control")];
+  assert.equal(sim.priorityBlocker(site, cc, "off"), null, "nothing on its way: it can go off");
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  const why = "A ship is on its way to this outpost's pad: keep its Control Center working";
+  assert.equal(sim.priorityBlocker(site, cc, "off"), why);
+  assert.equal(sim.priorityBlocker(site, cc, "low"), null, "a lower priority is still allowed");
+  assert.equal(sim.controlNeededBlocker(site, cc), why, "nor can it be demolished");
+  ship.eta = sim.state.tick;   // land it now
+  steps(sim, 2);
+  assert.equal(ship.status, "landed");
+  assert.equal(sim.priorityBlocker(site, cc, "off"), null, "once it's down, it can go off");
+});
+
 test("hop blockers: propellant, fuelling, a pad to land on, a rover beside the pad with nobody in it", () => {
   const { sim, ship, v, far, site, pad } = twoSites();
   ship.tanks = { methane: 10, lox: 10 };

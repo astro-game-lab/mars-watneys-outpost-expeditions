@@ -245,6 +245,23 @@ function padShipBlocker(site, t) {
     : "A ship is coming down on this pad";
 }
 
+// Why a Control Center can't be switched off or taken down: a ship is on its
+// way to one of its outpost's pads, and it's the outpost's only working one,
+// so the ship couldn't land. A power cut can still stop it; this keeps the
+// player from doing it by hand.
+function controlNeededBlocker(site, t) {
+  if (!t || !t.building || t.building.type !== "control") return null;
+  const outpost = outpostOf(site, t);
+  if (!outpost) return null;
+  const others = buildings(outpost).some((x) => x !== t && x.building.type === "control" && !(x.building.construct > 0) &&
+    !(x.building.disabled > 0) && (x.building.level || 0) > 0 && x.building.priority !== "off");
+  if (others) return null;
+  const s = state.sites.indexOf(site);
+  const bound = state.ships.some((sh) => ["inbound", "hop"].includes(sh.status) && sh.site === s && sh.pad !== null &&
+    outpostOf(site, site.tiles[sh.pad]) === outpost);
+  return bound ? "A ship is on its way to this outpost's pad: keep its Control Center working" : null;
+}
+
 // ---------- Propellant (step 21) ----------
 
 // Why propellant can't go into an outpost's stores: its tanks would overflow.
