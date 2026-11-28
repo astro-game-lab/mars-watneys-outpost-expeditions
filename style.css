@@ -284,7 +284,7 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 }
 
 /* The sites panel (js/panels.js) */
-#sites-panel { top: 8px; left: 316px; width: 250px; max-height: calc(100vh - 16px); overflow-y: auto; }
+#sites-panel { top: 8px; left: 316px; width: 250px; max-height: calc(100vh - 16px); overflow-y: auto; z-index: 1; }   /* over the message log */
 #sites-panel[hidden] { display: none; }
 .site-entry { padding: 6px; margin-top: 6px; border-radius: 6px; cursor: pointer; background: rgba(255, 255, 255, 0.04); }
 .site-entry.focus { outline: 1px solid #ffd27a; }
