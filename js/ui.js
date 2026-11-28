@@ -284,6 +284,7 @@ function noLandingReason() {
 function shipsHudText() {
   const lines = state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
     const left = Math.max(0, Math.ceil((s.eta - state.tick) * SIM_STEP));
+    if (s.status === "hop" && state.tick >= s.eta) return `🚀 ${shipName(s)} over ${siteLabel(s.site)}, waiting for a working Control Center`;
     if (s.status === "hop") return `🚀 ${shipName(s)} to ${siteLabel(s.site)}, lands in ${left} s`;
     if (s.status === "station") return `🛰️ ${shipName(s)} at the station, back in ${left} s`;
     const name = s.label[0].toUpperCase() + s.label.slice(1);
@@ -1271,7 +1272,8 @@ function padHtml(t) {
   }
   if (ship.status === "inbound" || ship.status === "hop") {
     const what = ship.status === "hop" ? `${shipName(ship)}, from ${siteLabel(ship.from)},` : `a ${ship.label}`;
-    return `<div class="kv"><span>Pad</span><span>Reserved: ${what} lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s</span></div>${control}`;
+    const when = ship.status === "hop" && state.tick >= ship.eta ? "waits overhead to land" : `lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s`;
+    return `<div class="kv"><span>Pad</span><span>Reserved: ${what} ${when}</span></div>${control}`;
   }
   return shipHtml(ship);
 }

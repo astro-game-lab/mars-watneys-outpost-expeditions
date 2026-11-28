@@ -479,6 +479,29 @@ test("a hop flies a ship with crew and a rover to another site's pad, spending t
   assert.equal(watney.location.outpost, far.id);
 });
 
+test("a hop whose destination Control Center stops working on the way waits above the site, and lands when it works again", () => {
+  const { sim, ship, far } = twoSites();
+  const plan = sim.flightPlan(ship, 1);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  const control = sim.state.sites[1].tiles[far.tiles.find((i) => sim.state.sites[1].tiles[i].building.type === "control")].building;
+  control.priority = "off";
+  sim.refreshFlows(far);
+  const due = Math.round(plan.time / sim.SIM_STEP) + 1;
+  let said = 0;
+  for (let i = 0; i < due + 50; i++) {
+    sim.updateGame();
+    said += sim.state.outbox.filter((m) => /can't land until the pad's Control Center is working/.test(m.text)).length;
+    sim.state.outbox.length = 0;
+  }
+  assert.equal(ship.status, "hop", "it waits above the site");
+  assert.equal(said, 1, "and says so once");
+  assert.equal(sim.shipOn(sim.state.sites[1], sim.state.sites[1].tiles[ship.pad]), ship, "its pad stays reserved");
+  control.priority = "normal";
+  steps(sim, 3);
+  assert.equal(ship.status, "landed");
+  assert.equal(sim.shipDock(ship), far);
+});
+
 test("hop blockers: propellant, fuelling, a pad to land on, a rover beside the pad with nobody in it", () => {
   const { sim, ship, v, far, site, pad } = twoSites();
   ship.tanks = { methane: 10, lox: 10 };

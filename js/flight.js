@@ -607,9 +607,15 @@ function fly(ship, to) {
 }
 
 // A hop comes down on the pad it reserved, which nothing can take or knock
-// down while it's on its way.
+// down while it's on its way, once the pad's Control Center is working: until
+// then it waits above the site, as a delivery holds in orbit. It says so once,
+// on the step it was due.
 function arriveFromHop(ship) {
   const site = state.sites[ship.site];
+  if (!ship.pioneer && !reservedPadReady(ship)) {
+    if (state.tick === ship.eta) emit(`${shipName(ship)} is over ${siteLabel(ship.site)}, but can't land until the pad's Control Center is working. It'll wait.`, "bad", { site: ship.site, tile: ship.pad });
+    return;
+  }
   ship.status = "landed";
   ship.landedAt = state.tick;
   if (ship.pioneer) {
