@@ -84,6 +84,7 @@ function layoutView() {
     view.anim = null;
     const c = cameraCentredOn(cx, cy, view.area);
     setCamera(c.x, c.y);
+    for (const a of astronauts) { a.x *= k; a.y *= k; }   // the crew figures stand on the same ground
   } else setCamera(view.x, view.y);
 }
 
