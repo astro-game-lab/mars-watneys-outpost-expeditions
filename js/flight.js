@@ -536,16 +536,17 @@ function flyBlocker(ship, to, plan) {
   return null;
 }
 
-// What stops any lift-off: the pump still on, no finished pad under the ship,
-// or not enough propellant for the plan.
+// What stops any lift-off: no finished pad under the ship, not enough
+// propellant for the plan, or the pump still on. The shortfall comes before the
+// pump, so a ship still filling isn't told to stop before it has enough.
 function liftOffBlocker(ship, plan) {
-  if (ship.fuelling) return "Stop fuelling first";
   const under = state.sites[ship.site].tiles[ship.pad];
   if (!under.building || !BUILDINGS[under.building.type].pad || under.building.construct > 0) return "Needs a Landing Pad under it before it can take off";
   const { methane, lox } = plan.need;
   if (ship.tanks.methane < methane - 1e-9 || ship.tanks.lox < lox - 1e-9) {
     return `Needs ${Math.ceil(methane)} methane and ${Math.ceil(lox)} LOX, has ${Math.floor(ship.tanks.methane)} and ${Math.floor(ship.tanks.lox)}`;
   }
+  if (ship.fuelling) return "Stop fuelling first";
   return null;
 }
 

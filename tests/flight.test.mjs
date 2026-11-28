@@ -483,6 +483,9 @@ test("hop blockers: propellant, fuelling, a pad to land on, a rover beside the p
   const { sim, ship, v, far, site, pad } = twoSites();
   ship.tanks = { methane: 10, lox: 10 };
   assert.match(sim.flightPlan(ship, 1).blocker, /^Needs \d+ methane and \d+ LOX, has 10 and 10$/);
+  ship.fuelling = true;   // still filling: the shortfall is what matters, not the pump
+  assert.match(sim.flightPlan(ship, 1).blocker, /^Needs \d+ methane/);
+  ship.fuelling = false;
   ship.tanks = { ...sim.SHIPS.cargo.tankCap };
   ship.fuelling = true;
   assert.equal(sim.flightPlan(ship, 1).blocker, "Stop fuelling first");
