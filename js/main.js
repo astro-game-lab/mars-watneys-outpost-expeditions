@@ -227,8 +227,10 @@ canvas.addEventListener("contextmenu", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (screenOpen()) return screenKey(e);
-  // The replay timeline's own arrow keys; a checkbox (Follow) takes no keys of its own.
-  if (e.target.closest && e.target.closest('input:not([type="checkbox"]), select, textarea')) return;
+  // The replay timeline keeps its own keys (arrows, Home, End, Page Up and
+  // Down), and every other key still works; a checkbox (Follow) takes none.
+  const field = e.target.closest && e.target.closest('input:not([type="checkbox"]), select, textarea');
+  if (field && (field.type !== "range" || /^(Arrow|Page)|^(Home|End)$/.test(e.key))) return;
   const dir = PAN_KEYS[panKey(e)];
   if (dir) {
     e.preventDefault();
