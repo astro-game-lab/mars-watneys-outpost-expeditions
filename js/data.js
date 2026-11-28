@@ -632,6 +632,17 @@ const TIPS = [
     text: "The outpost has boxed the rover in: it can't drive over buildings or rock. Keep a lane open, or demolish something to let it out.",
   },
   {
+    id: "crewHomeAboard",
+    // Everyone's wanted home, the rest is done, and crew sit aboard a rover parked at home.
+    when: (s) => {
+      const wanted = s.mission.objectives || [];
+      if (!wanted.some((o) => o.type === "crewHome") || !wanted.every((o) => o.type === "crewHome" || objectiveMet(o))) return false;
+      const v = s.vehicles.find((x) => !x.route && crewIn(x).length && dockOf(x) === homeOutpost());
+      return v ? vehicleTile(v) : false;
+    },
+    text: "We're parked at home, but still sitting in the rover. We only count as home once we're out: select the rover and press Leave.",
+  },
+  {
     id: "propellantFull",
     when: (s) => {
       for (const o of liveOutposts()) {
