@@ -17,7 +17,7 @@ const ui = {
   hudRover: null,     // or the selected rover's own, by id, while it's docked nowhere
   dockSeen: null,     // the selected rover's dock when last looked at, by id, or null
   site: 0,            // the site on screen, by index
-  pans: {},           // site index → the camera there when the player left it
+  pans: {},           // site index → the map point at the centre of the view when the player left it, in hexes
   hovered: null,      // the tile under the pointer
   speed: 1,           // game seconds per real second
   paused: false,      // the frame loop doesn't step the simulation while paused

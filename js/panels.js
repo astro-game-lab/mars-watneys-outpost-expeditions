@@ -25,7 +25,8 @@ function toggleSitesPanel(open = !sitesOpen) {
 function focusSiteIndex(i) {
   if (!state.sites[i]) return;
   if (i !== ui.site) {
-    ui.pans[ui.site] = { x: view.x, y: view.y };
+    // The point at the centre of the view, in hexes, so it holds when a resize changes the hex size.
+    ui.pans[ui.site] = { x: (view.x + (view.area.left + view.area.right) / 2) / view.size, y: (view.y + (view.area.top + view.area.bottom) / 2) / view.size };
     ui.site = i;
     astronauts.length = 0;   // the figures belong to the site in view
     selectTile(null);
@@ -34,7 +35,7 @@ function focusSiteIndex(i) {
     const here = liveOutposts().filter((o) => o.site === i);
     if (here.length && focusOutpost().site !== i) ui.outpost = here[0].id;
     const pan = ui.pans[i];
-    if (pan) setCamera(pan.x, pan.y);
+    if (pan) panTo(pan.x * view.size, pan.y * view.size, 0);
     else if (here.length) recentre(0);
     else {
       const site = state.sites[i];
