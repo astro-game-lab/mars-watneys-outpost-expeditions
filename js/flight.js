@@ -201,7 +201,8 @@ function shipCargoBlocker(ship, kind, resource, amount) {
   if (!Object.hasOwn(MASS, resource)) return "A ship can't carry that";
   if (!(typeof amount === "number" && Number.isFinite(amount) && amount > 0)) return "Nothing to move";
   const dock = shipDock(ship);
-  if (!dock) return "Its pad isn't part of an outpost";
+  if (!dock) return ship.pioneer && !state.sites[ship.site].tiles[ship.pad].building
+    ? "There's no outpost here yet: build a Control Center beside the ship" : "Its pad isn't part of an outpost";
   if (kind === "load") {
     const free = shipHoldFree(ship);
     if (amount * MASS[resource] > free + 1e-9) return `Hold full: there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
