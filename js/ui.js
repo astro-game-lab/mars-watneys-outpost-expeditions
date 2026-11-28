@@ -688,7 +688,10 @@ function orbitalIceNote(t) {
 // What building here would do to the outposts: found one, or join two.
 function buildNote(t) {
   const near = outpostsNear(focusSite(), t);
-  if (!near.length) return `<div class="ocost">🚩 Founds a new outpost here, beside the rover, paid for from its cargo.</div>`;
+  if (!near.length) {
+    const hold = foundingHold(focusSite(), t);
+    return `<div class="ocost">🚩 Founds a new outpost here, beside the ${hold ? holdName(hold) : "rover"}, paid for from its cargo.</div>`;
+  }
   if (near.length > 1) return `<div class="ocost">🔗 Joins ${near.map((o) => o.name).join(" and ")} into one outpost, with shared stores.</div>`;
   return "";
 }
