@@ -678,7 +678,7 @@ const TIPS = [
       if (!ship) return "Each site keeps its own time: the further east, the later in the day.";
       const here = dayPhase(localSolTime(state.sites[ship.site])).split(" ").slice(1).join(" ").toLowerCase();
       const there = dayPhase(localSolTime(state.sites[ship.from])).split(" ").slice(1).join(" ").toLowerCase();
-      return `It's ${here} here, and ${there} back at ${siteLabel(ship.from)}. Each site keeps its own time: 15° of longitude is an hour of the day.`;
+      return `It's ${here} here, and ${there} back at ${siteLabel(ship.from)}. Each site keeps its own time: 15° of longitude is about an hour of the day.`;
     },
   },
   {
