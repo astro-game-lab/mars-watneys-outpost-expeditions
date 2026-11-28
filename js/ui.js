@@ -729,6 +729,10 @@ function kitAt(t, key) {
   return o ? o.kits[key] || 0 : 0;
 }
 
+// A build option's refusal, after its cost. "Must touch a Habitat" has a line
+// of its own under the option, so it isn't said twice.
+const blkText = (key, blocker) => (!blocker || (spec(key).needsHabitat && blocker === "Must touch a Habitat") ? "" : `· ${blocker}`);
+
 function buildOption(key, t) {
   const b = spec(key);
   const blocker = buildBlocker(focusSite(), key, t);
@@ -740,7 +744,7 @@ function buildOption(key, t) {
         <button data-act="why" data-key="${key}" class="whybtn">Why?</button>
         <button data-act="build" data-key="${key}" ${blocker ? "disabled" : ""}>Build</button>
       </div>
-      <div class="ocost">Cost: ${kitAt(t, key) ? `🎁 a kit from Earth (${kitAt(t, key)} here)` : fmtList(b.cost)} · ${b.work}s to build <span class="blk">${blocker ? `· ${blocker}` : ""}</span></div>
+      <div class="ocost">Cost: ${kitAt(t, key) ? `🎁 a kit from Earth (${kitAt(t, key)} here)` : fmtList(b.cost)} · ${b.work}s to build <span class="blk">${blkText(key, blocker)}</span></div>
       <div class="ocost">Uses: ${fmtList(b.consumes, true)}${b.heat ? ` + heating up to ${ICON.power} ${b.heat}/s, most before dawn` : ""} → Makes: ${makesText(b)}${b.solar ? " (× daylight)" : ""}</div>
       ${bonus ? `<div class="bonus">★ ${TERRAIN[t.terrain].name} bonus: ×${bonus} output</div>` : ""}
       ${b.needsHabitat ? `<div class="ocost">Must touch a Habitat</div>` : ""}
@@ -1151,7 +1155,7 @@ function refreshPanel() {
       btn.disabled = !!blocker;
       const opt = btn.closest(".opt");
       opt.classList.toggle("blocked", !!blocker);
-      opt.querySelector(".blk").textContent = blocker ? `· ${blocker}` : "";
+      opt.querySelector(".blk").textContent = blkText(btn.dataset.key, blocker);
     }
   }
 }
