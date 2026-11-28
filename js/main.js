@@ -244,7 +244,13 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (e.key === "Home") { ui.follow = null; recentre(); e.preventDefault(); return; }
+  if (e.key === "Home") {   // back to the outpost in the HUD, on its own site
+    ui.follow = null;
+    if (focusOutpost().site !== ui.site) focusOutpostId(focusOutpost().id);
+    else recentre();
+    e.preventDefault();
+    return;
+  }
   // The order screen and the world map sit over the map: Escape closes the
   // one on top, and nothing opens behind them.
   const ordering = !$("orders").hidden;
