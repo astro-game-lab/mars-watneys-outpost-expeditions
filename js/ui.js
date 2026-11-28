@@ -993,7 +993,7 @@ function renderDrivePlan() {
     : "";
   const label = short && ui.override ? "Drive anyway" : "Drive here";
   setHtml(box, `<div class="opt"><div class="ocost">${ui.target ? "" : "Pointing at: "}${what}</div>${short}` +
-    (ui.target ? `<div class="actions"><button data-act="drive-go" data-short="${short ? 1 : ""}" ${plan && !plan.blocker ? "" : "disabled"}>${label}</button></div>` : "") +
+    (ui.target ? `<div class="actions"><button data-act="drive-go" data-short="${short ? 1 : ""}" ${plan && !plan.blocker ? "" : "disabled"} title="${plan && plan.blocker ? plan.blocker : label}">${label}</button></div>` : "") +
     "</div>");
 }
 
