@@ -953,7 +953,7 @@ function updateRoverLive() {
   $("rover-where").textContent = v.route ? "On the move" : dock ? `Docked at ${dock.name}` : "Parked out on its own";
   const full = v.charge >= ROVER.battery - 1e-9;
   const status = v.survey
-    ? `📡 Surveying · ${Math.floor(100 * (1 - v.survey.work / v.survey.total))}%${crewIn(v).length ? "" : " · waiting for crew aboard"}`
+    ? `📡 Surveying · ${Math.floor(100 * (1 - v.survey.work / v.survey.total))}%${crewIn(v).some((m) => !m.retired) ? "" : " · waiting for working crew aboard"}`
     : v.sampling
     ? `🧪 Taking samples · ${Math.floor(100 * (1 - v.sampling.work / v.sampling.total))}%${crewIn(v).some((m) => !m.retired) ? "" : " · waiting for working crew aboard"}`
     : v.route
