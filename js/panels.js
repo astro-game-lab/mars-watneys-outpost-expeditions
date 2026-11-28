@@ -113,7 +113,7 @@ function siteSummary(i) {
   return {
     name: siteName(site),
     reached: outposts.length > 0 || rovers.length > 0 || ships.length > 0,
-    time: `${dayPhase(t).split(" ")[0]} ${clockText(t)}`,
+    time: `Sol ${localSol(site)} ${dayPhase(t).split(" ")[0]} ${clockText(t)}`,
     crew,
     explored: Math.round(exploredShare(site) * 100),
     storm,

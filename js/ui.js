@@ -402,7 +402,7 @@ function updateHud() {
 
   // Clock: the local time at the site in view
   const t = localSolTime(focusSite());
-  $("sol").textContent = `SOL ${state.sol}`;
+  $("sol").textContent = `SOL ${localSol(focusSite())}`;
   $("clock").textContent = clockText(t);
   $("phase").textContent = dayPhase(t);
   // What a clean array makes now, as a share of its rating: daylight, storms

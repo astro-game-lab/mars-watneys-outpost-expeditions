@@ -92,3 +92,20 @@ test("local time stays within the day even when the clock starts before midnight
   }
   assert.equal(state.sol, 1);
 });
+
+test("each site shows its own sol, from its own local midnight; the mission's sol counts at home", () => {
+  const sim = page();
+  // At 23:00 at home, a site a quarter of the way round to the east is
+  // already on the next sol, and the mission's sol is still home's.
+  const state = start(sim, ["meridian", "antipode"], 0.95);
+  sim.updateGame();
+  const [home, east] = state.sites;
+  assert.equal(sim.localSol(home), state.sol, "home shows the mission's sol");
+  assert.equal(sim.localSol(east), state.sol + 1, "180° east, it's past midnight: the next sol");
+  for (let i = 0; i < 2 * S(sim); i++) {
+    sim.updateGame();
+    assert.equal(sim.localSol(home), state.sol);
+    const t = sim.localSolTime(east);
+    assert.equal(sim.localSol(east) - state.sol, t < sim.localSolTime(home) ? 1 : 0, "a site ahead is a sol ahead after its own midnight");
+  }
+});

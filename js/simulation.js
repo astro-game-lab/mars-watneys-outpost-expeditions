@@ -30,6 +30,10 @@ function localSolTime(site) {
 }
 // The site the mission's sol counts at: the home outpost's.
 const homeSite = () => siteOf(homeOutpost());
+// The sol it is at a site, counted from its own local midnight: a site west of
+// home can still be on the sol before. The mission's sols (state.sol, its
+// deadlines and arrivals) count at home.
+const localSol = (site) => Math.floor(localSteps(site) / STEPS_PER_SOL) + 1;
 
 // What the crew at an outpost consume of a need per second, at this difficulty.
 function crewNeed(outpost, k) {
