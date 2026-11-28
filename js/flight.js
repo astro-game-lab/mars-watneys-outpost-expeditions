@@ -240,7 +240,9 @@ function moveShipCargo(ship, kind, resource, amount) {
 function padShipBlocker(site, t) {
   const ship = t && t.building && BUILDINGS[t.building.type].pad ? shipOn(site, t) : null;
   if (!ship) return null;
-  return ship.status === "landed" ? "A ship is standing on this pad" : "A ship is coming down on this pad";
+  return ship.status === "landed" ? "A ship is standing on this pad"
+    : ship.status === "station" ? "It's kept for a ship at the station, which lands back here"
+    : "A ship is coming down on this pad";
 }
 
 // ---------- Propellant (step 21) ----------

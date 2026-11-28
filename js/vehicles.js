@@ -397,7 +397,9 @@ function planRoute(v, site, t) {
     return fail(crewIn(v).length ? "Retired crew drive only over explored ground" : "A robotic rover can't drive into unexplored ground");
   }
   const ship = shipOn(site, t);
-  if (ship) return fail(ship.status === "landed" ? "A ship is standing there" : "A ship is coming down there: park beside the pad");
+  if (ship) return fail(ship.status === "landed" ? "A ship is standing there"
+    : ship.status === "station" ? "The pad is kept for a ship at the station: park beside it"
+    : "A ship is coming down there: park beside the pad");
   if (!passable(site, t, opts)) {
     return fail(vehicleOn(site, t, v) ? "Another rover is parked there"
       : t.building ? "A rover can't drive into a building"
