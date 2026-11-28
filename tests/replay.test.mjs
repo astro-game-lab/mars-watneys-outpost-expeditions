@@ -118,7 +118,8 @@ test("a file that isn't a playable replay is refused with a message for the play
   const refuses = (json, message) =>
     assert.throws(() => sim.readReplay(json), (e) => e.name === "ReplayError" && e.message === message, json.slice?.(0, 60));
   refuses("{ not json", sim.REPLAY_BAD);
-  refuses("[]", sim.REPLAY_OLD);
+  refuses("[]", sim.REPLAY_BAD);
+  refuses(JSON.stringify({ name: "some-package", version: "1.0.0" }), sim.REPLAY_BAD);   // JSON, but not a replay
   refuses(JSON.stringify({ ...good, format: 2 }), sim.REPLAY_OLD);
   refuses(JSON.stringify({ ...good, mission: "olympus-mons" }), sim.REPLAY_BAD);
   refuses(JSON.stringify({ ...good, difficulty: "toString" }), sim.REPLAY_BAD);

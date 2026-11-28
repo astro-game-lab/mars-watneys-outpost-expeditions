@@ -349,7 +349,7 @@ function replayOf(s = state) {
 function readReplay(json) {
   let r;
   try { r = typeof json === "string" ? JSON.parse(json) : json; } catch { throw new ReplayError(REPLAY_BAD); }
-  if (!r || typeof r !== "object") throw new ReplayError(REPLAY_BAD);
+  if (!r || typeof r !== "object" || !Number.isInteger(r.format)) throw new ReplayError(REPLAY_BAD);   // no format: not a replay at all
   if (r.format !== REPLAY_FORMAT) throw new ReplayError(REPLAY_OLD);
   const tickOk = (t) => Number.isInteger(t) && t >= 0;
   const ok = MISSIONS.some((m) => m.id === r.mission) &&
