@@ -1066,6 +1066,10 @@ function panelOutpostKey(t) {
 function refreshPanel() {
   if (ui.vehicle !== null) return updateRoverLive();
   const t = ui.selected;
+  if (panelKind === "site" && t && !t.building) {   // a finished Rover leaves its tile as a vehicle: show it
+    const v = vehicleOn(focusSite(), t);
+    if (v) return selectVehicle(v.id);
+  }
   if (panelKindOf(t) !== panelKind) return renderPanel();
   if (t.building) {
     if (($("panel").dataset.outpost || "") !== panelOutpostKey(t)) return renderPanel();   // merged, renamed or reinforced since
