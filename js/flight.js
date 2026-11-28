@@ -461,7 +461,7 @@ function loadRoverBlocker(ship, v) {
   if (ship.status !== "landed") return "It hasn't landed";
   if (v.route) return "On the move: stop it first";
   const site = state.sites[ship.site];
-  if (v.site !== ship.site || hexDistance(vehicleTile(v), site.tiles[ship.pad]) !== 1) return "Park the rover next to the pad to load it";
+  if (v.site !== ship.site || hexDistance(vehicleTile(v), site.tiles[ship.pad]) !== 1) return `Park the rover next to the ${site.tiles[ship.pad].building ? "pad" : "ship"} to load it`;
   if (crewIn(v).length) return "The crew have to leave the rover first: they fly in the ship's seats";
   const mass = ROVER.mass + cargoMass(v), free = shipHoldFree(ship);
   if (mass > free + 1e-9) return `Hold full: ${Math.max(0, Math.floor(free))} left, the rover weighs ${Math.ceil(mass)}`;
@@ -488,7 +488,7 @@ function unloadRoverBlocker(ship, v) {
   if (!ship) return "No such ship";
   if (!v || v.aboard !== ship.id) return "That rover isn't aboard";
   if (ship.status !== "landed") return "Not while it's flying";
-  if (!roverExit(ship)) return "No free ground next to the pad to drive it out onto";
+  if (!roverExit(ship)) return `No free ground next to the ${state.sites[ship.site].tiles[ship.pad].building ? "pad" : "ship"} to drive it out onto`;
   return null;
 }
 
