@@ -294,6 +294,8 @@ function mergeOutposts(target, other) {
   for (const [k, n] of Object.entries(other.kits || {})) target.kits[k] = (target.kits[k] || 0) + n;
   other.kits = {};
   moveAllSamples(other, target);
+  if (other.sampling && !target.sampling) target.sampling = other.sampling;   // its crew carry on at the outcrop
+  other.sampling = null;
   for (const m of state.crewMembers) if (m.location.kind === "outpost" && m.location.outpost === other.id) m.location.outpost = target.id;
   other.mergedInto = target.id;
   other.rates = {};

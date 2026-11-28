@@ -123,6 +123,16 @@ test("a merged outpost never acts again", () => {
   assert.equal(other.jobsWaiting, 0);
 });
 
+test("an outpost's sampling in progress carries on after a merge", () => {
+  const sim = roverWorld(loadSim);
+  const { site, outpost, other, gap } = twoApart(sim);
+  other.sampling = { tile: 0, work: 4, total: 10 };   // part done
+  assert.ok(sim.build(site, "solar", gap));
+  assert.equal(other.mergedInto, outpost.id);
+  assert.deepEqual(outpost.sampling, { tile: 0, work: 4, total: 10 });
+  assert.equal(other.sampling, null);
+});
+
 test("a merged outpost's name is free to take", () => {
   const sim = roverWorld(loadSim);
   const { site, outpost, other, gap } = twoApart(sim);
