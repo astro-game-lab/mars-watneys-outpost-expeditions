@@ -484,6 +484,7 @@ function setVehiclePriority(v, priority) {
 function surveyBlocker(v) {
   if (!v) return "No such rover";
   if (!crewIn(v).length) return "Needs crew aboard to run the radar";
+  if (!crewIn(v).some((m) => !m.retired)) return "Retired crew don't work: it needs working crew aboard";
   if (v.route) return "The rover has to be parked";
   if (v.survey) return "Already surveying";
   if (v.sampling) return "The crew are busy taking samples";
@@ -699,6 +700,7 @@ function moveAllSamples(from, to) {
 function sampleBlocker(v, site, t) {
   if (!v || !onMap(v)) return "No such rover here";
   if (!crewIn(v).length) return "Needs crew aboard to take samples";
+  if (!crewIn(v).some((m) => !m.retired)) return "Retired crew don't work: it needs working crew aboard";
   if (v.route) return "The rover has to be parked";
   if (v.survey || v.sampling) return "The crew are busy";
   if (!t || state.sites.indexOf(site) !== v.site || hexDistance(vehicleTile(v), t) !== 1) return "Park next to the outcrop";

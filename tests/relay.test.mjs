@@ -124,7 +124,7 @@ test("a crew member who retires alone out in a rover can still drive it home, bu
   sim.reveal(site, far, 14);
   assert.equal(sim.dockOf(v), null);
   m.retired = true;
-  assert.equal(sim.act({ kind: "survey", vehicle: v.id }), sim.RETIRED_ONLY);
+  assert.equal(sim.act({ kind: "survey", vehicle: v.id }), "Retired crew don't work: it needs working crew aboard");
   // Exploring is work: not into the fog, and nothing new seen on the way.
   const fogged = site.tiles.find((t) => !sim.isDiscovered(site, t) && t.terrain === "regolith");
   assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: sim.tileIndex(site, fogged) }), "Retired crew drive only over explored ground");
@@ -196,6 +196,24 @@ test("a survey is run by a working crew member aboard, and waits while only reti
   const left = v.survey.work;
   for (let i = 0; i < 20; i++) sim.updateGame();
   assert.equal(v.survey.work, left);
+});
+
+test("with only retired crew aboard, a rover can't start a survey or take samples: nobody would do the work", () => {
+  const sim = loadSim();
+  sim.createState(sim.missionById("sample-return"), 1, "normal");
+  const v = sim.state.vehicles[0];
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  const [, okafor] = sim.state.crewMembers;
+  okafor.retired = true;
+  okafor.location = { kind: "vehicle", vehicle: v.id };
+  const charge = v.charge;
+  assert.match(sim.act({ kind: "survey", vehicle: v.id }), /Retired crew don't work/);
+  assert.equal(v.charge, charge, "no charge spent");
+  const site = sim.vehicleSite(v);
+  const t = sim.neighbors(site, sim.vehicleTile(v))[0];
+  site.outcrops[sim.tileIndex(site, t)] = 1;
+  sim.reveal(site, t, 0);
+  assert.match(sim.sampleBlocker(v, site, t), /Retired crew don't work/);
 });
 
 test("a survey can't start while the crew are taking samples", () => {
