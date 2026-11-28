@@ -67,11 +67,15 @@ test("fogged ground can't be built on, and says why", () => {
   const edge = site.tiles.find((t) => !sim.isDiscovered(site, t) && s.neighbors(site, t).some((n) => s.isDiscovered(site, n)));
   assert.ok(edge);
   assert.equal(s.canPlaceOn(site, edge), false);
-  assert.equal(s.buildBlocker(site, "solar", edge), "Unexplored ground. Send a crewed rover to survey it.");
-  assert.equal(s.act({ kind: "build", site: 0, tile: s.tileIndex(site, edge), type: "solar" }), "Unexplored ground. Send a crewed rover to survey it.");
+  // No rovers in this mission: nothing to send.
+  assert.equal(s.buildBlocker(site, "solar", edge), "Unexplored ground: nobody has been out there yet.");
+  assert.equal(s.act({ kind: "build", site: 0, tile: s.tileIndex(site, edge), type: "solar" }), "Unexplored ground: nobody has been out there yet.");
+  // With rovers, the way to explore it.
+  s.state.mission = { ...s.state.mission, rovers: true };
+  assert.equal(s.buildBlocker(site, "solar", edge), "Unexplored ground. Send a crewed rover to explore it.");
   // Once discovered, the fog is no longer the reason.
   s.reveal(site, edge, 0);
-  assert.notEqual(s.buildBlocker(site, "solar", edge), "Unexplored ground. Send a crewed rover to survey it.");
+  assert.doesNotMatch(s.buildBlocker(site, "solar", edge) || "", /Unexplored ground/);
 });
 
 test("other sites start fogged; their landing zone stays fogged until something lands", () => {

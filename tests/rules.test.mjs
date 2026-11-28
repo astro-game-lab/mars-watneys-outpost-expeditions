@@ -80,7 +80,7 @@ test("a building goes only on a free, passable tile next to the outpost", () => 
   const occupied = state.sites[0].tiles.find((t) => t.building);
   assert.equal(sim.buildBlocker(home(sim).site, "solar", occupied), "Something's already built there");
   const far = state.sites[0].tiles.find((t) => !t.building && t.terrain !== "impassable" && sim.isDiscovered(home(sim).site, t) && !sim.canPlaceOn(home(sim).site, t));
-  assert.equal(sim.buildBlocker(home(sim).site, "solar", far), "Must be next to an outpost, or next to a crewed rover");
+  assert.equal(sim.buildBlocker(home(sim).site, "solar", far), "Must be next to an outpost", "no rovers in this mission to found one with");
   const rock = state.sites[0].tiles.find((t) => sim.canPlaceOn(home(sim).site, t));
   rock.terrain = "impassable";
   assert.equal(sim.buildBlocker(home(sim).site, "solar", rock), "Impassable terrain — nothing can be built here");

@@ -562,7 +562,7 @@ function drawPanel() {
   if (panelKind === "fog") {   // nothing about fogged ground shows, its terrain least of all
     panel.innerHTML = `
       <div class="ptitle">🌫️ Unexplored ground<button class="close" data-act="close">✕</button></div>
-      <p>Nobody has been out here yet. Send a crewed rover to survey it.</p>${orbitalIceNote(t)}`;
+      <p>Nobody has been out here yet.${buildingUnlocked("rover") ? " Send a crewed rover to explore it." : ""}</p>${orbitalIceNote(t)}`;
     return;
   }
   const terrain = TERRAIN[t.terrain].name;
@@ -627,7 +627,7 @@ function drawPanel() {
   } else {
     const reason = t.terrain === "impassable" ? "Impassable terrain — nothing can be built here."
       : shipOn(focusSite(), t) ? "The ship stands on bare ground: build a Control Center beside it, then a Landing Pad under it."
-      : "Too far from an outpost. Build next to an existing structure, or beside a crewed rover to found a new outpost.";
+      : `Too far from an outpost. Build next to an existing structure${buildingUnlocked("rover") ? ", or beside a crewed rover to found a new outpost" : ""}.`;
     panel.innerHTML = `
       <div class="ptitle">${terrain}<button class="close" data-act="close">✕</button></div>
       <p>${reason}</p><div id="ground-notes">${surveyNote(t)}</div>${groundShipHtml(t)}`;

@@ -584,7 +584,7 @@ function padGroundBlocker(type, t) {
 function buildBlocker(site, type, t) {
   if (!Object.hasOwn(BUILDINGS, type)) return "Unknown building";   // a replay's commands are outside data
   if (!buildingUnlocked(type)) return "Not available in this mission";
-  if (t && !isDiscovered(site, t)) return "Unexplored ground. Send a crewed rover to survey it.";
+  if (t && !isDiscovered(site, t)) return buildingUnlocked("rover") ? "Unexplored ground. Send a crewed rover to explore it." : "Unexplored ground: nobody has been out there yet.";
   if (t && vehicleOn(site, t)) return "A rover is parked there";
   if (t && t.building) return "Something's already built there";
   if (t && t.terrain === "impassable") return "Impassable terrain — nothing can be built here";
@@ -593,7 +593,7 @@ function buildBlocker(site, type, t) {
   if (t && type !== "control" && !BUILDINGS[type].pad && neighbors(site, t).some((n) => { const s2 = shipOn(site, n); return s2 && s2.pioneer && !n.building; })) {
     return "Keep clear of the ship: only a Control Center goes beside it, and its Landing Pad under it";
   }
-  if (!canPlaceOn(site, t)) return "Must be next to an outpost, or next to a crewed rover";
+  if (!canPlaceOn(site, t)) return buildingUnlocked("rover") ? "Must be next to an outpost, or next to a crewed rover" : "Must be next to an outpost";
   if (BUILDINGS[type].needsHabitat && !touchesHabitat(site, t)) return "Must touch a Habitat";
   // An outcrop is rock worth sampling: nothing but a Mine goes over it until it's sampled.
   if (t && site.outcrops && site.outcrops[tileIndex(site, t)] === 1 && type !== "mine") return "An outcrop: sample it before building over it, or put a Mine there";
