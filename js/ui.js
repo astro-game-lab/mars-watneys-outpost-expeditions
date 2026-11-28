@@ -1318,7 +1318,7 @@ function shipRoversHtml(ship) {
     rows.push(`<div class="orow rover-row"><span>🚙 ${roverName(v)} · beside the pad</span>${actBtn("ship-load-rover", v.id, "Load", loadRoverBlocker(ship, v))}</div>`);
   }
   return rows.length ? `<div class="kv"><span>Rovers</span><span>${ship.rovers.length} aboard</span></div>${rows.join("")}`
-    : `<div class="ocost">Park a rover next to the pad to load it.</div>`;
+    : buildingUnlocked("rover") ? `<div class="ocost">Park a rover next to the pad to load it.</div>` : "";
 }
 
 // Fly to…: every other site, with what the hop takes.
