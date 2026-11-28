@@ -142,8 +142,9 @@ function shortageNote(key) {
 }
 
 // Production plus non-resource effects (crew space, shielding, storage).
-function makesText(b) {
-  const parts = Object.entries(b.produces).map(([k, v]) => `${ICON[k]} ${Number(v.toFixed(2))}/s`);
+// `output` is a built Oxygen Plant's: "lox" sends its oxygen to the LOX tanks.
+function makesText(b, output) {
+  const parts = Object.entries(b.produces).map(([k, v]) => `${ICON[k === "oxygen" && output === "lox" ? "lox" : k]} ${Number(v.toFixed(2))}/s`);
   if (b.crew) parts.push(`👨‍🚀 +${b.crew} crew`);
   if (b.radiation) parts.push(`🛡️ −${b.radiation}% rad`);
   if (b.storage) parts.push(`🔋 +${b.storage} storage`);
@@ -591,7 +592,7 @@ function drawPanel() {
       <div id="live"></div>
       <div class="kv"><span>Consumes</span><span>${fmtList(b.consumes, true)}</span></div>
       ${b.heat ? `<div class="kv"><span>Heating</span><span>${ICON.power} up to ${b.heat}/s, most before dawn</span></div>` : ""}
-      <div class="kv"><span>Produces</span><span>${makesText(b)}</span></div>
+      <div class="kv"><span>Produces</span><span>${makesText(b, t.building.output)}</span></div>
       ${b.pad || t.building.type === "control" ? `<div id="pad-ship"></div>` : ""}
       ${t.building.type === "mine" ? `<div id="ground-notes">${outcropNote(t)}</div>` : ""}
       ${t.building.type === "lab" ? `<div id="lab-analyse">${analyseControl(t)}</div>` : ""}
