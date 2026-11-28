@@ -348,6 +348,9 @@ function lossDebrief(cause) {
     const parked = missing.some((o) => o.type === "crewHome") &&
       state.vehicles.some((v) => crewIn(v).length && dockOf(v) === homeOutpost());
     if (parked) hints.splice(1, 0, "Crew aboard a rover parked at home aren't home until they get out: select the rover and press Leave.");
+    const unmanned = missing.some((o) => o.type === "outposts" && o.crewed) &&
+      state.vehicles.some((v) => crewIn(v).length && dockOf(v) && !crewAt(dockOf(v)).length);
+    if (unmanned) hints.splice(1, 0, "Crew aboard a rover parked at an outpost don't make it crewed: someone has to step out and live there. Select the rover and press Leave.");
     if (stranded) hints.unshift(`${shipName(stranded)} is stranded on bare ground at ${siteLabel(stranded.site)}. A pioneer landing has to carry what it takes to build a Control Center beside the ship and a Landing Pad under it: at least 70 materials.`);
     return { text: `Sol ${state.sol} started and the mission wasn't done.`, hints };
   }

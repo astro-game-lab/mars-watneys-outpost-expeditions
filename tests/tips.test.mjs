@@ -67,6 +67,13 @@ const cases = {
     assert.equal(sim.act({ kind: "board", vehicle: 0, member: 0 }), null);
     return sim.vehicleTile(v);
   },
+  crewAboardDocked: (sim) => {
+    sim.state.mission = { ...sim.state.mission, objectives: [{ type: "outposts", value: 2, crewed: true }] };
+    const v = withRover(sim);
+    v.cargo = { water: 50, food: 50, oxygen: 50 };
+    for (const m of [...sim.crewAt(home(sim).outpost)]) assert.equal(sim.act({ kind: "board", vehicle: 0, member: m.arrival }), null);
+    return sim.vehicleTile(v);
+  },
   roverBoxedIn: (sim) => {
     const v = withRover(sim);
     const { site } = home(sim);

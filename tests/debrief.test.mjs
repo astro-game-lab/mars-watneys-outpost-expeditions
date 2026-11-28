@@ -85,3 +85,17 @@ test("a deadline lost with the crew still aboard a rover at home says to get the
   assert.equal(ui.act({ kind: "leave", vehicle: 0, member: 0 }), null);
   assert.doesNotMatch(ui.lossDebrief("deadline").hints.join(" "), /press Leave/);
 });
+
+test("a deadline lost with an outpost's only crew sitting in a rover docked there says to get them out", () => {
+  const ui = loadUi();
+  ui.createState(ui.missionById("outpost-two"), 9301, "normal");
+  const site = ui.state.sites[0];
+  const t = site.tiles.find((x) => !ui.buildBlocker(site, "rover", x));
+  ui.build(site, "rover", t);
+  const v = ui.spawnVehicle(site, t);
+  v.cargo = { water: 50, food: 50, oxygen: 50 };
+  for (const m of [...ui.crewAt(ui.homeOutpost())].slice(0, 2)) assert.equal(ui.act({ kind: "board", vehicle: 0, member: m.arrival }), null);
+  assert.doesNotMatch(ui.lossDebrief("deadline").hints.join(" "), /don't make it crewed/, "someone still lives at home");
+  ui.crewAt(ui.homeOutpost())[0].location = { kind: "vehicle", vehicle: 0 };   // the last one aboard too, past the seats
+  assert.match(ui.lossDebrief("deadline").hints.join(" "), /don't make it crewed/);
+});

@@ -643,6 +643,17 @@ const TIPS = [
     text: "We're parked at home, but still sitting in the rover. We only count as home once we're out: select the rover and press Leave.",
   },
   {
+    id: "crewAboardDocked",
+    // Crewed outposts are wanted and short, and crew sit aboard a rover parked at one nobody lives in.
+    when: (s) => {
+      const wanted = (s.mission.objectives || []).find((o) => o.type === "outposts" && o.crewed);
+      if (!wanted || objectiveMet(wanted)) return false;
+      const v = s.vehicles.find((x) => !x.route && crewIn(x).length && dockOf(x) && !crewAt(dockOf(x)).length);
+      return v ? vehicleTile(v) : false;
+    },
+    text: "We're parked at the outpost, but nobody lives there while we sit in the rover. It only counts as crewed once someone steps out: select the rover and press Leave.",
+  },
+  {
     id: "propellantFull",
     when: (s) => {
       for (const o of liveOutposts()) {
