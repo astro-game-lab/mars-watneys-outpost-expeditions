@@ -307,7 +307,7 @@ function cargoBlocker(v, kind, resource, amount) {
     const free = holdFree(v);
     if (amount * MASS[resource] > free + 1e-9) {
       const n = crewIn(v).length;
-      return `Hold full: with ${n} crew aboard there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
+      return `Hold full: ${n ? `with ${n} crew aboard ` : ""}there's room for ${Math.max(0, Math.floor(free / MASS[resource] + 1e-9))} more`;
     }
     if (dock.resources[resource] < amount - 1e-9) return "The outpost hasn't got that much";
   } else if ((v.cargo[resource] || 0) < amount - 1e-9) {
