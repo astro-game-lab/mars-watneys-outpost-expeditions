@@ -227,7 +227,8 @@ canvas.addEventListener("contextmenu", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (screenOpen()) return screenKey(e);
-  if (e.target.closest && e.target.closest("input, select, textarea")) return;   // the replay timeline's own arrow keys
+  // The replay timeline's own arrow keys; a checkbox (Follow) takes no keys of its own.
+  if (e.target.closest && e.target.closest('input:not([type="checkbox"]), select, textarea')) return;
   const dir = PAN_KEYS[panKey(e)];
   if (dir) {
     e.preventDefault();
