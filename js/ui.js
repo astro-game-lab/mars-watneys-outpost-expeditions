@@ -1039,13 +1039,14 @@ function viewOnlyReason() {
 function applyViewOnly() {
   const panel = $("panel");
   const reason = panel.hidden ? null : viewOnlyReason();
-  if (!reason) {
-    // Crew are back (a rover docked where they are, say): redraw the panel,
-    // which drops the banner and gives every button its own state again.
-    if (panel.innerHTML.includes('class="view-only"')) drawPanel();
-    return;
-  }
+  // Crew are back (a rover docked where they are, say), or the reason has
+  // changed (the relay has reached orbit): redraw the panel, which drops the
+  // banner and gives every button its own state again.
+  const mode = reason ? `${reason}|${relayActive()}` : "";
+  if (panel.innerHTML.includes('class="view-only"') && panel.dataset.viewOnly !== mode) drawPanel();
+  if (!reason) return;
   if (!panel.innerHTML.includes('class="view-only"')) {
+    panel.dataset.viewOnly = mode;
     const title = panel.querySelector(".ptitle");
     if (title && typeof title.insertAdjacentHTML === "function") {
       title.insertAdjacentHTML("afterend", reason === RETIRED_ONLY
