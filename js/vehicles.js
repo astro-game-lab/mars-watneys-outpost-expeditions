@@ -628,7 +628,10 @@ function replan(v, site) {
   const path = passable(site, target, opts) ? findPath(site, here, target, opts) : null;
   if (path) { r.path = path; return; }
   const near = nearestReachable(site, here, target, opts);
-  const why = target.terrain === "rocky" && isDiscovered(site, target) ? "Boulders cover that spot."
+  const other = vehicleOn(site, target);
+  const why = target.building && !passable(site, target, opts) ? "Something's been built on that spot."
+    : other && other !== v ? "Another rover is parked on that spot."
+    : target.terrain === "rocky" && isDiscovered(site, target) ? "Boulders cover that spot."
     : "Rocks and ridges block every way there.";
   if (near === here) {
     v.route = null;

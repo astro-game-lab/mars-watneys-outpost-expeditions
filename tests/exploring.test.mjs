@@ -116,6 +116,21 @@ test("a target walled off in the fog: the rover gets as close as it can, and say
   assert.ok(said.some((t) => /as close as I can get/.test(t)), said.join(" | "));
 });
 
+test("a building put up on a rover's destination: it stops beside it, and says what's there", () => {
+  const { sim, v, site, col, row } = expedition();
+  const target = sim.tileAt(site, col + 6, row);
+  assert.equal(sim.act({ kind: "drive", vehicle: v.id, site: 0, tile: sim.tileIndex(site, target) }), null);
+  target.building = { type: "solar", construct: 0, level: 1, priority: "normal", queued: {} };   // as if built there meanwhile
+  const said = [];
+  for (let i = 0; i < 4000 && v.route; i++) {
+    sim.updateGame();
+    for (const m of sim.state.outbox.splice(0)) said.push(m.text);
+  }
+  assert.equal(sim.hexDistance(sim.vehicleTile(v), target), 1);
+  assert.ok(said.some((t) => /Something's been built on that spot/.test(t)), said.join(" | "));
+  assert.ok(!said.some((t) => /Rocks and ridges/.test(t)), said.join(" | "));
+});
+
 test("a detour can run the battery flat: the rover stops, says so, and never goes below zero", () => {
   const { sim, v, site, target } = hiddenRidge();
   v.charge = sim.planRoute(v, site, target).energy + 0.5;
