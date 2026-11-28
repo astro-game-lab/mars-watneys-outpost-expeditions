@@ -545,6 +545,19 @@ function pioneerWorld() {
   return w;
 }
 
+test("no pioneer landing without working crew aboard: nobody could build its pad", () => {
+  const { sim, ship } = pioneerWorld();
+  assert.equal(sim.pioneerAllowed(1), true);
+  assert.match(sim.flightPlan(ship, 1).blocker, /needs working crew aboard/);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), sim.flightPlan(ship, 1).blocker);
+  const watney = sim.state.crewMembers[0];
+  assert.equal(sim.act({ kind: "board-ship", ship: ship.id, member: watney.arrival }), null);
+  watney.retired = true;   // retired crew don't build
+  assert.match(sim.flightPlan(ship, 1).blocker, /needs working crew aboard/);
+  watney.retired = false;
+  assert.equal(sim.flightPlan(ship, 1).blocker, null);
+});
+
 test("a pioneer landing: once, on the landing zone, revealing it; then a Control Center founds the outpost from the ship's cargo", () => {
   const { sim, ship, away } = pioneerWorld();
   const watney = sim.state.crewMembers[0];

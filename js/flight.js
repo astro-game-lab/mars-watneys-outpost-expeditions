@@ -532,7 +532,12 @@ function flightPlan(ship, to) {
 function flyBlocker(ship, to, plan) {
   const common = liftOffBlocker(ship, plan);
   if (common) return common;
-  if (!padAtSite(to) && !pioneerAllowed(to)) return `Nowhere to land at ${siteLabel(to)}: no free Landing Pad with a working Control Center`;
+  if (padAtSite(to)) return null;
+  if (!pioneerAllowed(to)) return `Nowhere to land at ${siteLabel(to)}: no free Landing Pad with a working Control Center`;
+  // On bare ground, only crew aboard can build the Control Center and pad it
+  // needs to take off again: an empty ship would be stranded, and would keep
+  // every later pioneer landing off the site.
+  if (!crewAboardShip(ship).some((m) => !m.retired)) return `A first landing at ${siteLabel(to)} needs working crew aboard to build a pad, or the ship is stranded there`;
   return null;
 }
 
