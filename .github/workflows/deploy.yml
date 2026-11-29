@@ -30,7 +30,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # main is unprotected, so this is the gate: a failing test blocks the deploy.
+      # A pull request can't merge into main until CI passes, and this runs the
+      # tests again on what's actually being published: a failing test blocks it.
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
