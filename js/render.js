@@ -7,6 +7,11 @@
 // signature says something in it changed. Markers, highlights, crew and the
 // night are drawn each frame, for the tiles in view.
 
+// Emoji drawn on the canvas ask for a colour emoji font by name first. With
+// system-ui alone, some systems (Linux with DejaVu, for one) draw symbols such
+// as ⚡ from a one-colour text font, in the canvas's fill colour.
+const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
+
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -581,7 +586,7 @@ function drawTileDynamic(t) {
   if (site.outcrops && site.outcrops[oi] && isDiscovered(site, t) && !t.building) {
     ctx.save();
     ctx.globalAlpha = site.outcrops[oi] === 2 ? 0.35 : 0.95;
-    ctx.font = `${Math.round(size * 0.45)}px system-ui`;
+    ctx.font = `${Math.round(size * 0.45)}px ${EMOJI_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("⛰️", x, y);
@@ -605,7 +610,7 @@ function drawTileDynamic(t) {
   if (mark) {
     const text = mark === "OFF";   // plain text needs its own colour; emoji bring theirs
     const mx = x + size * 0.5, my = y - size * 0.5, r = size * 0.28;
-    ctx.font = text ? `bold ${Math.round(size * 0.2)}px system-ui` : `${Math.round(size * 0.45)}px system-ui`;
+    ctx.font = text ? `bold ${Math.round(size * 0.2)}px system-ui` : `${Math.round(size * 0.45)}px ${EMOJI_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = color;
@@ -626,7 +631,7 @@ function drawTileDynamic(t) {
       ctx.stroke();
       ctx.lineWidth = 1;
     }
-    if (text) ctx.fillStyle = "#fff";
+    ctx.fillStyle = "#fff";   // for the text, and for any emoji a font draws in one colour
     ctx.fillText(mark, x + size * 0.5, y - size * (text ? 0.5 : 0.48));
   }
 }
@@ -701,7 +706,7 @@ function updateAstronauts(dt) {
 }
 
 function drawAstronauts(time) {
-  ctx.font = `${Math.round(view.size * 0.55)}px system-ui`;
+  ctx.font = `${Math.round(view.size * 0.55)}px ${EMOJI_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0,0,0,0.6)";
@@ -1081,7 +1086,7 @@ function drawPois(site) {
     if (x < -100 || y < -100 || x > window.innerWidth + 100 || y > window.innerHeight + 100) continue;
     const visited = site.visited.includes(poi.id);
     ctx.save();
-    ctx.font = `${Math.round(view.size * 0.6)}px system-ui`;
+    ctx.font = `${Math.round(view.size * 0.6)}px ${EMOJI_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("📍", x, y - view.size * 0.1);

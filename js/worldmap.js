@@ -96,7 +96,7 @@ function drawWorldMap() {
     const total = hopFlightTime(siteDistanceKm(a, b));
     const k = Math.max(0, Math.min(1, 1 - ((ship.eta - state.tick) * SIM_STEP) / total));
     const p = greatCirclePoint(a, b, k), q = wmXY(p.lat, p.lon, w, h);
-    c.font = "16px system-ui";
+    c.font = `16px ${EMOJI_FONT}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText("🚀", q.x, q.y);

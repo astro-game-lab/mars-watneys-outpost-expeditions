@@ -353,6 +353,9 @@ they relied on has moved.
 - *Supply Line*'s home outpost ran out of power every evening before the player did
   anything. It now starts with one Habitat (beds for its two crew), one Water Extractor,
   three Solar Arrays and two Battery Banks, and stays lit through the night.
+- On systems whose default font draws ⚡ in one colour, Linux with DejaVu among them, a
+  building short of power showed an empty red circle. Emoji on the map now come from a
+  colour emoji font.
 - *Supply Line*'s delivery count went up every time a robotic rover carried the same
   cargo back and forth between two outposts. Taking delivered cargo away again now takes
   it off the count, so it counts once.
