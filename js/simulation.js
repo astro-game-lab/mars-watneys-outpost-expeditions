@@ -144,11 +144,13 @@ function pendingJobs(outpost) {
       if (JOB_FIELD[kind] && t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: outpost.site, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
     });
   }
-  // A ship damaged in a hard landing is repaired like a building, at its pad.
+  // A ship damaged in a hard landing is repaired like a building, at its pad:
+  // after the buildings' repairs, which keep the outpost alive, and before
+  // construction.
   for (const ship of shipsAt(outpost)) {
-    if (ship.damage > 0) jobs.push({ ship, t: tiles[ship.pad], site: outpost.site, tile: ship.pad, kind: "repair", rank: 0, seq: -1 });
+    if (ship.damage > 0) jobs.push({ ship, t: tiles[ship.pad], site: outpost.site, tile: ship.pad, kind: "repair", rank: 0.5, seq: ship.id });
   }
-  return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile || (a.ship ? 1 : 0) - (b.ship ? 1 : 0));
+  return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile);
 }
 
 function beingWorked(b, kind) {

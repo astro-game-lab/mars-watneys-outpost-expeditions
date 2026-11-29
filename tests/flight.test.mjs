@@ -515,6 +515,26 @@ test("a hop with no working Control Center at its pad lands hard: it loses cargo
   assert.equal(sim.flightPlan(ship, 0).blocker, null, "fit to fly again");
 });
 
+test("crew at the outpost repair its buildings before a ship damaged in a hard landing", () => {
+  const { sim, ship, far } = twoSites();
+  const plan = sim.flightPlan(ship, 1);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  const site = sim.state.sites[1];
+  const solar = site.tiles[far.tiles.find((i) => site.tiles[i].building.type === "solar")];
+  site.tiles[far.tiles.find((i) => site.tiles[i].building.type === "control")].building.priority = "off";
+  sim.refreshFlows(far);
+  steps(sim, Math.round(plan.time / sim.SIM_STEP) + 1);
+  assert.ok(ship.damage > 0);
+  sim.startJob(solar, "repair", 5);   // a meteor hits the array after the landing
+  const m = sim.state.crewMembers[0];
+  m.location = { kind: "outpost", outpost: far.id };
+  steps(sim, 1);
+  assert.equal(m.job.tile.index, sim.tileIndex(site, solar), "the array first");
+  assert.equal(m.job.ship, undefined);
+  steps(sim, Math.ceil(5 / sim.SIM_STEP) + 1);
+  assert.equal(m.job.ship, ship.id, "then the ship");
+});
+
 test("a hop with a working Control Center lands without damage or loss", () => {
   const { sim, ship } = twoSites();
   const cargo = JSON.stringify(ship.cargo);
