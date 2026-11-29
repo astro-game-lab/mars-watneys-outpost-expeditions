@@ -89,14 +89,14 @@ Tests don't cover drawing, input or the frame loop, so also verify changes by pl
 
 Balance is checked by `tests/balance.test.mjs`. Every mission must be winnable at every difficulty, and the strategy its briefing warns against must lose. The build orders in `tests/strategies.mjs` are that contract: a change to a rate, rule or mission keeps them passing, or updates them in the same change and says why. A known gap is marked with `knownGap`, which makes its check a `todo` rather than a failure.
 
-**Deploys are off** until *Expeditions* is ready to publish. `.github/workflows/deploy.yml` has no `push` trigger, only `workflow_dispatch`, and GitHub Pages is switched off for the repo. So a push to `main` runs CI and nothing else. Don't start the workflow by hand or re-enable Pages unless asked. When it's turned on, pushes to `main` will deploy to <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, and the workflow publishes only `index.html`, `favicon.ico`, `style.css`, `js/`, `sprites/`, `assets/`, and `media/` if it exists. **A new top-level file the game loads must be added to that workflow's staging step**, or the deployed game won't find it. There's no `media/` yet: the demo video, its GIF and the link-preview image show the original game, so they weren't copied. The README and `og:image` link to the original's until *Expeditions* records its own. The original's recording scripts are in `files/design/mars-watneys-outpost/demo-video/`.
+**Deploys are off** until *Expeditions* is ready to publish. `.github/workflows/deploy.yml` has no `push` trigger, only `workflow_dispatch`, and GitHub Pages is switched off for the repo. So a push to `main` runs CI and nothing else. Don't start the workflow by hand or re-enable Pages unless asked. When it's turned on, pushes to `main` will deploy to <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>, and the workflow publishes only `index.html`, `favicon.ico`, `style.css`, `js/`, `sprites/`, `assets/`, and `media/` if it exists. **A new top-level file the game loads must be added to that workflow's staging step**, or the deployed game won't find it. `media/` holds the demo video, its GIF and the link-preview image, committed raw like the original's (no LFS, decided 2026-11-29). They're recorded by the scripts in `files/design/mars-watneys-outpost-expeditions/demo-video/` (`serve.py`, `record.mjs`, `cut.sh`), which set each shot up by playing the real mission through `act()`: a change to a mission, the UI or a site's look may mean re-recording.
 
 ## Conventions
 
 - Commit messages in the imperative mood, subject under 72 characters.
 - Keep the diff minimal and focused.
 - Third-party assets go in `ATTRIBUTIONS.md` in the same commit that adds them.
-- Large binaries: `assets/mars3.png` (2.8 MB) is committed raw. **Site backgrounds don't use Git LFS** (decided in step 9): each is a WebP under 1 MB (`tests/sites.test.mjs` checks). A new demo video is still to come (step 26): decide on LFS for `media/` before adding it.
+- Large binaries: `assets/mars3.png` (2.8 MB) is committed raw. **Site backgrounds don't use Git LFS** (decided in step 9): each is a WebP under 1 MB (`tests/sites.test.mjs` checks). `media/` is committed raw too: the demo video is about 8.5 MB.
 
 ## Attribution — DO NOT ADD
 

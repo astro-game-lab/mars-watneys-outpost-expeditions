@@ -156,4 +156,4 @@ A chapter's difficulty tiers unlock when its last mission is won. The mission li
 
 - **In 0.1.0:** seventeen missions in three chapters and the *Mars Base* sandbox, three difficulty tiers, seven real sites, sixteen buildings, rovers, ships, hops and the station, orders from Earth, samples, the relay, six events and dust-storm forecasts, saving a mission in progress, replays, and progress saved in the browser.
 - **Explicitly out of scope:** orbital mechanics beyond the hop and the climb, and flights to Earth. That's the roadmap's *Mars Colony Logistics*.
-- **Deferred:** sound, touch, full keyboard play and other accessibility work, settings beyond the tips toggle, a demo video, and carrying saves across versions (a save from another version can't be continued).
+- **Deferred:** sound, touch, full keyboard play and other accessibility work, settings beyond the tips toggle, and carrying saves across versions (a save from another version can't be continued).

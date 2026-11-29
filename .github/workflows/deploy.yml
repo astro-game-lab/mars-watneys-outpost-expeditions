@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html favicon.ico style.css js sprites assets _site/
-          # media/ (demo video, link-preview image) is optional until one is recorded.
+          # media/: the demo video and the link-preview image.
           if [ -d media ]; then cp -r media _site/; fi
 
       # A missing script or image fails silently in the browser, so check that

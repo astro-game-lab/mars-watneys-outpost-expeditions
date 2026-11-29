@@ -4,11 +4,13 @@ Explore and settle Mars. A browser game about keeping outposts alive across the 
 
 *Expeditions* is the sequel to [*Mars: Watney's Outpost*](https://github.com/astro-game-lab/mars-watneys-outpost), and grew out of its code. The original's eight missions are its first chapter, moved onto real places on Mars. Three more chapters add rovers, outposts, landing pads, ships and hops between sites, and a sandbox ties all of it together.
 
+[![Real play at 1×: a ship at Ares Vallis hops to Mawrth Vallis and makes the first landing there, on bare ground.](media/demo.gif)](https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/media/demo.mp4)
+
 ## Play
 
 *Expeditions* isn't published yet. It goes live at <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> once it's released. Until then, run it locally (see [Development](#development)), or play the original at <https://astro-game-lab.github.io/mars-watneys-outpost/>.
 
-[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* doesn't have its own yet.
+[▶ Watch the 60-second demo](https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/media/demo.mp4): real play at 1× in six missions across four sites, and the world map. A building goes up at Acidalia, a Nuclear Generator in a Chryse dust storm, a rover drives out into the fog, a crew samples an outcrop at Ares Vallis, a ship hops to Mawrth Vallis and lands on bare ground, and an order from Earth comes down on its pad and wins *Pad*.
 
 ## The game
 
@@ -167,6 +169,7 @@ js/screens.js     intro, mission select and briefing, end screen and debrief, sa
 js/main.js        entry point, fixed-step frame loop, input, seeds, debug flags
 sprites/          building sprites (SVG)
 assets/           each site's background and its full-resolution tiles, and the world map
+media/            the demo video, its GIF, and the link-preview screenshot
 tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
 ```
 

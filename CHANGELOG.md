@@ -15,6 +15,8 @@ they relied on has moved.
 
 ### Added
 
+- A 60-second demo video of real play at 1×, across six missions and four sites, with a
+  GIF of its hop for the README and a new link-preview image (`media/`).
 - Chapter 3, *Flying*: five missions about ships. *Pad* (a Landing Pad, an order from
   Earth, unloading), *Fill It Up* (making a ship's propellant on Mars), *First Hop* (a
   pioneer landing at Ares Vallis), *Going Home* (flying a retired crew member up to the
@@ -387,8 +389,8 @@ they relied on has moved.
 - The trace test. It pinned every mission's states to hashes recorded on the starting
   code, and guarded the refactors until the missions moved to their sites, which
   changed every trace on purpose. The determinism, save and replay tests carry on.
-- The original game's demo video, GIF and link-preview image. They show version 1, and
-  the README links to the original's copies until a new one is recorded.
+- The original game's demo video, GIF and link-preview image, which showed version 1.
+  *Expeditions* has its own (see Added).
 
 [Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/releases/tag/v0.1.0
