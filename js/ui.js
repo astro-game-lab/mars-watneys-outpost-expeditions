@@ -1307,7 +1307,8 @@ function shipHtml(ship) {
   return `<div class="opt"><div class="kv"><span>🚀 ${shipName(ship)}</span><span>Landed</span></div>
     <div class="kv"><span>Methane</span><span>${fmt(ship.tanks.methane)} / ${fmt(cap.methane)}</span></div>${fillBar(ship.tanks.methane, cap.methane)}
     <div class="kv"><span>LOX</span><span>${fmt(ship.tanks.lox)} / ${fmt(cap.lox)}</span></div>${fillBar(ship.tanks.lox, cap.lox)}
-    ${ship.damage > 0 ? `<div class="ocost warn-text">🔧 Damaged in a hard landing: ${Math.ceil(ship.damage)} s of repairs left. Crew at the outpost repair it, as they do a building.</div>` : ""}
+    ${ship.damage > 0 ? `<div class="ocost warn-text">🔧 Damaged in a hard landing: ${Math.ceil(ship.damage)} s of repairs left. ${
+      shipDock(ship) && crewAt(shipDock(ship)).some((m) => !m.retired) ? "Crew at the outpost repair it, as they do a building." : "Nobody's at the outpost to repair it: it needs working crew here."}</div>` : ""}
     ${PROPELLANT.every((k) => ship.tanks[k] <= cap[k] * ARRIVAL_PROPELLANT + 1e-6) ? `<div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>` : ""}
     ${pumpHtml(ship)}
     <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}
@@ -1354,18 +1355,22 @@ function shipRoversHtml(ship) {
 // Fly to…: every other site, with what the hop takes.
 function shipFlyHtml(ship) {
   const up = flightPlan(ship, "orbit");
+  const plans = state.sites.map((_, i) => i).filter((i) => i !== ship.site && Object.hasOwn(SITES, state.sites[i].id))
+    .map((i) => ({ i, plan: flightPlan(ship, i) })).filter(({ plan }) => plan.dv);
+  // One reason that stops every flight (repairs, the pump) is said once, below them.
+  const blockers = [up, ...plans.map((p) => p.plan)].filter((p) => p.dv).map((p) => p.blocker);
+  const shared = blockers.length > 1 && blockers.every((b) => b && b === blockers[0]) ? blockers[0] : null;
+  const why = (b) => (b && !shared ? `<div class="ocost warn-text">${b}</div>` : "");
   const leaving = crewAboardShip(ship).filter((m) => m.retired).map((m) => m.name);
   const station = up.dv ? `<div class="orow rover-row"><span>🛰️ The station in orbit · Δv ${up.dv.toFixed(2)} km/s · ${ICON.methane} ${Math.ceil(up.need.methane)} ${ICON.lox} ${Math.ceil(up.need.lox)}` +
     ` · back in ${STATION_TRIP} s${leaving.length ? ` · ${leaving.join(" and ")} go${leaving.length === 1 ? "es" : ""} home` : ""}</span>${actBtn("ship-fly", "orbit", "Fly", up.blocker)}</div>` +
-    (up.blocker ? `<div class="ocost warn-text">${up.blocker}</div>` : "") : "";
-  const rows = state.sites.map((_, i) => i).filter((i) => i !== ship.site && Object.hasOwn(SITES, state.sites[i].id)).map((i) => {
-    const plan = flightPlan(ship, i);
-    if (!plan.dv) return "";
-    return `<div class="orow rover-row"><span>🚀 ${siteLabel(i)} · ${Math.round(plan.distKm)} km · Δv ${plan.dv.toFixed(2)} km/s` +
+    why(up.blocker) : "";
+  const rows = plans.map(({ i, plan }) =>
+    `<div class="orow rover-row"><span>🚀 ${siteLabel(i)} · ${Math.round(plan.distKm)} km · Δv ${plan.dv.toFixed(2)} km/s` +
       ` · ${ICON.methane} ${Math.ceil(plan.need.methane)} ${ICON.lox} ${Math.ceil(plan.need.lox)}</span>${actBtn("ship-fly", i, "Fly", plan.blocker)}</div>` +
-      (plan.blocker ? `<div class="ocost warn-text">${plan.blocker}</div>` : "");
-  });
-  return `<div class="kv"><span>Fly to…</span><span><button data-act="ship-map" title="See the hops on the world map (G)">🌍 Pick on the map</button></span></div>${station}${rows.join("")}`;
+      why(plan.blocker));
+  return `<div class="kv"><span>Fly to…</span><span><button data-act="ship-map" title="See the hops on the world map (G)">🌍 Pick on the map</button></span></div>${station}${rows.join("")}` +
+    (shared ? `<div class="ocost warn-text">${shared}</div>` : "");
 }
 
 // The pad's pump: on or off, and what it's doing.
