@@ -186,7 +186,7 @@ const MISSIONS = [
   {
     id: "long-night",
     name: "Long Night",
-    lesson: "Heating is a big share of an outpost's power. When a night gets cold enough, you decide what stays warm.",
+    lesson: "Keeping an outpost warm through a cold night takes power, and at night all of it comes from storage. When a night gets cold enough, you decide what stays warm.",
     briefing: [
       "NASA has moved us north for the winter, to Utopia Planitia, the plain where Viking 2 landed. Up here the Sun stays low, the days are short, and the nights get properly cold. Viking 2 measured about −113 °C before dawn in late winter.",
       "Everything that's pressurised needs heating, and on nights like these the heaters want more than they ever have. If power runs short, something gets cold. A cold Greenhouse loses its crop. A cold Habitat hurts whoever's sleeping in it.",

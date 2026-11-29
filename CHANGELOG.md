@@ -369,6 +369,11 @@ they relied on has moved.
 
 ### Physics
 
+- Every claim the game makes to the player now has a source in `docs/PHYSICS.md`. Three
+  texts changed to say only what their sources support: regolith reinforcement brings
+  the dose down to safe levels under one to two metres (it said a couple of metres "blocks
+  a large share"); liquid hydrogen is kept below *about* −253 °C; and *Long Night*'s
+  lesson no longer says heating is "a big share of an outpost's power".
 - *Long Night*'s temperatures come from the Mars Climate Database for Utopia Planitia in
   late northern winter (Ls 330°): 159.1 K before dawn and 182.8 K mid-afternoon. They
   replace 160–205 K, whose daytime high was a balance value (`docs/PHYSICS.md` § Sites).

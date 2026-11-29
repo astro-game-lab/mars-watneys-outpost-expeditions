@@ -338,7 +338,7 @@ const BUILDINGS = {
     propellant: { methane: 1000, lox: 3500 },
     flight: true,
     priority: "normal",
-    why: "Methane and liquid oxygen stay liquid only when they're very cold: methane below about −162 °C, oxygen below −183 °C. A propellant tank is insulated, and a cryocooler pumps out the heat that leaks in. Without power, the propellant slowly warms and boils away. Hydrogen would be far harder: it has to be kept below −253 °C, and liquid hydrogen is so light that a tonne of it needs about six times the tank a tonne of methane does. That's why the plant makes methane rather than storing hydrogen.",
+    why: "Methane and liquid oxygen stay liquid only when they're very cold: methane below about −162 °C, oxygen below −183 °C. A propellant tank is insulated, and a cryocooler pumps out the heat that leaks in. Without power, the propellant slowly warms and boils away. Hydrogen would be far harder: it has to be kept below about −253 °C, and liquid hydrogen is so light that a tonne of it needs about six times the tank a tonne of methane does. That's why the plant makes methane rather than storing hydrogen.",
   },
   pad: {
     name: "Landing Pad", icon: "🛬", sprite: "pad",
@@ -489,7 +489,7 @@ const REINFORCE = {
   cost: { materials: 30 },
   work: 6,
   radiation: 5,
-  why: "Martian soil (regolith) is free shielding. Piling a couple of metres of it over a structure blocks a large share of cosmic rays and solar particles. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
+  why: "Martian soil (regolith) is free shielding. Piling one to two metres of it over a structure brings the crew's radiation dose down to safe levels. NASA studies for Mars habitats often propose exactly this, or 3D-printing walls from regolith.",
 };
 
 const BUILD_ORDER = ["habitat", "water", "greenhouse", "moxie", "solar", "nuclear", "battery", "mine", "lab", "shield", "weather", "rover", "control", "pad", "methane", "tank"];
