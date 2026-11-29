@@ -11,6 +11,8 @@ they relied on has moved.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - Chapter 3, *Flying*: five missions about ships. *Pad* (a Landing Pad, an order from
@@ -132,6 +134,11 @@ they relied on has moved.
 - The starting point: the code, tests, docs and art of
   [Mars: Watney's Outpost](https://github.com/astro-game-lab/mars-watneys-outpost) 0.1.0
   (commit `56b58d9`), with a fresh history. Its changelog records how that game was built.
+- Hard landings. A hop that arrives with no working Control Center at its pad still lands,
+  but hard: it loses a quarter of each store in its hold, and needs 30 s of repairs, done
+  by crew at the outpost after any buildings' repairs, before it can fly again. While a
+  ship is on its way to an outpost's pad, that outpost's only working Control Center
+  can't be switched off or demolished.
 
 ### Changed
 
@@ -283,6 +290,12 @@ they relied on has moved.
   off until the game is ready to publish: the deploy workflow runs only by hand.
 - Campaign progress is saved under a new browser-storage key, so this game and the
   original keep separate progress in the same browser.
+- Each site shows its own sol, counted from its own local midnight, on the clock and in
+  the sites panel: a site west of home can still be on the sol before. The mission's
+  sols, deadlines and arrivals still count at home.
+- The crew roster gives each member's site after their outpost: "Home (Ares Vallis)".
+- When every flight a ship could make is refused for the same reason, the ship panel says
+  it once, under the list.
 
 ### Fixed
 
@@ -340,6 +353,19 @@ they relied on has moved.
 - *Supply Line*'s home outpost ran out of power every evening before the player did
   anything. It now starts with one Habitat (beds for its two crew), one Water Extractor,
   three Solar Arrays and two Battery Banks, and stays lit through the night.
+- *Supply Line*'s delivery count went up every time a robotic rover carried the same
+  cargo back and forth between two outposts. Taking delivered cargo away again now takes
+  it off the count, so it counts once.
+- From playtesting every mission, at every difficulty: two rovers sent to the same tile
+  could end up parked on it together; a rover with only retired crew aboard could start
+  a survey or sampling that never progressed; an outpost's sampling was lost when it
+  merged into another; `Home` on a site with no outpost moved the view to the wrong map;
+  *+50* couldn't load the last of a hold or of an outpost's stock, and *−50* couldn't fill
+  the last of the propellant tanks; shortcuts stopped working while the replay timeline
+  had focus; resizing the window moved each site's view and lost the crew figures; and
+  the message log could cover the bottom of the building and sites panels. Messages
+  about fog, pads, ships on bare ground, drives and surveys now say what's really in the
+  way.
 
 ### Physics
 
@@ -356,4 +382,5 @@ they relied on has moved.
 - The original game's demo video, GIF and link-preview image. They show version 1, and
   the README links to the original's copies until a new one is recorded.
 
-[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/commits/main
+[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/releases/tag/v0.1.0
