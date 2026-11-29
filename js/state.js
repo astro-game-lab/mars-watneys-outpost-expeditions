@@ -198,6 +198,7 @@ function createOutpost(id, site, resources, name = `Outpost ${id + 1}`) {
     kits: {},                  // building type → kits from Earth waiting to be built (step 23)
     samples: {},               // site index → samples kept here (step 23)
     sampling: null,            // null, or { tile, work, total }: crew sampling an outcrop beside it
+    delivered: {},             // resource → what robotic rovers have delivered here and is still counted (moveCargo())
     efficiency: 1,             // power-limited operating fraction
     waterFactor: 1,            // water-limited operating fraction
     supply: null,              // shortage shares and demand by priority tier, for the HUD
@@ -293,6 +294,8 @@ function mergeOutposts(target, other) {
   target.baseCapacity += other.baseCapacity;
   for (const [k, n] of Object.entries(other.kits || {})) target.kits[k] = (target.kits[k] || 0) + n;
   other.kits = {};
+  for (const [k, n] of Object.entries(other.delivered || {})) target.delivered[k] = (target.delivered[k] || 0) + n;
+  other.delivered = {};
   moveAllSamples(other, target);
   if (other.sampling && !target.sampling) target.sampling = other.sampling;   // its crew carry on at the outcrop
   other.sampling = null;

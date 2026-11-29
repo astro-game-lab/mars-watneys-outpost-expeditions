@@ -75,7 +75,7 @@ function makeVehicle(siteIndex, tileIdx) {
     aboard: null,            // the ship whose hold it's in (js/flight.js), with no site or tile
     samples: {},             // site index → samples aboard (step 23)
     sampling: null,          // null, or { tile, work, total }: taking samples from an outcrop beside it
-    loadedHere: null,        // null, or { outpost, cargo }: what it loaded at that dock, which isn't a delivery there
+    loadedHere: null,        // null, or { outpost, cargo, uncounted }: what it loaded at that dock, which isn't a delivery there, and how much of it had counted as one
   };
   state.vehicles.push(v);
   return v;
@@ -328,18 +328,34 @@ function moveCargo(v, kind, resource, amount) {
     return true;
   }
   // What it loads at a dock, unloaded there again, was never delivered.
-  if (!v.loadedHere || v.loadedHere.outpost !== dock.id) v.loadedHere = { outpost: dock.id, cargo: {} };
-  const here = v.loadedHere.cargo;
+  if (!v.loadedHere || v.loadedHere.outpost !== dock.id) v.loadedHere = { outpost: dock.id, cargo: {}, uncounted: {} };
+  const here = v.loadedHere.cargo, uncounted = (v.loadedHere.uncounted ??= {});
+  const counted = dock.delivered;
   if (kind === "load") {
     dock.resources[resource] -= amount;
     v.cargo[resource] = (v.cargo[resource] || 0) + amount;
     here[resource] = (here[resource] || 0) + amount;
+    // Taking away what was delivered here un-delivers it, so the same cargo
+    // carried back and forth counts once, not on every trip.
+    const take = Math.min(amount, counted[resource] || 0);
+    if (take > 0) {
+      counted[resource] -= take;
+      uncounted[resource] = (uncounted[resource] || 0) + take;
+      state.stats.delivered -= take;
+    }
   } else {
     v.cargo[resource] -= amount;
     dock.resources[resource] += amount;
     const back = Math.min(amount, here[resource] || 0);
     if (back > 0) here[resource] -= back;
-    if (v.robotic) state.stats.delivered += amount - back;   // a robotic rover's delivery
+    // Put back where it was taken from: it counts again, as before.
+    const again = Math.min(back, uncounted[resource] || 0);
+    if (again > 0) uncounted[resource] -= again;
+    const added = again + (v.robotic ? amount - back : 0);   // a robotic rover's delivery
+    if (added > 0) {
+      counted[resource] = (counted[resource] || 0) + added;
+      state.stats.delivered += added;
+    }
   }
   return true;
 }

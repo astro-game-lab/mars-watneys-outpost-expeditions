@@ -263,6 +263,34 @@ test("a robotic rover delivers only what it brings: cargo loaded at a dock and u
   assert.equal(sim.state.stats.delivered, 100);
 });
 
+test("cargo a robotic rover carries back and forth between two outposts counts as delivered once", () => {
+  const sim = roverWorld(loadSim);
+  const v = addRover(sim);
+  v.robotic = true;
+  const homeTile = v.tile;
+  const camp = addOutpost(sim, [[50, 10, "solar"]]);
+  const site = sim.state.sites[camp.site];
+  const beside = sim.tileAt(site, 51, 10);
+  beside.terrain = "regolith";
+  const at = (where) => { v.tile = where === "camp" ? sim.tileIndex(site, beside) : homeTile; };
+  const move = (kind, amount) => sim.act({ kind, vehicle: v.id, resource: "water", amount });
+  // The same 100 units, shuttled from home to the camp and back, eight times.
+  at("home"); assert.equal(move("load", 100), null);
+  for (let leg = 0; leg < 8; leg++) {
+    at(leg % 2 ? "home" : "camp");
+    assert.equal(move("unload", 100), null);
+    assert.equal(sim.state.stats.delivered, 100, `leg ${leg}: 100 delivered, not ${100 * (leg + 1)}`);
+    assert.equal(move("load", 100), null);
+    assert.equal(sim.state.stats.delivered, 0, "taken away again");
+  }
+  // The 100 aboard, at home, delivered to the camp at last: it counts once,
+  // and stays counted after the crew drink it.
+  at("camp"); assert.equal(move("unload", 100), null);
+  assert.equal(sim.state.stats.delivered, 100);
+  camp.resources.water = 0;
+  assert.equal(sim.state.stats.delivered, 100);
+});
+
 test("two rovers bound for the same tile never end up on it together, whichever has the lower id", () => {
   for (const first of [0, 1]) {
     const sim = roverWorld(loadSim, { open: true });
