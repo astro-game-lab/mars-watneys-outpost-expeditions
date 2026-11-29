@@ -467,6 +467,10 @@ const ARRIVAL_PROPELLANT = 0.05;   // share of each tank's capacity left on land
 const SUPPLY_TRANSIT = 30;
 const CREW_TRANSIT = 30;
 const HOLD_SOLS = 1;
+// A hop that comes down on its pad with no working Control Center there lands
+// hard: the ship takes `repair` seconds of crew work before it can fly again,
+// and loses `cargoLoss` of each store in its hold.
+const HARD_LANDING = { repair: 30, cargoLoss: 0.25 };
 
 // Mass per unit of what a rover can carry (D1). Cargo is counted in resource
 // units and weighed in game mass. Water, food and oxygen weigh in proportion

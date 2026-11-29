@@ -144,7 +144,11 @@ function pendingJobs(outpost) {
       if (JOB_FIELD[kind] && t.building[JOB_FIELD[kind]] > 0) jobs.push({ t, site: outpost.site, tile, kind, rank, seq: t.building.queued[kind] ?? -1 });
     });
   }
-  return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile);
+  // A ship damaged in a hard landing is repaired like a building, at its pad.
+  for (const ship of shipsAt(outpost)) {
+    if (ship.damage > 0) jobs.push({ ship, t: tiles[ship.pad], site: outpost.site, tile: ship.pad, kind: "repair", rank: 0, seq: -1 });
+  }
+  return jobs.sort((a, b) => a.rank - b.rank || a.seq - b.seq || a.tile - b.tile || (a.ship ? 1 : 0) - (b.ship ? 1 : 0));
 }
 
 function beingWorked(b, kind) {
@@ -165,8 +169,9 @@ function updateWork(outpost, dt) {
   crew.forEach((m, i) => {
     if (m === sampler) return outpostSamplingStep(outpost, m, dt);
     const job = jobs[i];
-    m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind } : null;
+    m.job = job ? { tile: { site: job.site, index: job.tile }, kind: job.kind, ...(job.ship && { ship: job.ship.id }) } : null;
     if (!job) return;
+    if (job.ship) return repairShip(job.ship, m, dt);
     const b = job.t.building, field = JOB_FIELD[job.kind];
     (b.working ??= {})[job.kind] = m.name;
     b[field] = Math.max(0, b[field] - dt);

@@ -284,7 +284,6 @@ function noLandingReason() {
 function shipsHudText() {
   const lines = state.ships.filter((s) => ["inbound", "orbit", "hop", "station"].includes(s.status)).map((s) => {
     const left = Math.max(0, Math.ceil((s.eta - state.tick) * SIM_STEP));
-    if (s.status === "hop" && state.tick >= s.eta) return `🚀 ${shipName(s)} over ${siteLabel(s.site)}, waiting for a working Control Center`;
     if (s.status === "hop") return `🚀 ${shipName(s)} to ${siteLabel(s.site)}, lands in ${left} s`;
     if (s.status === "station") return `🛰️ ${shipName(s)} at the station, back in ${left} s`;
     const name = s.label[0].toUpperCase() + s.label.slice(1);
@@ -481,6 +480,7 @@ function renderRoster() {
       (m.job && m.job.kind === "survey" ? " · running the rover's radar"
         : m.job && m.job.kind === "sample" ? " · taking samples"
         : m.job && m.job.vehicle !== undefined ? ` · ${JOB_NAME[m.job.kind]} a rover`
+        : m.job && m.job.ship !== undefined ? ` · ${JOB_NAME[m.job.kind]} ${shipName(state.ships[m.job.ship])}`
         : m.job && tileOf(m.job.tile).building
         ? ` · ${JOB_NAME[m.job.kind]} the ${BUILDINGS[tileOf(m.job.tile).building.type].name}` : " · free");
     return `<div class="crew-row" data-member="${m.arrival}" title="${tip} · click to see where">
@@ -1272,8 +1272,7 @@ function padHtml(t) {
   }
   if (ship.status === "inbound" || ship.status === "hop") {
     const what = ship.status === "hop" ? `${shipName(ship)}, from ${siteLabel(ship.from)},` : `a ${ship.label}`;
-    const when = ship.status === "hop" && state.tick >= ship.eta ? "waits overhead to land" : `lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s`;
-    return `<div class="kv"><span>Pad</span><span>Reserved: ${what} ${when}</span></div>${control}`;
+    return `<div class="kv"><span>Pad</span><span>Reserved: ${what} lands in ${Math.max(0, Math.ceil((ship.eta - state.tick) * SIM_STEP))} s</span></div>${control}`;
   }
   return shipHtml(ship);
 }
@@ -1308,6 +1307,7 @@ function shipHtml(ship) {
   return `<div class="opt"><div class="kv"><span>🚀 ${shipName(ship)}</span><span>Landed</span></div>
     <div class="kv"><span>Methane</span><span>${fmt(ship.tanks.methane)} / ${fmt(cap.methane)}</span></div>${fillBar(ship.tanks.methane, cap.methane)}
     <div class="kv"><span>LOX</span><span>${fmt(ship.tanks.lox)} / ${fmt(cap.lox)}</span></div>${fillBar(ship.tanks.lox, cap.lox)}
+    ${ship.damage > 0 ? `<div class="ocost warn-text">🔧 Damaged in a hard landing: ${Math.ceil(ship.damage)} s of repairs left. Crew at the outpost repair it, as they do a building.</div>` : ""}
     ${PROPELLANT.every((k) => ship.tanks[k] <= cap[k] * ARRIVAL_PROPELLANT + 1e-6) ? `<div class="ocost">It came down with its tanks nearly empty: the propellant to leave has to be made here.</div>` : ""}
     ${pumpHtml(ship)}
     <div class="kv"><span>Hold</span><span>${fmt(used)} / ${fmt(kind.hold)}</span></div>${fillBar(used, kind.hold, used > 0.95 * kind.hold ? "warn" : "")}

@@ -479,27 +479,51 @@ test("a hop flies a ship with crew and a rover to another site's pad, spending t
   assert.equal(watney.location.outpost, far.id);
 });
 
-test("a hop whose destination Control Center stops working on the way waits above the site, and lands when it works again", () => {
+test("a hop with no working Control Center at its pad lands hard: it loses cargo, and crew there repair it before it flies", () => {
   const { sim, ship, far } = twoSites();
+  ship.cargo = { water: 100, food: 100, oxygen: 200 };
   const plan = sim.flightPlan(ship, 1);
   assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
-  const control = sim.state.sites[1].tiles[far.tiles.find((i) => sim.state.sites[1].tiles[i].building.type === "control")].building;
-  control.priority = "off";
+  const site = sim.state.sites[1];
+  const control = site.tiles[far.tiles.find((i) => site.tiles[i].building.type === "control")].building;
+  control.priority = "off";   // out of power on the way (set directly: the command refuses it now)
   sim.refreshFlows(far);
-  const due = Math.round(plan.time / sim.SIM_STEP) + 1;
-  let said = 0;
-  for (let i = 0; i < due + 50; i++) {
+  const cargo = { ...ship.cargo };
+  let said = [];
+  for (let i = 0; i < Math.round(plan.time / sim.SIM_STEP) + 1; i++) {
     sim.updateGame();
-    said += sim.state.outbox.filter((m) => /can't land until the pad's Control Center is working/.test(m.text)).length;
+    said.push(...sim.state.outbox.map((m) => m.text));
     sim.state.outbox.length = 0;
   }
-  assert.equal(ship.status, "hop", "it waits above the site");
-  assert.equal(said, 1, "and says so once");
-  assert.equal(sim.shipOn(sim.state.sites[1], sim.state.sites[1].tiles[ship.pad]), ship, "its pad stays reserved");
-  control.priority = "normal";
-  steps(sim, 3);
+  assert.equal(ship.status, "landed", "it doesn't wait");
+  assert.equal(ship.damage, sim.HARD_LANDING.repair);
+  for (const k of Object.keys(cargo)) {
+    assert.ok(Math.abs(ship.cargo[k] - cargo[k] * (1 - sim.HARD_LANDING.cargoLoss)) < 1e-6, `lost ${k}`);
+  }
+  assert.ok(said.some((t) => /came down hard at Ares Vallis.*Lost 25 water, 25 food, 50 oxygen\. It needs repairs/.test(t)), said.join("\n"));
+  ship.tanks = { ...sim.SHIPS.cargo.tankCap };
+  assert.match(sim.flightPlan(ship, 0).blocker, /^Damaged in a hard landing: it needs \d+ s of repairs first$/);
+  // Nobody at Ares Vallis yet: nothing gets repaired until someone's there.
+  steps(sim, 10);
+  assert.equal(ship.damage, sim.HARD_LANDING.repair);
+  const m = sim.state.crewMembers[0];
+  m.location = { kind: "outpost", outpost: far.id };
+  steps(sim, 1);
+  assert.equal(m.job.ship, ship.id, "a crew member takes the repair");
+  steps(sim, Math.ceil(sim.HARD_LANDING.repair / sim.SIM_STEP) + 1);
+  assert.equal(ship.damage, 0);
+  assert.equal(sim.flightPlan(ship, 0).blocker, null, "fit to fly again");
+});
+
+test("a hop with a working Control Center lands without damage or loss", () => {
+  const { sim, ship } = twoSites();
+  const cargo = JSON.stringify(ship.cargo);
+  const plan = sim.flightPlan(ship, 1);
+  assert.equal(sim.act({ kind: "fly", ship: ship.id, to: 1 }), null);
+  steps(sim, Math.round(plan.time / sim.SIM_STEP) + 1);
   assert.equal(ship.status, "landed");
-  assert.equal(sim.shipDock(ship), far);
+  assert.equal(ship.damage, 0);
+  assert.equal(JSON.stringify(ship.cargo), cargo);
 });
 
 test("a Control Center can't be switched off or demolished while a ship is on its way to its outpost's pad, unless another one works", () => {

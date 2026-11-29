@@ -18,6 +18,7 @@
 //     label,                 // what it is, for messages: "supply ship", "crew ship"
 //     rovers,                // ids of the rovers in its hold (step 22)
 //     from,                  // the site a hop left, while it flies and once it's down
+//     damage,                // seconds of repair work left after a hard landing, 0 if none
 //   }
 //
 // Crew aboard a ship (step 22) have the location { kind: "ship", ship: id }:
@@ -90,6 +91,7 @@ function scheduleDelivery({ cargo = {}, crew = 0, credits = 0, kits = {}, label 
     rovers: [],
     from: null,
     pioneer: false,        // on bare ground after a pioneer landing, until it flies
+    damage: 0,
   };
   state.ships.push(ship);
   const where = pad ? ` It's bound for a pad at ${pad.outpost.name}.` : " There's no free Landing Pad for it yet.";
@@ -564,6 +566,7 @@ function flyBlocker(ship, to, plan) {
 // propellant for the plan, or the pump still on. The shortfall comes before the
 // pump, so a ship still filling isn't told to stop before it has enough.
 function liftOffBlocker(ship, plan) {
+  if (ship.damage > 0) return `Damaged in a hard landing: it needs ${Math.ceil(ship.damage)} s of repairs first`;
   const under = state.sites[ship.site].tiles[ship.pad];
   if (!under.building || !BUILDINGS[under.building.type].pad || under.building.construct > 0) return "Needs a Landing Pad under it before it can take off";
   const { methane, lox } = plan.need;
@@ -624,15 +627,10 @@ function fly(ship, to) {
 }
 
 // A hop comes down on the pad it reserved, which nothing can take or knock
-// down while it's on its way, once the pad's Control Center is working: until
-// then it waits above the site, as a delivery holds in orbit. It says so once,
-// on the step it was due.
+// down while it's on its way. With no working Control Center there to guide
+// it in, it lands hard (hardLanding()).
 function arriveFromHop(ship) {
   const site = state.sites[ship.site];
-  if (!ship.pioneer && !reservedPadReady(ship)) {
-    if (state.tick === ship.eta) emit(`${shipName(ship)} is over ${siteLabel(ship.site)}, but can't land until the pad's Control Center is working. It'll wait.`, "bad", { site: ship.site, tile: ship.pad });
-    return;
-  }
   ship.status = "landed";
   ship.landedAt = state.tick;
   if (ship.pioneer) {
@@ -642,9 +640,34 @@ function arriveFromHop(ship) {
     return;
   }
   const outpost = ship.pad === null ? null : outpostOf(site, site.tiles[ship.pad]);
+  if (!landingControl(outpost)) return hardLanding(ship, outpost);
   const crew = crewAboardShip(ship).length;
   emit(`${shipName(ship)} touched down at ${siteLabel(ship.site)}${outpost ? `, ${outpost.name}` : ""}` +
     `${crew ? `, with ${crew === 1 ? "one crew member" : `${crew} crew`} aboard` : ""}.`, "good", { site: ship.site, tile: ship.pad, pulse: true });
+}
+
+// Down with nobody guiding it in: the ship needs repairs before it can fly
+// again, and part of each store in its hold is lost.
+function hardLanding(ship, outpost) {
+  ship.damage = HARD_LANDING.repair;
+  const lost = [];
+  for (const k of Object.keys(ship.cargo)) {
+    const n = (ship.cargo[k] || 0) * HARD_LANDING.cargoLoss;
+    if (n <= 0) continue;
+    ship.cargo[k] -= n;
+    lost.push(`${Math.round(n)} ${k}`);
+  }
+  emit(`${shipName(ship)} came down hard at ${siteLabel(ship.site)}${outpost ? `, ${outpost.name}` : ""}: no working Control Center to guide it in. ` +
+    `${lost.length ? `Lost ${lost.join(", ")}. ` : ""}It needs repairs before it can fly again.`, "bad", { site: ship.site, tile: ship.pad, pulse: true });
+}
+
+// A damaged ship is repaired by crew at its outpost, as a building is
+// (updateWork() in js/simulation.js).
+function repairShip(ship, member, dt) {
+  ship.damage = Math.max(0, ship.damage - dt);
+  if (ship.damage >= TIME_EPS) return;
+  ship.damage = 0;
+  emit(`${member.name} has ${shipName(ship)} repaired. It's fit to fly again.`, "good", { site: ship.site, tile: ship.pad });
 }
 
 // ---------- The station in orbit (step 23) ----------
@@ -787,7 +810,7 @@ function startShip(outpost, pad, { tanks = ARRIVAL_PROPELLANT, cargo = {} } = {}
     cargo: { ...cargo }, crew: 0, credits: 0, kits: {}, samples: {},
     tanks: { methane: cap.methane * tanks, lox: cap.lox * tanks },
     fuelling: false, pumpRate: { methane: 0, lox: 0 },
-    status: "landed", eta: 0, landedAt: -1000, label: "ship", rovers: [], from: null, pioneer: false,
+    status: "landed", eta: 0, landedAt: -1000, label: "ship", rovers: [], from: null, pioneer: false, damage: 0,
   });
 }
 
