@@ -440,7 +440,9 @@ function locationText(m) {
   if (m.location.kind === "vehicle") return `🚙 In rover ${m.location.vehicle + 1}`;
   if (m.location.kind === "ship") return `🚀 Aboard ${shipName(state.ships[m.location.ship])}`;
   if (liveOutposts().length < 2) return "";
-  return m.location.kind === "outpost" ? `🏠 ${outpostById(m.location.outpost).name}` : "";
+  if (m.location.kind !== "outpost") return "";
+  const o = outpostById(m.location.outpost);
+  return `🏠 ${o.name} (${siteLabel(o.site)})`;
 }
 
 // Retired crew who have lifted off for the station have left Mars: the
