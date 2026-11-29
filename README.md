@@ -8,13 +8,13 @@ Explore and settle Mars. A browser game about keeping outposts alive across the 
 
 *Expeditions* isn't published yet. It goes live at <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> once it's released. Until then, run it locally (see [Development](#development)), or play the original at <https://astro-game-lab.github.io/mars-watneys-outpost/>.
 
-[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* will get its own before release.
+[▶ Watch the original game's 30-second demo](https://astro-game-lab.github.io/mars-watneys-outpost/media/demo.mp4). *Expeditions* doesn't have its own yet.
 
 ## The game
 
 Each mission is set on a real site on Mars: Acidalia Planitia, where *The Martian*'s Ares 3 landed; Ares Vallis, Pathfinder's flood channel; the clays of Oxia Planum and Mawrth Vallis; Chryse and Utopia Planitia, where the Vikings landed; and the buried ice of Arcadia Planitia. A site is a 60 × 40 hex map, several screens across, that you pan around. Only the starting area is known. The rest lies under fog until a crewed rover drives out and looks.
 
-Each site keeps its own local time, set by its longitude, so two sites can be in day and night at once. Each has its own climate, from the Mars Climate Database, and its own radiation, from the air above it.
+Each site keeps its own local time and sol count, set by its longitude, so two sites can be in day and night at once, or even on different sols. The mission's own sols count at its home site. Each has its own climate, from the Mars Climate Database, and its own radiation, from the air above it.
 
 ### The outpost
 
@@ -37,9 +37,9 @@ Each site keeps its own local time, set by its longitude, so two sites can be in
 ### Pads, ships and propellant
 
 - **Pads.** A Control Center guides ships down onto the Landing Pads chained beside it. Only pads and Control Centers may stand next to a pad, because a landing's plume sandblasts whatever is near.
-- **Deliveries.** Supply ships, new crew and orders from Earth land on a free pad and stay there. A landed ship's hold counts as its outpost's stores.
+- **Deliveries.** Supply ships, new crew and orders from Earth land on a free pad and stay there. A landed ship's hold counts as its outpost's stores. With no free pad and working Control Center, a delivery holds in orbit for a sol, then goes home.
 - **Propellant.** A Methane Plant makes methane and LOX from water and the carbon dioxide in the air. Propellant Tanks keep them cold, and without power they slowly boil off. A pad's pump fills the ship on it.
-- **Flights.** A fuelled ship can hop to another site, with crew, cargo and rovers aboard, at the Δv a ballistic hop really takes and the propellant the rocket equation gives for it. Or it can climb to a station in low Mars orbit, which takes retired crew and samples on to Earth.
+- **Flights.** A fuelled ship can hop to another site, with crew, cargo and rovers aboard, at the Δv a ballistic hop really takes and the propellant the rocket equation gives for it. A hop that arrives with no working Control Center at its pad lands hard: it loses a quarter of its cargo and needs repairs before it flies again, so a Control Center can't be switched off while a ship is on its way. Or a ship can climb to a station in low Mars orbit, which takes retired crew and samples on to Earth and sends the ship back down to its pad, refuelled.
 - **Pioneer landings.** The first ship to a new site lands on bare ground. Its crew build a Control Center beside it and a pad under it before it can fly again.
 
 ### The campaign
@@ -55,7 +55,7 @@ Each mission opens with a briefing in Watney's voice and ends with a debrief. A 
 
 ### Saving and replays
 
-- **Saving.** Progress is saved in the browser, and so is the mission in progress: at the start of each sol, and when you leave the tab. The mission screen offers to continue it. A save from an older version of the game can't be continued.
+- **Saving.** Progress is saved in the browser, and so is the mission in progress: when it begins, at the start of each sol, and when you leave the tab. There's one saved mission at a time, cleared when it ends; the mission screen offers to continue it. A save from another version of the game can't be continued, but your progress through the campaign is kept.
 - **Replays.** Any finished mission can be watched again from the end screen, at up to 16×, with a timeline to scrub. *Save replay* downloads it as a small file. Load one from the mission screen, or share a link with `?replay=<url>`.
 - **Seeds.** The end screen shows the seed. In *The Outpost* and *Mars Base*, `?seed=N` plays the same map again.
 
@@ -101,7 +101,7 @@ The simulation is deterministic:
 | `H` | Help |
 | `M` | Missions |
 
-There's no sound, touch input or keyboard-only play yet.
+There's no sound, touch input or keyboard-only play yet. Resource status is shown mainly by colour, and the map has no text alternative.
 
 ## Development
 
@@ -181,7 +181,7 @@ Deploys are **off** for now. [`.github/workflows/deploy.yml`](.github/workflows/
 ## Documentation
 
 - [`docs/PHYSICS.md`](docs/PHYSICS.md): what the simulation claims, and where it's a game.
-- [`docs/DESIGN.md`](docs/DESIGN.md): what the game is and who it's for.
+- [`docs/DESIGN.md`](docs/DESIGN.md): what the game is, how it plays, and the decisions behind it.
 - [`CHANGELOG.md`](CHANGELOG.md): notable changes, including changes to the model.
 - [`CLAUDE.md`](CLAUDE.md): conventions, for humans and for Claude Code.
 

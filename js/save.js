@@ -16,7 +16,8 @@
 // `ui` holds whatever the UI wants back (the tips already shown); the
 // simulation ignores it.
 //
-// A save in another format is refused, not migrated. That holds until release.
+// A save in another format is refused, not migrated, after release too: a
+// mission is short, and campaign progress is kept separately (js/screens.js).
 
 // 2: state.checkpoints (replays). 3: sites' event timers, effects' sites,
 // state.spreading. 4: outposts' radiation (both step 10). 5: sites' fog (step 11).
