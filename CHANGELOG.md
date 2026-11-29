@@ -11,7 +11,7 @@ they relied on has moved.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-11-28
+## [0.1.0] - 2026-11-29
 
 ### Added
 

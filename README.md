@@ -8,7 +8,7 @@ Explore and settle Mars. A browser game about keeping outposts alive across the 
 
 ## Play
 
-*Expeditions* isn't published yet. It goes live at <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/> once it's released. Until then, run it locally (see [Development](#development)), or play the original at <https://astro-game-lab.github.io/mars-watneys-outpost/>.
+**Play it at <https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/>**, in a desktop browser with a mouse. It's free, and there's nothing to install. The original game is still at <https://astro-game-lab.github.io/mars-watneys-outpost/>.
 
 [▶ Watch the 60-second demo](https://astro-game-lab.github.io/mars-watneys-outpost-expeditions/media/demo.mp4): real play at 1× in six missions across four sites, and the world map. A building goes up at Acidalia, a Nuclear Generator in a Chryse dust storm, a rover drives out into the fog, a crew samples an outcrop at Ares Vallis, a ship hops to Mawrth Vallis and lands on bare ground, and an order from Earth comes down on its pad and wins *Pad*.
 
@@ -179,7 +179,7 @@ The simulation (`js/data.js` through `js/save.js`) never touches the page. It qu
 
 ### Deployment
 
-Deploys are **off** for now. [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs only when started by hand, and GitHub Pages is switched off. Once *Expeditions* is released, every push to `main` will deploy it. The workflow publishes only the files the game loads, not the docs.
+Every push to `main` deploys to GitHub Pages through [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), once the full test suite passes. The workflow publishes only the files the game loads and the `media/` files, not the docs.
 
 ## Documentation
 

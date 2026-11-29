@@ -4,12 +4,11 @@ name: Deploy
 # Only the files the game loads are staged — docs and repo metadata are not part
 # of the site.
 #
-# Deploys are off until Expeditions is ready to publish: the workflow only runs
-# when started by hand, and GitHub Pages is switched off for the repo. To turn
-# deploys on, enable Pages with the "GitHub Actions" source, and restore:
-#   push:
-#     branches: [main]
+# Every push to main deploys, once the tests pass; it can also be started by
+# hand. GitHub Pages uses the "GitHub Actions" source.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
