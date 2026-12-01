@@ -18,8 +18,33 @@ function loadProgress() {
   return base;
 }
 
+// Another tab may have saved progress since this one loaded: take in its wins
+// (the harder difficulty of the two for each mission) and its having seen
+// the intro, so this tab's older copy never erases them. The choices (last
+// mission, difficulty, tips) are this tab's, the latest made. The shape stays
+// as it is.
+function mergeStoredProgress() {
+  const stored = loadProgress();
+  if (stored.won && typeof stored.won === "object") {
+    for (const [id, diff] of Object.entries(stored.won)) {
+      if (DIFFICULTY_ORDER.includes(diff) && (progress.won[id] === undefined
+        || DIFFICULTY_ORDER.indexOf(diff) > DIFFICULTY_ORDER.indexOf(progress.won[id]))) progress.won[id] = diff;
+    }
+  }
+  if (stored.seenIntro === true) progress.seenIntro = true;
+}
+
 function saveProgress() {
+  mergeStoredProgress();
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* not persisted */ }
+}
+// Another tab's wins count here too once it saves them.
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== PROGRESS_KEY) return;
+    mergeStoredProgress();
+    if (!$("missions").hidden) renderMissions();
+  });
 }
 
 const missionIndex = (id) => MISSIONS.findIndex((m) => m.id === id);

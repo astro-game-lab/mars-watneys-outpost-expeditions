@@ -21,6 +21,11 @@ they relied on has moved.
   an image of the award, *Copy text* and *Save image*. A shared link's preview shows the
   mission's patch and medal (`share/`).
 
+### Fixed
+
+- With the game open in two tabs, a win saved in one is no longer erased when the other
+  saves; the mission screen picks up the other tab's wins and medals as they happen.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

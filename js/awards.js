@@ -72,7 +72,11 @@ function mergeStoredAwards() {
 }
 // Another tab's awards show here too once it records them.
 if (typeof window !== "undefined" && window.addEventListener) {
-  window.addEventListener("storage", (e) => { if (e.key === AWARDS_KEY) mergeStoredAwards(); });
+  window.addEventListener("storage", (e) => {
+    if (e.key !== AWARDS_KEY) return;
+    mergeStoredAwards();
+    if (!$("missions").hidden) renderMissions();   // js/screens.js
+  });
 }
 
 const MEDAL_ORDER = ["bronze", "silver", "gold"];
