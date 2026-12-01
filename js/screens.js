@@ -424,6 +424,7 @@ function endGame(result, cause) {
   const record = scored && scored.medal && recordable ? recordAward(scored) : null;
   stopScoring();
   $("end-award").innerHTML = awardBlockHtml(scored, record);
+  renderShareRow(scored, record);   // js/share.js: a recorded win only
 
   const evacuated = result === "evacuated";
   $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : evacuated ? "🚀 EVACUATED" : "💀 MISSION FAILED"}: ${m.name}`;

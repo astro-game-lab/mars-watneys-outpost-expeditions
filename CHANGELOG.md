@@ -11,6 +11,14 @@ they relied on has moved.
 
 ## [Unreleased]
 
+### Added
+
+- Awards: every mission ends with a score, and a win earns a Bronze, Silver or Gold medal on
+  the mission's own patch. The mission screen shows the best award for each mission.
+- Sharing a win: X, Facebook, Bluesky and Reddit share links, the device's share menu with
+  an image of the award, *Copy text* and *Save image*. A shared link's preview shows the
+  mission's patch and medal (`share/`).
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

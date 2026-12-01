@@ -330,5 +330,16 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .award-score { font-size: 34px; font-weight: bold; font-variant-numeric: tabular-nums; }
 .new-best { color: #ffd27a; font-weight: bold; }
 .award-none { text-align: center; }
+.share-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 4px; }
+.share-row button, .share-row a.button {
+  font: inherit; font-size: 13px; color: #f4e6dc; background: rgba(138, 59, 42, 0.55);
+  border: 1px solid rgba(255, 200, 160, 0.4); border-radius: 5px; padding: 4px 11px; text-decoration: none; cursor: pointer;
+}
+.share-row button:hover, .share-row a.button:hover { background: #a84b33; }
+.share-row button.primary { background: #2f7a4a; font-weight: bold; }
+.share-row button.primary:hover { background: #3a9a5c; }
+.share-row a.button:focus-visible, .share-row button:focus-visible { outline: 2px solid #f2c94c; outline-offset: 1px; }
+.share-note { text-align: center; min-height: 1em; margin: 2px 0 10px; overflow-wrap: anywhere; }
+#end-share:empty { display: none; }
 .award-strip { display: flex; align-items: center; gap: 14px; margin: 10px 0 6px; }
 .award-strip .patch { margin: 6px; }

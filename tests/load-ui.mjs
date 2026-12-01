@@ -1,4 +1,4 @@
-// Loads the simulation plus the UI's logic (js/ui.js and js/screens.js) into a
+// Loads the simulation plus the UI's logic (js/ui.js to js/screens.js) into a
 // fresh context with a stand-in DOM, so the text and rules the UI owns can be
 // tested without a browser: objective labels, debriefs, saved progress,
 // mission unlocks. Drawing (js/render.js) and the frame loop (js/main.js) are
@@ -16,7 +16,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { ROOT, SIM_FILES } from "./load-sim.mjs";
 
-export const UI_FILES = ["js/ui.js", "js/panels.js", "js/awards.js", "js/screens.js"];
+export const UI_FILES = ["js/ui.js", "js/panels.js", "js/awards.js", "js/share.js", "js/screens.js"];
 
 // An element that accepts whatever the UI does to it.
 function fakeElement(id) {
