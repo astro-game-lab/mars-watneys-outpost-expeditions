@@ -172,7 +172,7 @@ js/awards.js      keeping score in play, the best awards, patches, and the end s
 js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress, replays
 js/main.js        entry point, fixed-step frame loop, input, seeds, debug flags
 sprites/          building sprites (SVG)
-assets/           each site's background and its full-resolution tiles, and the world map
+assets/           each site's background and its full-resolution tiles, the world map, and the mission patches
 media/            the demo video, its GIF, and the link-preview screenshot
 tests/            Node tests of the simulation and the UI's logic, run headless, and the balance build orders
 ```

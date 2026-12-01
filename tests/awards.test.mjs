@@ -4,7 +4,10 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { loadUi } from "./load-ui.mjs";
+import { ROOT } from "./load-sim.mjs";
 import { play } from "./bot.mjs";
 import { STRATEGIES } from "./strategies.mjs";
 
@@ -134,4 +137,15 @@ test("campaign progress keeps its shape", () => {
   finish(ui, "first-night");
   const progress = JSON.parse(ui.storage.get("mwoe-progress-v1"));
   assert.deepEqual(Object.keys(progress).sort(), ["difficulty", "last", "seenIntro", "tips", "won"]);
+});
+
+test("every mission with patch art has its file, and draws it", () => {
+  const ui = loadUi();
+  for (const id of ui.PATCH_ART) {
+    assert.ok(ui.MISSIONS.some((m) => m.id === id), `${id} is a mission`);
+    const file = path.join(ROOT, "assets", "patches", `${id}.webp`);
+    assert.ok(fs.existsSync(file), `${file} exists`);
+    assert.ok(fs.statSync(file).size < 200 * 1024, `${id}.webp is under 200 KB`);
+    assert.match(ui.patchHtml(id, "gold", 72), new RegExp(`<img src="assets/patches/${id}\\.webp"`));
+  }
 });

@@ -96,7 +96,7 @@ function bestAward(id) {
 // ---------- Patches ----------
 // Missions whose patch art is in assets/patches/<id>.webp. Until a mission is
 // listed, the game draws a plain placeholder.
-const PATCH_ART = [];
+const PATCH_ART = ["first-night", "ice-line"];
 const CHAPTER_COLOURS = { 1: "#8a3b2a", 2: "#2f5d7c", 3: "#4b4a7d", 4: "#2f6b4f" };
 
 // A mission's patch, `size` px across, ringed in a medal's colour, or greyed
