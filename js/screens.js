@@ -38,13 +38,29 @@ function saveProgress() {
   mergeStoredProgress();
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* not persisted */ }
 }
-// Another tab's wins count here too once it saves them.
+// Does what's stored lack a win (or the intro seen) that this tab has?
+function storedLacksProgress() {
+  const stored = loadProgress();
+  if (progress.seenIntro && stored.seenIntro !== true) return true;
+  const won = stored.won && typeof stored.won === "object" ? stored.won : {};
+  return Object.entries(progress.won).some(([id, diff]) => won[id] === undefined
+    || DIFFICULTY_ORDER.indexOf(diff) > DIFFICULTY_ORDER.indexOf(won[id]));
+}
+// Another tab saved progress. Its choices are the latest, so this tab takes
+// them; its wins are merged in; and if its write left out one of this tab's
+// wins (both read before either wrote: storage has no lock across tabs), the
+// merged progress is written back. As for awards (storedAwardsChanged()).
+function storedProgressChanged() {
+  const stored = loadProgress();
+  if (MISSIONS.some((m) => m.id === stored.last)) progress.last = stored.last;
+  progress.difficulty = stored.difficulty;
+  if (typeof stored.tips === "boolean") progress.tips = stored.tips;
+  mergeStoredProgress();
+  if (storedLacksProgress()) saveProgress();
+  if (!$("missions").hidden) renderMissions();
+}
 if (typeof window !== "undefined" && window.addEventListener) {
-  window.addEventListener("storage", (e) => {
-    if (e.key !== PROGRESS_KEY) return;
-    mergeStoredProgress();
-    if (!$("missions").hidden) renderMissions();
-  });
+  window.addEventListener("storage", (e) => { if (e.key === PROGRESS_KEY) storedProgressChanged(); });
 }
 
 const missionIndex = (id) => MISSIONS.findIndex((m) => m.id === id);

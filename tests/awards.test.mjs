@@ -200,3 +200,29 @@ test("blocked storage still keeps this tab's awards", () => {
   assert.equal(ui.bestAward("first-night").score, 17000);
   assert.equal(ui.bestAward("ice-line").score, 21000);
 });
+
+test("when two tabs save at once, the tab whose medal was lost writes it back", () => {
+  // Code review, 2026-12-01: both tabs read the stored awards before either
+  // writes, so the second write leaves out the first tab's medal. Storage has
+  // no lock across tabs; the storage event the second write sends repairs it.
+  const run = (ui, mission, medal, score) => ({ mission, difficulty: "normal", ending: "win", medal, score, rating: 1, rules: ui.SCORE_RULES, seed: 1, measures: {} });
+  for (const [first, second] of [[["first-night", "gold", 17000], ["ice-line", "gold", 21000]],
+                                 [["first-night", "gold", 17000], ["first-night", "silver", 30000]]]) {
+    const a = loadUi();
+    const b = loadUi();
+    a.recordAward(run(a, ...first));   // A reads (nothing), writes its medal
+    b.recordAward(run(b, ...second));  // B read before A's write landed: its write leaves A's out
+    a.storage.set(AWARDS, b.storage.get(AWARDS));   // the shared storage now holds B's write
+    assert.equal(stored(a).missions[first[0]]?.normal?.medal ?? null, first[0] === second[0] ? second[1] : null);
+    a.storedAwardsChanged();           // A hears B's write
+    const missions = stored(a).missions;
+    assert.equal(missions["first-night"].normal.medal, "gold");
+    if (first[0] !== second[0]) assert.equal(missions["ice-line"].normal.medal, "gold");
+    // B hears A's repair; nothing is missing now, so it writes nothing more.
+    b.storage.set(AWARDS, a.storage.get(AWARDS));
+    const before = b.storage.get(AWARDS);
+    b.storedAwardsChanged();
+    assert.equal(b.storage.get(AWARDS), before);
+    assert.equal(b.bestAward("first-night").medal, "gold");
+  }
+});

@@ -70,13 +70,30 @@ function mergeStoredAwards() {
     }
   }
 }
-// Another tab's awards show here too once it records them.
+// Does what's stored lack an award this tab has, or hold a worse one?
+function storedLacksAwards() {
+  const stored = loadAwards().missions;
+  for (const [id, byDifficulty] of Object.entries(awards.missions)) {
+    for (const [difficulty, a] of Object.entries(byDifficulty || {})) {
+      const s = stored[id] && stored[id][difficulty];
+      if (!s || betterAward(a, s)) return true;
+    }
+  }
+  return false;
+}
+// Another tab stored its awards. Take them in, and if its write left out one
+// of this tab's, write the merged awards back. That happens when both tabs
+// read before either wrote: storage has no lock across tabs (the HTML spec's
+// Web Storage introduction says to assume none), so the repair comes after,
+// from the storage event every write sends the other tabs. It ends once no
+// tab has anything the stored copy lacks.
+function storedAwardsChanged() {
+  mergeStoredAwards();
+  if (storedLacksAwards()) saveAwards();
+  if (!$("missions").hidden) renderMissions();   // js/screens.js
+}
 if (typeof window !== "undefined" && window.addEventListener) {
-  window.addEventListener("storage", (e) => {
-    if (e.key !== AWARDS_KEY) return;
-    mergeStoredAwards();
-    if (!$("missions").hidden) renderMissions();   // js/screens.js
-  });
+  window.addEventListener("storage", (e) => { if (e.key === AWARDS_KEY) storedAwardsChanged(); });
 }
 
 const MEDAL_ORDER = ["bronze", "silver", "gold"];
