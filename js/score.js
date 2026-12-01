@@ -12,33 +12,38 @@
 
 const SCORE_RULES = "r1";
 
-// Mission values (V) and medal thresholds (ratings). `medals` overrides the
-// defaults per mission once calibrated.
+// Mission values (V) and medal thresholds (ratings). Thresholds come from
+// tests/score-search.mjs: Gold is 30 % below the best winning run found on
+// Normal, measured on what a run earns above a bare win (rating − 1), and
+// Silver the same step below Gold: gold = 1 + (best − 1) / 1.3,
+// silver = 1 + (gold − 1) / 1.3. The same on every difficulty.
 const SCORE_DEFAULT_MEDALS = { silver: 1.5, gold: 2.0 };
 const SCORE_MISSIONS = {
-  "first-night": { value: 10000, emphasis: { A5: 3, A6: 3 }, medals: { silver: 1.60, gold: 1.90 } },
-  "ice-line": { value: 12000, emphasis: { G1: 2, G2: 2 }, medals: { silver: 1.95, gold: 2.30 } },
-  "thin-air": { value: 14000, emphasis: { G1: 2, A7: 2, A8: 2 }, medals: { silver: 1.80, gold: 2.15 } },
-  "dust-season": { value: 16000, emphasis: { A5: 2, A6: 2, G3: 2 }, medals: { silver: 2.65, gold: 3.15 } },
-  "long-night": { value: 18000, emphasis: { G2: 2, A5: 2, A6: 2 }, medals: { silver: 1.45, gold: 1.70 } },
-  "flare-watch": { value: 20000, emphasis: { A3: 3 }, medals: { silver: 1.20, gold: 1.45 } },
-  "crew-rotation": { value: 22000, emphasis: { G1: 2, A1: 2, A2: 2 }, medals: { silver: 2.90, gold: 3.45 } },
-  "the-outpost": { value: 50000, emphasis: { G3: 2 }, medals: { silver: 3.35, gold: 3.95 } },
-  "field-trip": { value: 25000, emphasis: { G5: 2, A7: 2, A8: 2 }, medals: { silver: 2.55, gold: 3.00 } },
-  "ice-run": { value: 28000, emphasis: { G2: 2, G5: 2 }, medals: { silver: 2.20, gold: 2.60 } },
-  "outpost-two": { value: 31000, emphasis: { G2: 2, A7: 2, A8: 2 }, medals: { silver: 1.15, gold: 1.35 } },
-  "supply-line": { value: 60000, emphasis: { G6: 2 }, medals: { silver: 1.65, gold: 1.95 } },
-  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 2.20, gold: 2.60 } },
-  "fill-it-up": { value: 38000, emphasis: { G7: 2, A11: 2 }, medals: { silver: 2.00, gold: 2.35 } },
-  "first-hop": { value: 41000, emphasis: { G2: 2, G7: 2 }, medals: { silver: 1.90, gold: 2.25 } },
-  "going-home": { value: 44000, emphasis: { G1: 2, A3: 2 }, medals: { silver: 1.70, gold: 2.00 } },
-  "sample-return": { value: 80000, emphasis: { G3: 2, G1: 2 }, medals: { silver: 3.35, gold: 3.95 } },
-  "mars-base": { value: 100000, emphasis: {}, medals: { silver: 3.00, gold: 3.55 } },
+  "first-night": { value: 10000, emphasis: { K1: 3 }, medals: { silver: 1.44, gold: 1.57 } },
+  "ice-line": { value: 12000, emphasis: { G1: 2, G2: 2 }, medals: { silver: 1.47, gold: 1.61 } },
+  "thin-air": { value: 14000, emphasis: { G1: 2, K2: 2 }, medals: { silver: 1.84, gold: 2.10 } },
+  "dust-season": { value: 16000, emphasis: { K1: 2, G3: 2 }, medals: { silver: 2.00, gold: 2.30 } },
+  "long-night": { value: 18000, emphasis: { G2: 2, K1: 2 }, medals: { silver: 1.57, gold: 1.74 } },
+  "flare-watch": { value: 20000, emphasis: { K3: 3 }, medals: { silver: 1.59, gold: 1.77 } },
+  "crew-rotation": { value: 22000, emphasis: { G1: 2, K4: 2 }, medals: { silver: 2.30, gold: 2.70 } },
+  "the-outpost": { value: 50000, emphasis: { G3: 2 }, medals: { silver: 2.75, gold: 3.28 } },
+  "field-trip": { value: 25000, emphasis: { G5: 2, K2: 2 }, medals: { silver: 1.86, gold: 2.11 } },
+  "ice-run": { value: 28000, emphasis: { G2: 2, G5: 2 }, medals: { silver: 1.41, gold: 1.53 } },
+  "outpost-two": { value: 31000, emphasis: { G2: 2, K2: 2 }, medals: { silver: 1.40, gold: 1.52 } },
+  "supply-line": { value: 60000, emphasis: { G6: 2 }, medals: { silver: 1.30, gold: 1.39 } },
+  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 1.59, gold: 1.77 } },
+  "fill-it-up": { value: 38000, emphasis: { G7: 2 }, medals: { silver: 1.56, gold: 1.73 } },
+  "first-hop": { value: 41000, emphasis: { G2: 2, G7: 2 }, medals: { silver: 1.53, gold: 1.69 } },
+  "going-home": { value: 44000, emphasis: { G1: 2, K3: 2 }, medals: { silver: 1.35, gold: 1.45 } },
+  "sample-return": { value: 80000, emphasis: { G3: 2, G1: 2 }, medals: { silver: 2.38, gold: 2.79 } },
+  "mars-base": { value: 100000, emphasis: {}, medals: { silver: 2.05, gold: 2.36 } },
 };
 
 const SCORE_DIFFICULTY = { normal: 1, hard: 1.5, martian: 2 };
 const SCORE_COMPLETION = { win: 1, evacuated: 0.5, lose: 0 };
 const SCORE_FLOOR = { win: 0.5, evacuated: 0, lose: 0 };
+// The gains a loss keeps (G1 and G2 count only on a win or evacuation).
+const SCORE_LOSS_LINES = ["G0", "G3", "G5", "G6", "G7"];
 
 // Every line, as a share of V per unit. Gains are positive, penalties negative.
 const SCORE_LINES = {
@@ -49,6 +54,13 @@ const SCORE_LINES = {
   G5: { name: "Exploration", per: 0.01, unit: "tile-equivalent ÷ 100" },
   G6: { name: "Cargo", per: 0.01, unit: "100 units" },
   G7: { name: "Propellant left", per: 0.10, unit: "climb" },
+  // Kept clear: only in missions whose emphasis names them, as what that
+  // mission scores best for. Each is 10 % of V × its emphasis for a whole
+  // mission clear of the condition, on a win or an evacuation.
+  K1: { name: "Power kept up", per: 0.10, unit: "share of the mission", clear: true },
+  K2: { name: "Supplies kept up", per: 0.10, unit: "share of the mission", clear: true },
+  K3: { name: "Radiation kept down", per: 0.10, unit: "share of crew-time", clear: true },
+  K4: { name: "Crew kept healthy", per: 0.10, unit: "share of crew-time", clear: true },
   A1: { name: "Crew health low", per: -0.10, unit: "member-sol" },
   A2: { name: "Crew health critical", per: -0.25, unit: "member-sol" },
   A3: { name: "Radiation high", per: -0.10, unit: "member-sol" },
@@ -69,6 +81,7 @@ const SCORE_EXPLORE = { tiles: 1 / 100, feature: 5, site: 10 };
 // FLARE_RADIATION. A3b: the game's own warning, DOSE_WARNING of the limit.
 const SCORE_EXPOSURE_HIGH = 50;
 const SCORE_POWER_LOW = 0.2;      // A5: below this share of battery capacity
+const SCORE_SUPPLY_CAP = 3;       // G2 counts supplies up to this many sols
 const SCORE_HEALTH = { low: 50, critical: 25 };
 
 // The propellant for one climb to the station by an empty Cargo Lander: the
@@ -107,6 +120,7 @@ function createScoreTracker() {
     c: {                      // the counters, in their own units
       survival: 0, healthLow: 0, healthCritical: 0, powerLow: 0, powerOut: 0,
       suppliesLow: 0, suppliesOut: 0, creditsOut: 0, broken: 0, boilOff: 0, radiationHigh: 0, doseWarning: 0,
+      time: 0, crewTime: 0, powerClear: 0, suppliesClear: 0, radiationClear: 0, healthClear: 0,
     },
   };
 }
@@ -142,23 +156,28 @@ function trackScore(tr) {
   const needs = DIFFICULTIES[state.difficulty].needs;
   c.survival += sols * state.crew / tr.startCrew;
 
+  c.time += sols;
   for (const m of state.crewMembers) {
+    c.crewTime += sols;
     if (m.health < SCORE_HEALTH.critical) c.healthCritical += sols;
     else if (m.health < SCORE_HEALTH.low) c.healthLow += sols;
+    else c.healthClear += sols;
     if (exposureOf(m) > SCORE_EXPOSURE_HIGH) c.radiationHigh += sols;
+    else c.radiationClear += sols;
     if (!tr.warned[m.arrival] && m.dose >= DOSE_WARNING * DOSE_LIMIT) {
       tr.warned[m.arrival] = true;
       c.doseWarning += 1;
     }
   }
 
+  let powerOk = true, suppliesOk = true;
   for (const h of lifeSupportHolders()) {
     for (const k of Object.keys(CREW_NEEDS)) {
       const s = h.stock(k);
       // "Low" is a sol's worth, and only at an outpost: a rover or ship packs
       // for its trip, which may be shorter.
-      if (s <= 1e-6) c.suppliesOut += sols;
-      else if (h.outpost && s < CREW_NEEDS[k] * needs * h.crew * SOL_SECONDS) c.suppliesLow += sols;
+      if (s <= 1e-6) { c.suppliesOut += sols; suppliesOk = false; }
+      else if (h.outpost && s < CREW_NEEDS[k] * needs * h.crew * SOL_SECONDS) { c.suppliesLow += sols; suppliesOk = false; }
     }
     const o = h.outpost;
     if (!o) continue;
@@ -166,9 +185,11 @@ function trackScore(tr) {
     // priorities working as meant (Long Night's lesson), so it costs nothing;
     // what a cut does to the crew is charged by A1/A2. Low: below a fifth.
     const share = o.supply && o.supply.shares.power;
-    if (share && share.critical < 1) c.powerOut += sols;
-    else if (o.powerCapacity > 0 && o.resources.power < SCORE_POWER_LOW * o.powerCapacity) c.powerLow += sols;
+    if (share && share.critical < 1) { c.powerOut += sols; powerOk = false; }
+    else if (o.powerCapacity > 0 && o.resources.power < SCORE_POWER_LOW * o.powerCapacity) { c.powerLow += sols; powerOk = false; }
   }
+  if (powerOk) c.powerClear += sols;
+  if (suppliesOk) c.suppliesClear += sols;
 
   if (state.credits < 1) c.creditsOut += sols;
 
@@ -225,7 +246,11 @@ function scoreRun(tr) {
   const measures = {
     G0: (tr.c.survival + solsLeft * crewScale) / length,
     G1: solsLeft / length,
-    G2: ending === "lose" ? 0 : supplySols,
+    G2: ending === "lose" ? 0 : Math.min(SCORE_SUPPLY_CAP, supplySols),
+    K1: ending === "lose" ? 0 : tr.c.powerClear / Math.max(1e-9, tr.c.time),
+    K2: ending === "lose" ? 0 : tr.c.suppliesClear / Math.max(1e-9, tr.c.time),
+    K3: ending === "lose" ? 0 : tr.c.radiationClear / Math.max(1e-9, tr.c.crewTime),
+    K4: ending === "lose" ? 0 : tr.c.healthClear / Math.max(1e-9, tr.c.crewTime),
     G3: state.creditsEarned / 100,
     G5: explore,
     G6: (state.stats.delivered + state.stats.unloaded) / 100,
@@ -245,15 +270,23 @@ function scoreRun(tr) {
     A11: tr.c.boilOff,
   };
 
+  // Penalties count only on a win or an evacuation: a loss scores what the
+  // crew achieved while it lasted. So that giving up never pays, a win scores
+  // at least what the same run would as a loss, plus half V.
   const lines = [{ id: "C", name: "Completion", measure: 1, points: SCORE_COMPLETION[ending] * V }];
+  let asLoss = 0;
   for (const [id, line] of Object.entries(SCORE_LINES)) {
+    if (line.clear && !cfg.emphasis[id]) continue;   // only where the mission names it
     const x = measures[id] || 0;
-    const weight = cfg.emphasis[id] || 1;
-    lines.push({ id, name: line.name, measure: x, weight, points: line.per * x * weight * V });
+    const weight = line.per > 0 ? cfg.emphasis[id] || 1 : 1;   // emphasis multiplies gains only
+    const points = line.per * x * weight * V;
+    if (SCORE_LOSS_LINES.includes(id)) asLoss += points;
+    lines.push({ id, name: line.name, measure: x, weight, points: line.per < 0 && ending === "lose" ? 0 : points });
   }
   const raw = lines.reduce((n, l) => n + l.points, 0);
   const mult = SCORE_DIFFICULTY[state.difficulty];
-  const score = Math.round(Math.max(SCORE_FLOOR[ending] * V, raw) * mult);
+  const floor = ending === "win" ? asLoss + SCORE_FLOOR.win * V : 0;
+  const score = Math.round(Math.max(floor, raw) * mult);
   const rating = raw / V;
   const t = { ...SCORE_DEFAULT_MEDALS, ...(cfg.medals || {}) };
   const medal = ending !== "win" ? null : rating >= t.gold ? "gold" : rating >= t.silver ? "silver" : "bronze";

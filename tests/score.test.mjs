@@ -43,7 +43,8 @@ test("a win scores a whole number, at least half its value, with a medal", () =>
 test("the difficulty multiplies the score exactly, before rounding", () => {
   const { sim } = scored("first-night");
   const r = scored("first-night", "hard").result;
-  assert.equal(r.score, Math.round(Math.max(0.5 * r.value, r.raw) * sim.SCORE_DIFFICULTY.hard));
+  const asLoss = r.lines.filter((l) => sim.SCORE_LOSS_LINES.includes(l.id)).reduce((n, l) => n + l.points, 0);
+  assert.equal(r.score, Math.round(Math.max(asLoss + 0.5 * r.value, r.raw) * sim.SCORE_DIFFICULTY.hard));
 });
 
 test("a loss scores, never below 0, with no medal", () => {
@@ -67,4 +68,10 @@ test("every campaign mission has a value and medal thresholds", () => {
     assert.ok(cfg && cfg.value > 0, m.id);
     assert.ok(cfg.medals.gold > cfg.medals.silver && cfg.medals.silver > 1, m.id);
   }
+});
+
+test("a loss is charged no penalties", () => {
+  const r = scored("long-night", "normal", STRATEGIES["long-night"].warned.moves).result;
+  assert.equal(r.ending, "lose");
+  for (const l of r.lines) assert.ok(l.points >= 0, `${l.id}: ${l.points}`);
 });

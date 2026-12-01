@@ -82,7 +82,9 @@ for (const id of ids) {
 out.push("", "## Where the points come from", "");
 out.push("Each line's points as a percentage of V, before the difficulty multiplier: the median over each mission's winning runs at that difficulty. Lines that are zero everywhere are left out.", "");
 const lineIds = ["C", ...Object.keys(SCORE_LINES)];
-const used = lineIds.filter((l) => runs.some((r) => Math.abs(r.lines.find((x) => x.id === l).points) > 0.5));
+// A K line is in a ledger only where the mission's emphasis names it.
+const pts = (r, id) => (r.lines.find((x) => x.id === id) || { points: 0 }).points;
+const used = lineIds.filter((l) => runs.some((r) => Math.abs(pts(r, l)) > 0.5));
 for (const strategy of ["win", "warned"]) {
   out.push(`### ${strategy === "win" ? "Winning strategy" : "Warned-against strategy"}`, "");
   out.push(`| Mission | Diff. | ${used.join(" | ")} | Rating |`);
@@ -90,7 +92,7 @@ for (const strategy of ["win", "warned"]) {
   for (const id of ids) {
     for (const d of DIFFICULTY_ORDER) {
       const rs = runs.filter((r) => r.mission === id && r.difficulty === d && r.strategy === strategy);
-      const cell = (l) => { const x = median(rs.map((r) => r.lines.find((y) => y.id === l).points / r.value)); return Math.abs(x) < 0.005 ? "·" : pct(x); };
+      const cell = (l) => { const x = median(rs.map((r) => pts(r, l) / r.value)); return Math.abs(x) < 0.005 ? "·" : pct(x); };
       out.push(`| ${name(id)} | ${d} | ${used.map(cell).join(" | ")} | ${median(rs.map((r) => r.rating)).toFixed(2)} |`);
     }
   }
