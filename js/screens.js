@@ -71,7 +71,7 @@ function storedSave() {
 function writeSave() {
   if (!inMission || !state || state.over) return;
   savedSol = state.sol;
-  try { localStorage.setItem(SAVE_KEY, serialize(state, { tipsShown: [...tipsShown] })); } catch { /* not persisted */ }
+  try { localStorage.setItem(SAVE_KEY, serialize(state, { tipsShown: [...tipsShown], score: scoringSave() })); } catch { /* not persisted */ }
 }
 
 function autosave() {
@@ -166,7 +166,8 @@ function renderMissions() {
       ? `<li class="chapter-head">Chapter ${chapterOf(m)}: ${CHAPTER_NAMES[chapterOf(m)]}</li>` : "";
     const locked = !missionUnlocked(i);
     const won = progress.won[m.id];
-    const mark = won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "";
+    // The best medal; a ✓ for a mission won before awards existed.
+    const mark = awardMark(m.id) || (won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "");
     return `<li><button class="mission-btn ${m.id === shownMission ? "selected" : ""}" data-mission="${m.id}"
       ${locked ? `disabled title="Win ${MISSIONS[i - 1].name} to unlock"` : ""}>
       <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`.replace(/^/, heading);
@@ -192,6 +193,7 @@ function renderMissions() {
   $("briefing").innerHTML = `
     <h3>${missionIndex(m.id) + 1}. ${m.name}</h3>
     <div class="sub">📍 ${missionSiteName(m) || "Somewhere on Mars"}</div>
+    ${awardStripHtml(m.id, chapterComplete(ch) ? DIFFICULTY_ORDER : ["normal"], progress.won[m.id] !== undefined)}
     <div class="lesson">🔬 ${m.lesson}</div>
     <div class="story log">${m.briefing.map((p) => `<p>${p}</p>`).join("")}</div>
     <h4>To win</h4>
@@ -415,6 +417,13 @@ function endGame(result, cause) {
   const win = result === "win";
   const wasComplete = chapterComplete(chapterOf(m));
   if (win) recordWin(m.id, state.difficulty);
+  // The award (js/awards.js): every ending scores; a win's medal is kept if
+  // it's the best at this difficulty, unless this is a debug game.
+  const recordable = !!(scoreTracker && scoreTracker.recordable);
+  const scored = finishScoring();
+  const record = scored && scored.medal && recordable ? recordAward(scored) : null;
+  stopScoring();
+  $("end-award").innerHTML = awardBlockHtml(scored, record);
 
   const evacuated = result === "evacuated";
   $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : evacuated ? "🚀 EVACUATED" : "💀 MISSION FAILED"}: ${m.name}`;

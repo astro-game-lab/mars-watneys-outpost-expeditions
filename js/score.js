@@ -12,33 +12,35 @@
 
 const SCORE_RULES = "r1";
 
-// Mission values (V) and medal thresholds (ratings). Thresholds come from
-// tests/score-search.mjs: Gold is 30 % below the best winning run found on
-// Normal, measured on what a run earns above a bare win (rating − 1), and
-// Silver the same step below Gold: gold = 1 + (best − 1) / 1.3,
-// silver = 1 + (gold − 1) / 1.3. The same on every difficulty, so Gold is
-// then lowered, where needed, to the best run found on Hard and on Martian:
-// a Gold run has been found on every tier (Pad, at 1.73, is the only one).
+// Mission values (V), emphasis, medal thresholds (ratings), and the line the
+// mission screen shows for what the mission scores best for (`scoresBest`).
+// The thresholds come from tests/score-search.mjs: Gold is 30 % below the
+// best winning run found on Normal, measured on what a run earns above a bare
+// win (rating − 1), and Silver the same step below Gold:
+// gold = 1 + (best − 1) / 1.3, silver = 1 + (gold − 1) / 1.3. They're the
+// same on every difficulty, so Gold is then lowered, where needed, to the
+// best run found on Hard and on Martian; a Gold run has been found on every
+// tier. Pad, at 1.73, is the only one lowered.
 const SCORE_DEFAULT_MEDALS = { silver: 1.5, gold: 2.0 };
 const SCORE_MISSIONS = {
-  "first-night": { value: 10000, emphasis: { K1: 3 }, medals: { silver: 1.44, gold: 1.57 } },
-  "ice-line": { value: 12000, emphasis: { G1: 2, G2: 2 }, medals: { silver: 1.47, gold: 1.61 } },
-  "thin-air": { value: 14000, emphasis: { G1: 2, K2: 2 }, medals: { silver: 1.84, gold: 2.10 } },
-  "dust-season": { value: 16000, emphasis: { K1: 2, G3: 2 }, medals: { silver: 2.00, gold: 2.30 } },
-  "long-night": { value: 18000, emphasis: { G2: 2, K1: 2 }, medals: { silver: 1.57, gold: 1.74 } },
-  "flare-watch": { value: 20000, emphasis: { K3: 3 }, medals: { silver: 1.59, gold: 1.77 } },
-  "crew-rotation": { value: 22000, emphasis: { G1: 2, K4: 2 }, medals: { silver: 2.30, gold: 2.70 } },
-  "the-outpost": { value: 50000, emphasis: { G3: 2 }, medals: { silver: 2.75, gold: 3.28 } },
-  "field-trip": { value: 25000, emphasis: { G5: 2, K2: 2 }, medals: { silver: 1.86, gold: 2.11 } },
-  "ice-run": { value: 28000, emphasis: { G2: 2, G5: 2 }, medals: { silver: 1.41, gold: 1.53 } },
-  "outpost-two": { value: 31000, emphasis: { G2: 2, K2: 2 }, medals: { silver: 1.40, gold: 1.52 } },
-  "supply-line": { value: 60000, emphasis: { G6: 2 }, medals: { silver: 1.30, gold: 1.39 } },
-  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 1.56, gold: 1.73 } },
-  "fill-it-up": { value: 38000, emphasis: { G7: 2 }, medals: { silver: 1.56, gold: 1.73 } },
-  "first-hop": { value: 41000, emphasis: { G2: 2, G7: 2 }, medals: { silver: 1.53, gold: 1.69 } },
-  "going-home": { value: 44000, emphasis: { G1: 2, K3: 2 }, medals: { silver: 1.35, gold: 1.45 } },
-  "sample-return": { value: 80000, emphasis: { G3: 2, G1: 2 }, medals: { silver: 2.38, gold: 2.79 } },
-  "mars-base": { value: 100000, emphasis: {}, medals: { silver: 2.05, gold: 2.36 } },
+  "first-night": { value: 10000, emphasis: { K1: 3 }, medals: { silver: 1.44, gold: 1.57 }, scoresBest: "keep the batteries charged all night." },
+  "ice-line": { value: 12000, emphasis: { G1: 2, G2: 2 }, medals: { silver: 1.47, gold: 1.61 }, scoresBest: "reach the water target early, with supplies to spare." },
+  "thin-air": { value: 14000, emphasis: { G1: 2, K2: 2 }, medals: { silver: 1.84, gold: 2.10 }, scoresBest: "bring the new crew in quickly, and never let supplies run short." },
+  "dust-season": { value: 16000, emphasis: { K1: 2, G3: 2 }, medals: { silver: 2.00, gold: 2.30 }, scoresBest: "keep the power up through the storm, and earn plenty of science." },
+  "long-night": { value: 18000, emphasis: { G2: 2, K1: 2 }, medals: { silver: 1.57, gold: 1.74 }, scoresBest: "keep the batteries charged through the long night, with food and water to spare." },
+  "flare-watch": { value: 20000, emphasis: { K3: 3 }, medals: { silver: 1.59, gold: 1.77 }, scoresBest: "keep the crew out of high radiation." },
+  "crew-rotation": { value: 22000, emphasis: { G1: 2, K4: 2 }, medals: { silver: 2.30, gold: 2.70 }, scoresBest: "bring the new crew in quickly, and keep everyone healthy." },
+  "the-outpost": { value: 50000, emphasis: { G3: 2 }, medals: { silver: 2.75, gold: 3.28 }, scoresBest: "earn plenty of science." },
+  "field-trip": { value: 25000, emphasis: { G5: 2, K2: 2 }, medals: { silver: 1.86, gold: 2.11 }, scoresBest: "explore widely, and never let supplies run short." },
+  "ice-run": { value: 28000, emphasis: { G2: 2, G5: 2 }, medals: { silver: 1.41, gold: 1.53 }, scoresBest: "explore widely, and finish with supplies to spare." },
+  "outpost-two": { value: 31000, emphasis: { G2: 2, K2: 2 }, medals: { silver: 1.40, gold: 1.52 }, scoresBest: "keep both outposts well supplied." },
+  "supply-line": { value: 60000, emphasis: { G6: 2 }, medals: { silver: 1.30, gold: 1.39 }, scoresBest: "haul as much cargo as you can." },
+  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 1.56, gold: 1.73 }, scoresBest: "unload the ship quickly, and move plenty of cargo." },
+  "fill-it-up": { value: 38000, emphasis: { G7: 2 }, medals: { silver: 1.56, gold: 1.73 }, scoresBest: "finish with propellant to spare." },
+  "first-hop": { value: 41000, emphasis: { G2: 2, G7: 2 }, medals: { silver: 1.53, gold: 1.69 }, scoresBest: "finish with supplies and propellant to spare." },
+  "going-home": { value: 44000, emphasis: { G1: 2, K3: 2 }, medals: { silver: 1.35, gold: 1.45 }, scoresBest: "get Lindqvist home quickly, and keep the crew out of high radiation." },
+  "sample-return": { value: 80000, emphasis: { G3: 2, G1: 2 }, medals: { silver: 2.38, gold: 2.79 }, scoresBest: "sell plenty of samples, and finish early." },
+  "mars-base": { value: 100000, emphasis: {}, medals: { silver: 2.05, gold: 2.36 }, scoresBest: "everything counts: science, exploring, supplies and a healthy crew." },
 };
 
 const SCORE_DIFFICULTY = { normal: 1, hard: 1.5, martian: 2 };

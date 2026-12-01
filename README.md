@@ -55,6 +55,8 @@ Each site keeps its own local time and sol count, set by its longitude, so two s
 
 Each mission opens with a briefing in Watney's voice and ends with a debrief. A loss names its cause and suggests what to try. Watney's tips point things out at the right moment, once a mission, and can be turned off. *Normal*, *Hard* and *Martian* difficulty unlock chapter by chapter, once each chapter's last mission is won.
 
+**Awards.** Every mission ends with a score. A win also earns a medal, Bronze, Silver or Gold, shown on the mission's patch. The score has no upper limit and is bigger on harder missions and harder difficulties; the medal says how well the mission was played, the same on every difficulty, and Gold is reachable on every one. The mission screen shows your best award for each mission and what it scores best for. Awards are kept in the browser, like progress.
+
 ### Saving and replays
 
 - **Saving.** Progress is saved in the browser, and so is the mission in progress: when it begins, at the start of each sol, and when you leave the tab. There's one saved mission at a time, cleared when it ends; the mission screen offers to continue it. A save from another version of the game can't be continued, but your progress through the campaign is kept.
@@ -160,11 +162,13 @@ js/weather.js     Weather Stations and dust-storm forecasts
 js/simulation.js  resource flows, shortages, local time, heating, radiation, health, win/lose
 js/commands.js    act(): every player action, checked, applied and logged; replays and their checkpoints
 js/save.js        saving and restoring a mission in progress
+js/score.js       a mission's score and medal, from a tracker that watches the simulation
 js/view.js        map geometry: tile positions, picking, pan limits, chunks
 js/render.js      canvas drawing through a panning camera, chunked map, fog, minimap, ships, crew
 js/ui.js          HUD, objectives, build, rover and ship panels, messages, the order screen
 js/panels.js      the sites panel, and switching the view between sites and outposts
 js/worldmap.js    the world map and picking where to fly
+js/awards.js      keeping score in play, the best awards, patches, and the end screen's and mission screen's awards
 js/screens.js     intro, mission select and briefing, end screen and debrief, saved progress, replays
 js/main.js        entry point, fixed-step frame loop, input, seeds, debug flags
 sprites/          building sprites (SVG)
@@ -175,7 +179,7 @@ tests/            Node tests of the simulation and the UI's logic, run headless,
 
 The scripts are classic `<script>` tags that share one global scope. **The order in `index.html` matters.** Tune the game in `js/data.js` and the missions in `js/missions.js`. The rest of the code shouldn't contain balance numbers.
 
-The simulation (`js/data.js` through `js/save.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests run it under Node without a browser. The balance tests play every mission at every difficulty with a scripted bot: the winning strategy must win, and the strategy the briefing warns against must lose.
+The simulation (`js/data.js` through `js/score.js`) never touches the page. It queues messages for the UI and records the end of a mission in its state, so the tests run it under Node without a browser. The balance tests play every mission at every difficulty with a scripted bot: the winning strategy must win, and the strategy the briefing warns against must lose.
 
 ### Deployment
 
