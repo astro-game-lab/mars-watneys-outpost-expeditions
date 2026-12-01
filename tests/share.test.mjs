@@ -142,5 +142,14 @@ test("where files can be shared, Share award leads the row", () => {
   ui.run(`globalThis.File = class { constructor() {} };
     globalThis.navigator = { canShare: () => true };`);
   const html = ui.shareRowHtml(win);
-  assert.match(html, /^<div class="share-row"[^>]*>\s*<button type="button" class="primary" data-share="system"[^>]*>Share award…<\/button>/);
+  assert.match(html, /^<div class="share-row"[^>]*>\s*<div class="share-line"><button type="button" class="primary" data-share="system"[^>]*>Share award…<\/button>/);
+});
+
+test("the row is two lines: sharing, then Copy text and Save image", () => {
+  const html = loadUi().shareRowHtml(win);
+  const lines = html.split('<div class="share-line">').slice(1);
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /Share on X.*Share on Facebook.*Share on Bluesky.*Share on Reddit/s);
+  assert.doesNotMatch(lines[0], /Copy text|Save image/);
+  assert.match(lines[1], /^<button type="button" data-share="copy">Copy text<\/button><button type="button" data-share="save">Save image<\/button><\/div>/);
 });

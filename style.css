@@ -330,7 +330,8 @@ button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
 .award-score { font-size: 34px; font-weight: bold; font-variant-numeric: tabular-nums; }
 .new-best { color: #ffd27a; font-weight: bold; }
 .award-none { text-align: center; }
-.share-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 4px; }
+.share-row { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 4px; }
+.share-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .share-row button, .share-row a.button {
   font: inherit; font-size: 13px; color: #f4e6dc; background: rgba(138, 59, 42, 0.55);
   border: 1px solid rgba(255, 200, 160, 0.4); border-radius: 5px; padding: 4px 11px; text-decoration: none; cursor: pointer;

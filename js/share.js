@@ -60,15 +60,15 @@ function canShareFiles() {
 
 const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
-// The row itself. Share award… (the image, with the exact score) leads where
+// The row itself, in two lines: sharing (Share award… and the networks),
+// then Copy text and Save image. Share award… (the image, with the exact score) leads where
 // the browser can share files, and is left out where it can't.
 function shareRowHtml(result) {
   const links = SHARE_NETWORKS.map((n) =>
     `<a class="button" data-share="${n.id}" href="${escapeAttr(networkUrl(n.id, result))}" target="_blank" rel="noopener" aria-label="Share on ${n.name}">${n.name}</a>`).join("");
   return `<div class="share-row" role="group" aria-label="Share this award">
-    ${canShareFiles() ? `<button type="button" class="primary" data-share="system" aria-label="Share award: the image, text and link">Share award…</button>` : ""}${links}
-    <button type="button" data-share="copy">Copy text</button>
-    <button type="button" data-share="save">Save image</button>
+    <div class="share-line">${canShareFiles() ? `<button type="button" class="primary" data-share="system" aria-label="Share award: the image, text and link">Share award…</button>` : ""}${links}</div>
+    <div class="share-line"><button type="button" data-share="copy">Copy text</button><button type="button" data-share="save">Save image</button></div>
   </div>
   <p class="sub share-note" role="status"></p>`;
 }
