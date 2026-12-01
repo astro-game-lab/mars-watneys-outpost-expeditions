@@ -155,3 +155,24 @@ test("the row is two lines: sharing, then Copy text and Save image", () => {
   assert.doesNotMatch(lines[0], /Copy text|Save image/);
   assert.match(lines[1], /^<button type="button" data-share="copy">Copy text<\/button><button type="button" data-share="save">Save image<\/button><\/div>/);
 });
+
+test("an earlier result's image failing leaves the next result's Share award alone", () => {
+  // Code review, 2026-12-01: the failure path didn't check which result it
+  // belonged to, and removed the next end screen's button.
+  const ui = loadUi();
+  ui.run(`globalThis.HTMLCanvasElement = function () {};
+    globalThis.__draws = [];
+    drawAwardImage = () => new Promise((resolve, reject) => __draws.push({ resolve, reject }));`);
+  const removed = [];
+  ui.$el("end-share").querySelector = () => ({ remove: () => removed.push(1), removeAttribute() {}, disabled: true });
+  ui.renderShareRow(win, { isBest: true });
+  ui.renderShareRow({ ...win, mission: "first-night" }, { isBest: true });
+  const second = ui.run("shareImage");
+  ui.run("__draws[0].reject(new Error('failed'))");
+  return new Promise((done) => setTimeout(done, 0)).then(() => {
+    assert.equal(removed.length, 0);
+    assert.equal(ui.run("shareImage"), second);
+    ui.run("__draws[1].reject(new Error('failed'))");
+    return new Promise((done) => setTimeout(done, 0));
+  }).then(() => assert.equal(removed.length, 1));
+});

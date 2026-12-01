@@ -104,6 +104,7 @@ function renderShareRow(result, record) {
     const button = $("end-share").querySelector('[data-share="system"]');
     if (button) { button.disabled = false; button.removeAttribute("title"); }
   }, () => {
+    if (shareResult !== forResult) return;   // another end screen since: not its button
     shareImage = null;
     const button = $("end-share").querySelector('[data-share="system"]');
     if (button) button.remove();   // no image to share: Copy text and the links remain

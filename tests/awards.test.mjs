@@ -172,3 +172,31 @@ test("a higher score with a lower medal doesn't replace the best, and is never s
   assert.equal(ui2.recordAward(run("gold", 100000)).isBest, true);
   assert.equal(ui2.bestAward("first-night").score, 100000);
 });
+
+test("two tabs keep each other's awards", () => {
+  // Both tabs load before either wins (code review, 2026-12-01: First Night
+  // Gold in one tab was lost when Ice Line Gold was won in the other).
+  const run = (ui, mission, medal, score) => ({ mission, difficulty: "normal", ending: "win", medal, score, rating: 1, rules: ui.SCORE_RULES, seed: 1, measures: {} });
+  const a = loadUi();
+  const b = loadUi();
+  a.recordAward(run(a, "first-night", "gold", 17000));
+  b.storage.set(AWARDS, a.storage.get(AWARDS));   // the same browser's storage
+  b.recordAward(run(b, "ice-line", "gold", 21000));
+  const missions = stored(b).missions;
+  assert.equal(missions["first-night"].normal.medal, "gold");
+  assert.equal(missions["ice-line"].normal.medal, "gold");
+  // A better award from the other tab wins over this tab's older copy; a worse one doesn't.
+  a.storage.set(AWARDS, b.storage.get(AWARDS));
+  assert.equal(a.recordAward(run(a, "ice-line", "silver", 30000)).isBest, false);
+  assert.equal(stored(a).missions["ice-line"].normal.score, 21000);
+});
+
+test("blocked storage still keeps this tab's awards", () => {
+  const ui = loadUi();
+  ui.run('localStorage.getItem = () => { throw new Error("blocked"); }; localStorage.setItem = () => { throw new Error("blocked"); };');
+  const run = (mission, score) => ({ mission, difficulty: "normal", ending: "win", medal: "gold", score, rating: 1, rules: ui.SCORE_RULES, seed: 1, measures: {} });
+  ui.recordAward(run("first-night", 17000));
+  ui.recordAward(run("ice-line", 21000));
+  assert.equal(ui.bestAward("first-night").score, 17000);
+  assert.equal(ui.bestAward("ice-line").score, 21000);
+});

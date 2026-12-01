@@ -53,6 +53,27 @@ function loadAwards() {
 function saveAwards() {
   try { localStorage.setItem(AWARDS_KEY, JSON.stringify(awards)); } catch { /* not persisted */ }
 }
+// Take in what's stored now, keeping the better award (betterAward()) at each
+// mission and difficulty. Another tab may have recorded awards since this one
+// loaded, and writing this tab's copy over them would erase them.
+function mergeStoredAwards() {
+  const stored = loadAwards().missions;
+  for (const [id, byDifficulty] of Object.entries(stored)) {
+    if (!byDifficulty || typeof byDifficulty !== "object") continue;
+    for (const [difficulty, a] of Object.entries(byDifficulty)) {
+      if (!a || typeof a !== "object") continue;
+      const mine = awardAt(id, difficulty);
+      if (!mine || betterAward(a, mine)) {
+        awards.missions[id] = awards.missions[id] || {};
+        awards.missions[id][difficulty] = a;
+      }
+    }
+  }
+}
+// Another tab's awards show here too once it records them.
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("storage", (e) => { if (e.key === AWARDS_KEY) mergeStoredAwards(); });
+}
 
 const MEDAL_ORDER = ["bronze", "silver", "gold"];
 const MEDALS = {
@@ -74,6 +95,7 @@ const betterAward = (a, b) => !b || MEDAL_ORDER.indexOf(a.medal) > MEDAL_ORDER.i
 // The stored best is always one run: its medal and its own score. Returns the
 // best before it (or null), and whether this one is the new best.
 function recordAward(result) {
+  mergeStoredAwards();
   const before = awardAt(result.mission, result.difficulty);
   const isBest = betterAward(result, before);
   if (isBest) {
