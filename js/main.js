@@ -36,6 +36,7 @@ function newGame(missionId, seed) {
   const debug = debugSites ? { map: null, sites: debugSites, rovers: true, pads: true } : {};
   if (DEBUG_PADS) Object.assign(debug, { pads: true, deliveries: "pad" });
   createState({ ...mission, ...debug }, seed, chosenDifficulty(mission.id));
+  startScoring(!debugSites && !DEBUG_PADS);   // a debug game scores but records nothing
   resetView();
   const n = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"][state.crew] || String(state.crew);
   say(state.crew > 1 ? WATNEY_LINES.startCrew.replace("{n}", n) : WATNEY_LINES.start, "good");
@@ -46,6 +47,7 @@ function newGame(missionId, seed) {
 // `saved` is the save's UI part: the tips already shown, so they don't repeat.
 function continueGame(json, saved) {
   restore(json);
+  resumeScoring(saved && saved.score);   // a save from before awards has no score
   resetView();
   for (const id of (saved && saved.tipsShown) || []) tipsShown.add(id);
   say(`Sol ${state.sol}. Picking up where I left off.`, "good");
@@ -101,7 +103,10 @@ function frame(now) {
     while (simAccumulator >= SIM_STEP && !state.over) {
       if (playback) {
         if (stepPlayback() !== "playing") { simAccumulator = 0; break; }
-      } else updateGame();
+      } else {
+        updateGame();
+        stepScoring();
+      }
       simAccumulator -= SIM_STEP;
     }
     updateAstronauts(realDt * ui.speed);

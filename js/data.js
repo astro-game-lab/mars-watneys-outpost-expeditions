@@ -2,7 +2,7 @@
 
 // The game's version, as in package.json (tests/save.test.mjs checks they match).
 // Saves record it.
-const GAME_VERSION = "0.1.0";
+const GAME_VERSION = "0.2.0";
 
 // Mars's volumetric mean radius: NASA Mars Fact Sheet (NSSDCA), 3389.5 km.
 const MARS_RADIUS_KM = 3389.5;

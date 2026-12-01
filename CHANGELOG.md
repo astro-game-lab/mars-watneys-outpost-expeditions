@@ -11,6 +11,21 @@ they relied on has moved.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- Awards: every mission ends with a score, and a win earns a Bronze, Silver or Gold medal on
+  the mission's own patch. The mission screen shows the best award for each mission.
+- Sharing a win: X, Facebook, Bluesky and Reddit share links, the device's share menu with
+  an image of the award, *Copy text* and *Save image*. A shared link's preview shows the
+  mission's patch and medal (`share/`).
+
+### Fixed
+
+- With the game open in two tabs, a win saved in one is no longer erased when the other
+  saves; the mission screen picks up the other tab's wins and medals as they happen.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
@@ -392,5 +407,6 @@ they relied on has moved.
 - The original game's demo video, GIF and link-preview image, which showed version 1.
   *Expeditions* has its own (see Added).
 
-[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/releases/tag/v0.1.0

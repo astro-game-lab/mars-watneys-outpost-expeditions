@@ -46,6 +46,8 @@ jobs:
           cp -r index.html favicon.ico style.css js sprites assets _site/
           # media/: the demo video and the link-preview image.
           if [ -d media ]; then cp -r media _site/; fi
+          # share/: the award preview pages a shared link points at, and their images.
+          cp -r share _site/
 
       # A missing script or image fails silently in the browser, so check that
       # every local file index.html and the scripts reference made it in.
@@ -58,6 +60,11 @@ jobs:
           done
           for s in $(sed -nE 's/.*sprite: "([a-z]+)".*/\1/p' _site/js/data.js); do
             [ -e "_site/sprites/$s.svg" ] || { echo "missing: sprites/$s.svg"; missing=1; }
+          done
+          # Each share page's preview image (named by its full address).
+          for page in _site/share/*.html; do
+            img=$(sed -nE 's/.*property="og:image" content="[^"]*\/(share\/[^"]+)".*/\1/p' "$page")
+            [ -n "$img" ] && [ -e "_site/$img" ] || { echo "missing preview image for $page"; missing=1; }
           done
           exit $missing
 

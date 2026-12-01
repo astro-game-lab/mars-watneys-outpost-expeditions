@@ -18,8 +18,49 @@ function loadProgress() {
   return base;
 }
 
+// Another tab may have saved progress since this one loaded: take in its wins
+// (the harder difficulty of the two for each mission) and its having seen
+// the intro, so this tab's older copy never erases them. The choices (last
+// mission, difficulty, tips) are this tab's, the latest made. The shape stays
+// as it is.
+function mergeStoredProgress() {
+  const stored = loadProgress();
+  if (stored.won && typeof stored.won === "object") {
+    for (const [id, diff] of Object.entries(stored.won)) {
+      if (DIFFICULTY_ORDER.includes(diff) && (progress.won[id] === undefined
+        || DIFFICULTY_ORDER.indexOf(diff) > DIFFICULTY_ORDER.indexOf(progress.won[id]))) progress.won[id] = diff;
+    }
+  }
+  if (stored.seenIntro === true) progress.seenIntro = true;
+}
+
 function saveProgress() {
+  mergeStoredProgress();
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* not persisted */ }
+}
+// Does what's stored lack a win (or the intro seen) that this tab has?
+function storedLacksProgress() {
+  const stored = loadProgress();
+  if (progress.seenIntro && stored.seenIntro !== true) return true;
+  const won = stored.won && typeof stored.won === "object" ? stored.won : {};
+  return Object.entries(progress.won).some(([id, diff]) => won[id] === undefined
+    || DIFFICULTY_ORDER.indexOf(diff) > DIFFICULTY_ORDER.indexOf(won[id]));
+}
+// Another tab saved progress. Its choices are the latest, so this tab takes
+// them; its wins are merged in; and if its write left out one of this tab's
+// wins (both read before either wrote: storage has no lock across tabs), the
+// merged progress is written back. As for awards (storedAwardsChanged()).
+function storedProgressChanged() {
+  const stored = loadProgress();
+  if (MISSIONS.some((m) => m.id === stored.last)) progress.last = stored.last;
+  progress.difficulty = stored.difficulty;
+  if (typeof stored.tips === "boolean") progress.tips = stored.tips;
+  mergeStoredProgress();
+  if (storedLacksProgress()) saveProgress();
+  if (!$("missions").hidden) renderMissions();
+}
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("storage", (e) => { if (e.key === PROGRESS_KEY) storedProgressChanged(); });
 }
 
 const missionIndex = (id) => MISSIONS.findIndex((m) => m.id === id);
@@ -71,7 +112,7 @@ function storedSave() {
 function writeSave() {
   if (!inMission || !state || state.over) return;
   savedSol = state.sol;
-  try { localStorage.setItem(SAVE_KEY, serialize(state, { tipsShown: [...tipsShown] })); } catch { /* not persisted */ }
+  try { localStorage.setItem(SAVE_KEY, serialize(state, { tipsShown: [...tipsShown], score: scoringSave() })); } catch { /* not persisted */ }
 }
 
 function autosave() {
@@ -166,7 +207,8 @@ function renderMissions() {
       ? `<li class="chapter-head">Chapter ${chapterOf(m)}: ${CHAPTER_NAMES[chapterOf(m)]}</li>` : "";
     const locked = !missionUnlocked(i);
     const won = progress.won[m.id];
-    const mark = won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "";
+    // The best medal; a ✓ for a mission won before awards existed.
+    const mark = awardMark(m.id) || (won ? `✓${won !== "normal" ? ` ${DIFFICULTIES[won].name}` : ""}` : locked ? "🔒" : "");
     return `<li><button class="mission-btn ${m.id === shownMission ? "selected" : ""}" data-mission="${m.id}"
       ${locked ? `disabled title="Win ${MISSIONS[i - 1].name} to unlock"` : ""}>
       <span class="mnum">${i + 1}</span><span class="mname">${m.name}<span class="msite">${missionSiteName(m)}</span></span><span class="mmark">${mark}</span></button></li>`.replace(/^/, heading);
@@ -192,6 +234,7 @@ function renderMissions() {
   $("briefing").innerHTML = `
     <h3>${missionIndex(m.id) + 1}. ${m.name}</h3>
     <div class="sub">📍 ${missionSiteName(m) || "Somewhere on Mars"}</div>
+    ${awardStripHtml(m.id, chapterComplete(ch) ? DIFFICULTY_ORDER : ["normal"], progress.won[m.id] !== undefined)}
     <div class="lesson">🔬 ${m.lesson}</div>
     <div class="story log">${m.briefing.map((p) => `<p>${p}</p>`).join("")}</div>
     <h4>To win</h4>
@@ -415,6 +458,14 @@ function endGame(result, cause) {
   const win = result === "win";
   const wasComplete = chapterComplete(chapterOf(m));
   if (win) recordWin(m.id, state.difficulty);
+  // The award (js/awards.js): every ending scores; a win's medal is kept if
+  // it's the best at this difficulty, unless this is a debug game.
+  const recordable = !!(scoreTracker && scoreTracker.recordable);
+  const scored = finishScoring();
+  const record = scored && scored.medal && recordable ? recordAward(scored) : null;
+  stopScoring();
+  $("end-award").innerHTML = awardBlockHtml(scored, record);
+  renderShareRow(scored, record);   // js/share.js: a recorded win only
 
   const evacuated = result === "evacuated";
   $("end-title").textContent = `${win ? "🎉 MISSION SUCCESS" : evacuated ? "🚀 EVACUATED" : "💀 MISSION FAILED"}: ${m.name}`;
