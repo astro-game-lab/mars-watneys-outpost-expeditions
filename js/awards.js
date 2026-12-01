@@ -64,11 +64,18 @@ const MEDALS = {
 // The stored best for a mission at a difficulty, or null.
 const awardAt = (id, difficulty) => (awards.missions[id] && awards.missions[id][difficulty]) || null;
 
-// Keep a win's award if it beats the best at its difficulty. Returns the best
-// before it (or null), and whether this one is the new best.
+// Is award `a` better than `b`: the higher medal, then the higher score. A
+// win lifted by the score's floor can outscore a better-played one with a
+// lower medal, so points alone never decide.
+const betterAward = (a, b) => !b || MEDAL_ORDER.indexOf(a.medal) > MEDAL_ORDER.indexOf(b.medal)
+  || (a.medal === b.medal && a.score > b.score);
+
+// Keep a win's award if it beats the best at its difficulty (betterAward()).
+// The stored best is always one run: its medal and its own score. Returns the
+// best before it (or null), and whether this one is the new best.
 function recordAward(result) {
   const before = awardAt(result.mission, result.difficulty);
-  const isBest = !before || result.score > before.score;
+  const isBest = betterAward(result, before);
   if (isBest) {
     awards.missions[result.mission] = awards.missions[result.mission] || {};
     awards.missions[result.mission][result.difficulty] = {
@@ -85,10 +92,7 @@ function bestAward(id) {
   let best = null;
   for (const difficulty of DIFFICULTY_ORDER) {
     const a = awardAt(id, difficulty);
-    if (!a) continue;
-    const better = !best || MEDAL_ORDER.indexOf(a.medal) > MEDAL_ORDER.indexOf(best.medal)
-      || (a.medal === best.medal && a.score > best.score);
-    if (better) best = { ...a, difficulty };
+    if (a && betterAward(a, best)) best = { ...a, difficulty };
   }
   return best;
 }

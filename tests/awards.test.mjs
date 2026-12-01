@@ -151,3 +151,24 @@ test("every mission has patch art, with its file, and draws it", () => {
     assert.match(ui.patchHtml(id, "gold", 72), new RegExp(`<img src="assets/patches/${id}\\.webp"`));
   }
 });
+
+test("a higher score with a lower medal doesn't replace the best, and is never shown with its medal", () => {
+  // A win lifted by the score's floor can outscore a better-played one with
+  // a lower medal (code review, 2026-12-01: 104,550 Gold replaced by 135,300
+  // Bronze).
+  const ui = loadUi();
+  const run = (medal, score) => ({ mission: "first-night", difficulty: "normal", ending: "win", medal, score, rating: 1, rules: ui.SCORE_RULES, seed: 1, measures: {} });
+  assert.equal(ui.recordAward(run("gold", 104550)).isBest, true);
+  const bronze = ui.recordAward(run("bronze", 135300));
+  assert.equal(bronze.isBest, false);
+  assert.equal(stored(ui).missions["first-night"].normal.medal, "gold");
+  assert.equal(stored(ui).missions["first-night"].normal.score, 104550);
+  assert.match(ui.awardBlockHtml(run("bronze", 135300), bronze), /Your best: 🥇 104,550/);
+  // The same medal with more points is a new best; a higher medal with fewer is too.
+  assert.equal(ui.recordAward(run("gold", 110000)).isBest, true);
+  assert.equal(ui.recordAward(run("silver", 90000)).isBest, false);
+  const ui2 = loadUi();
+  ui2.recordAward(run("silver", 120000));
+  assert.equal(ui2.recordAward(run("gold", 100000)).isBest, true);
+  assert.equal(ui2.bestAward("first-night").score, 100000);
+});

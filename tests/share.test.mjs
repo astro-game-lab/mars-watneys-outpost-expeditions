@@ -143,6 +143,8 @@ test("where files can be shared, Share award leads the row", () => {
     globalThis.navigator = { canShare: () => true };`);
   const html = ui.shareRowHtml(win);
   assert.match(html, /^<div class="share-row"[^>]*>\s*<div class="share-line"><button type="button" class="primary" data-share="system"[^>]*>Share award…<\/button>/);
+  // Disabled until its image is drawn, so a click can hand the file over at once.
+  assert.match(html, /data-share="system" disabled/);
 });
 
 test("the row is two lines: sharing, then Copy text and Save image", () => {

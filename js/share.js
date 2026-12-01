@@ -67,7 +67,7 @@ function shareRowHtml(result) {
   const links = SHARE_NETWORKS.map((n) =>
     `<a class="button" data-share="${n.id}" href="${escapeAttr(networkUrl(n.id, result))}" target="_blank" rel="noopener" aria-label="Share on ${n.name}">${n.name}</a>`).join("");
   return `<div class="share-row" role="group" aria-label="Share this award">
-    <div class="share-line">${canShareFiles() ? `<button type="button" class="primary" data-share="system" aria-label="Share award: the image, text and link">Share award…</button>` : ""}${links}</div>
+    <div class="share-line">${canShareFiles() ? `<button type="button" class="primary" data-share="system" disabled title="Preparing the image…" aria-label="Share award: the image, text and link">Share award…</button>` : ""}${links}</div>
     <div class="share-line"><button type="button" data-share="copy">Copy text</button><button type="button" data-share="save">Save image</button></div>
   </div>
   <p class="sub share-note" role="status"></p>`;
@@ -79,6 +79,10 @@ let shareResult = null;
 // Its image, drawn once, as soon as the row shows: the system share menu
 // wants the player's click to be recent, so the image can't wait for it.
 let shareImage = null;
+// The image once it's drawn. Share award… stays disabled until then, so its
+// click can hand the file over at once: the system share menu needs the
+// click to be recent, and a wait for the drawing could outlast it.
+let shareBlob = null;
 function awardImage(result) {
   if (!shareImage) shareImage = drawAwardImage(result);
   return shareImage;
@@ -90,8 +94,20 @@ function awardImage(result) {
 function renderShareRow(result, record) {
   shareResult = result && result.medal && record ? result : null;
   shareImage = null;
+  shareBlob = null;
   $("end-share").innerHTML = shareResult ? shareRowHtml(shareResult) : "";
-  if (shareResult && typeof HTMLCanvasElement !== "undefined") awardImage(shareResult).catch(() => { shareImage = null; });
+  if (!shareResult || typeof HTMLCanvasElement === "undefined") return;
+  const forResult = shareResult;
+  awardImage(forResult).then((blob) => {
+    if (shareResult !== forResult) return;   // another end screen since
+    shareBlob = blob;
+    const button = $("end-share").querySelector('[data-share="system"]');
+    if (button) { button.disabled = false; button.removeAttribute("title"); }
+  }, () => {
+    shareImage = null;
+    const button = $("end-share").querySelector('[data-share="system"]');
+    if (button) button.remove();   // no image to share: Copy text and the links remain
+  });
 }
 
 function shareNote(text) {
@@ -117,7 +133,8 @@ $("end-share").addEventListener("click", async (event) => {
     // Facebook's window takes no text: copy it for the player to paste. The
     // link opens as usual.
     shareNote(await copyText(shareTextWithLink(result))
-      ? "Text copied: paste it into your post." : "Facebook takes no text from the game: write your own.");
+      ? "Text copied: paste it into your post."
+      : `Facebook takes no text from the game. Copy this into your post: ${shareTextWithLink(result)}`);
   } else if (what === "copy") {
     if (await copyText(shareTextWithLink(result))) {
       target.textContent = "Copied";
@@ -133,7 +150,8 @@ $("end-share").addEventListener("click", async (event) => {
     }
   } else if (what === "system") {
     try {
-      const file = new File([await awardImage(result)], awardImageName(result), { type: "image/png" });
+      if (!shareBlob) return;   // not drawn yet: the button is still disabled
+      const file = new File([shareBlob], awardImageName(result), { type: "image/png" });
       await navigator.share({ files: [file], title: GAME_NAME, text: shareTextWithLink(result) });
     } catch (e) {
       if (!e || e.name !== "AbortError") shareNote("Couldn't open the share menu. Try Copy text or Save image.");
