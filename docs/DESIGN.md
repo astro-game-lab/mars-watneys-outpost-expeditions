@@ -1,6 +1,6 @@
 # Design — Mars: Watney's Outpost – Expeditions
 
-*Expeditions* grows *Mars: Watney's Outpost* from one outpost on one small map into outposts across Mars. It keeps the original's game, a short, readable base-builder about power, water, air and radiation, as its first chapter, and adds what it takes to get around: rovers that explore, outposts with their own stores, landing pads, propellant made on Mars, and rocket hops between real sites. This document describes the game as built in 0.1.0. The plan it was built from, with its reasoning, lives outside the repo in the workspace's `files/projects/mars-watneys-outpost-expeditions/`.
+*Expeditions* grows *Mars: Watney's Outpost* from one outpost on one small map into outposts across Mars. It keeps the original's game, a short, readable base-builder about power, water, air and radiation, as its first chapter, and adds what it takes to get around: rovers that explore, outposts with their own stores, landing pads, propellant made on Mars, and rocket hops between real sites. This document describes the game as built in 0.2.0. The plan it was built from, with its reasoning, lives outside the repo in the workspace's `files/projects/mars-watneys-outpost-expeditions/`.
 
 ## Pitch
 
@@ -155,5 +155,6 @@ A chapter's difficulty tiers unlock when its last mission is won. The mission li
 ## Scope
 
 - **In 0.1.0:** seventeen missions in three chapters and the *Mars Base* sandbox, three difficulty tiers, seven real sites, sixteen buildings, rovers, ships, hops and the station, orders from Earth, samples, the relay, six events and dust-storm forecasts, saving a mission in progress, replays, and progress saved in the browser.
+- **Added in 0.2.0:** a score for every mission and a Bronze, Silver or Gold medal for a win, on each mission's own patch, with the best award on the mission screen; and sharing a win from the end screen. The design is in the workspace's `scoring-model.md`, `awards-ui.md` and `social-sharing.md`. No leaderboard: awards stay in the player's browser.
 - **Explicitly out of scope:** orbital mechanics beyond the hop and the climb, and flights to Earth. That's the roadmap's *Mars Colony Logistics*.
 - **Deferred:** sound, touch, full keyboard play and other accessibility work, settings beyond the tips toggle, and carrying saves across versions (a save from another version can't be continued).

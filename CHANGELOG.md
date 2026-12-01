@@ -11,6 +11,8 @@ they relied on has moved.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Added
 
 - Awards: every mission ends with a score, and a win earns a Bronze, Silver or Gold medal on
@@ -400,5 +402,6 @@ they relied on has moved.
 - The original game's demo video, GIF and link-preview image, which showed version 1.
   *Expeditions* has its own (see Added).
 
-[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/astro-game-lab/mars-watneys-outpost-expeditions/releases/tag/v0.1.0
