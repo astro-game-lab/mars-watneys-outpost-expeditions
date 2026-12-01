@@ -7,13 +7,13 @@
 // for competent play, and the weaker winning variants for sloppy play.
 // Not part of `npm test`:
 //
-//   node tests/score-search.mjs <mission> [iterations] [seed] > result.json
+//   node tests/score-search.mjs <mission> [iterations] [seed] [difficulty] > result.json
 
 import { play } from "./bot.mjs";
 import { STRATEGIES } from "./strategies.mjs";
 import { loadSim } from "./load-sim.mjs";
 
-const [missionId, iterArg = "80", seedArg = "1"] = process.argv.slice(2);
+const [missionId, iterArg = "80", seedArg = "1", DIFFICULTY = "normal"] = process.argv.slice(2);
 const ITERATIONS = Number(iterArg);
 const probe = loadSim();
 const mission = probe.missionById(missionId);
@@ -41,7 +41,7 @@ const HORIZON = horizon(mission);
 // Buildings a mission lets you put up at the outpost: no vehicles, no pads.
 const TYPES = Object.keys(BUILDINGS).filter((t) => probe.missionAllows(mission, t) && !BUILDINGS[t].vehicle && !BUILDINGS[t].flight);
 
-function evaluate(moves, difficulty = "normal") {
+function evaluate(moves, difficulty = DIFFICULTY) {
   const sim = loadSim();
   let tracker = null;
   play({
@@ -102,7 +102,7 @@ for (const d of ["hard", "martian"]) {
 
 process.stdout.write(JSON.stringify({
   tiers,
-  mission: missionId, seed, iterations: ITERATIONS, tried, won,
+  mission: missionId, difficulty: DIFFICULTY, seed, iterations: ITERATIONS, tried, won,
   bot: base.rating, best: best.rating, bestLines: best.lines, botLines: base.lines,
   bestPlan: describe(best.moves), botPlan: describe(start),
   ratings: wins.map((w) => w.rating).sort((x, y) => x - y),

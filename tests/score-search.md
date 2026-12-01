@@ -26,3 +26,28 @@ Thresholds: gold = 1 + (best − 1) ÷ 1.3, silver = 1 + (gold − 1) ÷ 1.3. G,
 | mars-base | 134 | 1.09 | 1.78 | 2.77 | 2.05 | 2.36 | 33 % | 1.74 B / 1.66 B | 2.69 G / 2.51 G |
 
 The search only changes the build order, never a rover's route or a ship's timing, and every variant starts from the bot's sound plan, so its weakest wins are far better than a beginner's. It shows what the scoring allows, not how hard a mission is for people.
+
+## Gold on every tier
+
+Gold is then lowered, where needed, to the best run found on Hard and on Martian, so a run that earns Gold has been found on every difficulty. Best runs come from the Normal search (its best plan and the bot's, replayed), from searches on Martian (Thin Air, Long Night, Supply Line, Pad, First Hop, Ice Run, Outpost Two: `node tests/score-search.mjs <mission> 250 7 martian`) and on Hard (Supply Line, seeds 7, 11 and 13: `... 150 <seed> hard`). Pad is the only mission whose Gold was lowered, from 1.77 to 1.73.
+
+| Mission | Gold | Best on Normal | Best on Hard | Best on Martian |
+| --- | ---: | ---: | ---: | ---: |
+| first-night | 1.57 | 1.74 | 1.68 | 1.59 |
+| ice-line | 1.61 | 1.79 | 1.75 | 1.66 |
+| thin-air | 2.10 | 2.42 | 2.42 | 2.36 |
+| dust-season | 2.30 | 2.69 | 2.63 | 2.55 |
+| long-night | 1.74 | 1.96 | 2.31 | 2.32 |
+| flare-watch | 1.77 | 2.00 | 2.04 | 2.04 |
+| crew-rotation | 2.70 | 3.21 | 3.17 | 3.12 |
+| the-outpost | 3.28 | 3.97 | 3.51 | 3.62 |
+| field-trip | 2.11 | 2.45 | 2.45 | 2.42 |
+| ice-run | 1.53 | 1.69 | 1.66 | 1.63 |
+| outpost-two | 1.52 | 1.67 | 1.54 | 1.58 |
+| supply-line | 1.39 | 1.51 | 1.52 | 1.50 |
+| pad | 1.73 | 2.00 | 1.91 | 1.73 |
+| fill-it-up | 1.73 | 1.95 | 1.95 | 1.95 |
+| first-hop | 1.69 | 1.90 | 1.85 | 1.81 |
+| going-home | 1.45 | 1.59 | 1.56 | 1.56 |
+| sample-return | 2.79 | 3.33 | 3.34 | 3.22 |
+| mars-base | 2.36 | 2.77 | 2.69 | 2.51 |

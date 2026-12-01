@@ -16,7 +16,9 @@ const SCORE_RULES = "r1";
 // tests/score-search.mjs: Gold is 30 % below the best winning run found on
 // Normal, measured on what a run earns above a bare win (rating − 1), and
 // Silver the same step below Gold: gold = 1 + (best − 1) / 1.3,
-// silver = 1 + (gold − 1) / 1.3. The same on every difficulty.
+// silver = 1 + (gold − 1) / 1.3. The same on every difficulty, so Gold is
+// then lowered, where needed, to the best run found on Hard and on Martian:
+// a Gold run has been found on every tier (Pad, at 1.73, is the only one).
 const SCORE_DEFAULT_MEDALS = { silver: 1.5, gold: 2.0 };
 const SCORE_MISSIONS = {
   "first-night": { value: 10000, emphasis: { K1: 3 }, medals: { silver: 1.44, gold: 1.57 } },
@@ -31,7 +33,7 @@ const SCORE_MISSIONS = {
   "ice-run": { value: 28000, emphasis: { G2: 2, G5: 2 }, medals: { silver: 1.41, gold: 1.53 } },
   "outpost-two": { value: 31000, emphasis: { G2: 2, K2: 2 }, medals: { silver: 1.40, gold: 1.52 } },
   "supply-line": { value: 60000, emphasis: { G6: 2 }, medals: { silver: 1.30, gold: 1.39 } },
-  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 1.59, gold: 1.77 } },
+  "pad": { value: 35000, emphasis: { G1: 2, G6: 2 }, medals: { silver: 1.56, gold: 1.73 } },
   "fill-it-up": { value: 38000, emphasis: { G7: 2 }, medals: { silver: 1.56, gold: 1.73 } },
   "first-hop": { value: 41000, emphasis: { G2: 2, G7: 2 }, medals: { silver: 1.53, gold: 1.69 } },
   "going-home": { value: 44000, emphasis: { G1: 2, K3: 2 }, medals: { silver: 1.35, gold: 1.45 } },
