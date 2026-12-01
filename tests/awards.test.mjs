@@ -139,8 +139,10 @@ test("campaign progress keeps its shape", () => {
   assert.deepEqual(Object.keys(progress).sort(), ["difficulty", "last", "seenIntro", "tips", "won"]);
 });
 
-test("every mission with patch art has its file, and draws it", () => {
+test("every mission has patch art, with its file, and draws it", () => {
   const ui = loadUi();
+  // Copied out of the page's realm, so they compare as plain arrays.
+  assert.deepEqual(JSON.parse(JSON.stringify([...ui.PATCH_ART].sort())), JSON.parse(JSON.stringify(ui.MISSIONS.map((m) => m.id).sort())));
   for (const id of ui.PATCH_ART) {
     assert.ok(ui.MISSIONS.some((m) => m.id === id), `${id} is a mission`);
     const file = path.join(ROOT, "assets", "patches", `${id}.webp`);
