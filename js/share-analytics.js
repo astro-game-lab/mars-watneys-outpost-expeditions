@@ -83,5 +83,8 @@ globalThis.ExpeditionsAnalytics = (() => {
   const recordAwardArrival = () => trackOnce(
     "award_arrival", { event: "award_arrival" }, { perTab: false }
   );
-  return Object.freeze({ recordWin, recordShareAttempt, recordAwardArrival });
+  const recordOriginalWinArrival = () => trackOnce(
+    "original_win_arrival", { event: "original_win_arrival" }, { perTab: false }
+  );
+  return Object.freeze({ recordWin, recordShareAttempt, recordAwardArrival, recordOriginalWinArrival });
 })();

@@ -67,6 +67,21 @@ test("no events for the wrong game, embeds, disabled config, or privacy opt-out"
     await api.recordWin();
     await api.recordShareAttempt("system");
     await api.recordAwardArrival();
+    await api.recordOriginalWinArrival();
     assert.deepEqual(requests,[]);
   }
+});
+
+test("the original win placement records at most one dedicated event per document", async () => {
+  const { api, requests } = mount();
+  await Promise.all([api.recordOriginalWinArrival(), api.recordOriginalWinArrival()]);
+  await api.recordOriginalWinArrival();
+  assert.deepEqual(requests.map(r => r.body), [{ event: "original_win_arrival" }]);
+});
+test("an older collector rejecting the new event does not affect existing sharing counters", async () => {
+  const { api, requests } = mount({ ok: event => event !== "original_win_arrival" });
+  assert.equal(await api.recordOriginalWinArrival(), false);
+  assert.equal(await api.recordAwardArrival(), true);
+  assert.equal(await api.recordWin(), true);
+  assert.deepEqual(requests.map(r => r.body.event), ["original_win_arrival", "award_arrival", "win"]);
 });
