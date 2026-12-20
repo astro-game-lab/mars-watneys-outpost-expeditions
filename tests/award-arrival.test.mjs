@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const code = fs.readFileSync(new URL("../js/award-arrival.js", import.meta.url), "utf8");
 function mount(search, analytics = true) {
-  let count = 0;
+  let count = 0, originalCount = 0;
   const listeners = new Map();
   const document = {
     visibilityState: "visible", prerendering: false,
@@ -21,9 +21,12 @@ function mount(search, analytics = true) {
   };
   vm.runInNewContext(code, {
     URLSearchParams, location: {search}, document,
-    ExpeditionsAnalytics: analytics ? { recordAwardArrival() { count++; } } : undefined,
+    ExpeditionsAnalytics: analytics ? {
+      recordAwardArrival() { count++; },
+      recordOriginalWinArrival() { originalCount++; },
+    } : undefined,
   });
-  return { document, count: () => count, fire: (type, detail = {}) => listeners.get(type)?.({type, isTrusted: true, ...detail}) };
+  return { document, count: () => count, originalCount: () => originalCount, fire: (type, detail = {}) => listeners.get(type)?.({type, isTrusted: true, ...detail}) };
 }
 test("only one trusted, visible interaction records a tagged visit", () => {
   for (const query of ["", "?from=direct", "?other=award"]) {
@@ -49,4 +52,25 @@ test("only one trusted, visible interaction records a tagged visit", () => {
 });
 test("award attribution never depends on an analytics service being configured", () => {
   assert.doesNotThrow(() => mount("?from=award", false).fire("click"));
+});
+
+test("only the exact original win-screen tag counts a trusted engaged visit", () => {
+  for (const query of ["?from=original-win&extra=1", "?from=original-win&from=original-win", "?from=original-win2"]) {
+    const ignored = mount(query);
+    ignored.fire("click");
+    assert.equal(ignored.originalCount(), 0);
+  }
+  const visit = mount("?from=original-win");
+  visit.fire("click", {isTrusted: false});
+  visit.document.visibilityState = "hidden";
+  visit.fire("click");
+  visit.document.visibilityState = "visible";
+  visit.document.prerendering = true;
+  visit.fire("click");
+  visit.document.prerendering = false;
+  assert.equal(visit.originalCount(), 0);
+  visit.fire("keydown", {key: "Enter"});
+  visit.fire("click");
+  assert.equal(visit.originalCount(), 1);
+  assert.equal(visit.count(), 0);
 });
