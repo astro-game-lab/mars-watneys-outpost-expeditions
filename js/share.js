@@ -93,6 +93,7 @@ function awardImage(result) {
 // none.
 function renderShareRow(result, record) {
   shareResult = result && result.medal && record ? result : null;
+  if (shareResult) globalThis.ExpeditionsAnalytics?.recordWin();
   shareImage = null;
   shareBlob = null;
   $("end-share").innerHTML = shareResult ? shareRowHtml(shareResult) : "";
@@ -130,6 +131,10 @@ $("end-share").addEventListener("click", async (event) => {
   if (!target || !shareResult) return;
   const result = shareResult;
   const what = target.dataset.share;
+  // Count the launch attempt, not publication; copy and downloads are excluded.
+  if (event.isTrusted && SHARE_NETWORKS.some(({ id }) => id === what)) {
+    globalThis.ExpeditionsAnalytics?.recordShareAttempt(what);
+  }
   if (what === "facebook") {
     // Facebook's window takes no text: copy it for the player to paste. The
     // link opens as usual.
@@ -152,6 +157,7 @@ $("end-share").addEventListener("click", async (event) => {
   } else if (what === "system") {
     try {
       if (!shareBlob) return;   // not drawn yet: the button is still disabled
+      if (event.isTrusted) globalThis.ExpeditionsAnalytics?.recordShareAttempt(what);
       const file = new File([shareBlob], awardImageName(result), { type: "image/png" });
       await navigator.share({ files: [file], title: GAME_NAME, text: shareTextWithLink(result) });
     } catch (e) {

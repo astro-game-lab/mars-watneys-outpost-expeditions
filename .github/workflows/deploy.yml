@@ -49,6 +49,11 @@ jobs:
           # share/: the award preview pages a shared link points at, and their images.
           cp -r share _site/
 
+      - name: Configure Expeditions analytics
+        env:
+          EXPEDITIONS_ANALYTICS_ENDPOINT: ${{ vars.EXPEDITIONS_ANALYTICS_ENDPOINT }}
+        run: node scripts/configure-analytics.mjs _site/index.html
+
       # A missing script or image fails silently in the browser, so check that
       # every local file index.html and the scripts reference made it in.
       - name: Check references
