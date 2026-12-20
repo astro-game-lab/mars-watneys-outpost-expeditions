@@ -128,8 +128,8 @@ test("every mission and medal has its preview page, with its tags, image and red
       assert.match(tag("property", "og:image:alt"), new RegExp(`${name} mission patch with a ${medal} ring`));
       assert.match(tag("property", "og:description"), /Can you beat it\?/);
       assert.equal(tag("name", "twitter:card"), "summary_large_image");
-      assert.match(html, /location\.replace\("\.\.\/"\)/);
-      assert.match(html, /<a href="\.\.\/"/);
+      assert.match(html, /location\.replace\("\.\.\/\?from=award"\)/);
+      assert.match(html, /<a href="\.\.\/\?from=award"/);
       const image = path.join(dir, `${slug}.jpg`);
       assert.ok(fs.existsSync(image), `${slug}.jpg exists`);
       assert.ok(fs.statSync(image).size < 200 * 1024, `${slug}.jpg is under 200 KB`);
